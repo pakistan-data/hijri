@@ -27,6 +27,8 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_AUTHOR_NAME: ${{ secrets.VERCEL_AUTHOR_NAME }}
+      VERCEL_AUTHOR_EMAIL: ${{ secrets.VERCEL_AUTHOR_EMAIL }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -38,6 +40,11 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+      - name: Re-author HEAD as the Vercel account owner
+        run: |
+          git config user.name "$VERCEL_AUTHOR_NAME"
+          git config user.email "$VERCEL_AUTHOR_EMAIL"
+          git commit --amend --no-edit --reset-author
       - name: Tests (a red commit is never deployed)
         run: go test -count=1 ./...
       - run: npm install --global vercel@latest
