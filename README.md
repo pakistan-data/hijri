@@ -298,7 +298,9 @@ The [Deploy workflow](.github/workflows/deploy.yml) tests, builds and deploys
    it to Git; [`vercel.json`](vercel.json) switches Git deployments off.
 2. Create a GitHub environment named `production`, limited to `main`, with the
    secrets `VERCEL_TOKEN`, and `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` from
-   `.vercel/project.json`.
+   `.vercel/project.json`, and `VERCEL_AUTHOR_NAME` and `VERCEL_AUTHOR_EMAIL`
+   (the Vercel account owner's name and email: the workflow re-authorships the
+   deployed commit with them, and the run fails without them).
 
 The server needs no environment variables. Leave `OVERRIDES_URL` unset: the
 data is embedded, and a merged data change is deployed by the workflow, whereas
