@@ -13,6 +13,29 @@ import (
 	"github.com/pakistan-data/hijri/internal/overrides"
 )
 
+// ---- Index ------------------------------------------------------------------
+
+func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
+	s.writePayload(w, r, payload{body: indexResponse{
+		Schema: schemaVersion,
+		Name:   "Hijri dates as Pakistan observes them (unofficial)",
+		Docs:   "https://github.com/pakistan-data/hijri#readme",
+		Endpoints: []string{
+			"/v1/today",
+			"/v1/convert",
+			"/v1/hijri/{yyyy}",
+			"/v1/hijri/{yyyy}/{mm}",
+			"/v1/hijri/{yyyy}/{mm}/{dd}",
+			"/v1/gregorian/{yyyy}",
+			"/v1/gregorian/{yyyy}/{mm}",
+			"/v1/overrides",
+			"/v1/meta",
+			"/healthz",
+			"/readyz",
+		},
+	}})
+}
+
 // ---- Meta / health ----------------------------------------------------------
 
 func (s *Server) handleMeta(w http.ResponseWriter, r *http.Request) {

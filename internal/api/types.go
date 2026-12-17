@@ -25,6 +25,13 @@ type boundingAnchors struct {
 	After  *anchorRef `json:"after"`
 }
 
+type indexResponse struct {
+	Schema    string   `json:"schema"`
+	Name      string   `json:"name"`
+	Docs      string   `json:"docs"`
+	Endpoints []string `json:"endpoints"`
+}
+
 type metaResponse struct {
 	Schema            string        `json:"schema"`
 	Version           string        `json:"version,omitempty"`

@@ -810,3 +810,13 @@ func TestGregorianYear(t *testing.T) {
 		t.Errorf("days = %d, want 365", len(days))
 	}
 }
+
+func TestIndex(t *testing.T) {
+	ts := newServer(t)
+	defer ts.Close()
+	var m map[string]any
+	decode(t, get(t, ts, "/", nil), &m)
+	if m["schema"] != "hijri-api/v1" {
+		t.Errorf("schema = %v", m["schema"])
+	}
+}
