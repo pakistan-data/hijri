@@ -340,6 +340,7 @@ async function today() {
   } catch {} // down or too slow: use the static copy
   const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi" }).format(new Date());
   const r = await fetch(`${STATIC}/v1/gregorian/${date.slice(0, 4)}/${date.slice(5, 7)}.json`);
+  if (!r.ok) throw new Error(`no static copy of ${date}`);
   const month = await r.json();
   return month.days.find((d) => d.gregorian === date);
 }
