@@ -42,6 +42,10 @@ jobs:
           node-version: 24
       - name: Re-author HEAD as the Vercel account owner
         run: |
+          # An empty user.name makes git refuse the amend with "empty ident
+          # name", which does not say which secret is missing.
+          : "${VERCEL_AUTHOR_NAME:?VERCEL_AUTHOR_NAME is not set: add it to the production environment secrets}"
+          : "${VERCEL_AUTHOR_EMAIL:?VERCEL_AUTHOR_EMAIL is not set: add it to the production environment secrets}"
           git config user.name "$VERCEL_AUTHOR_NAME"
           git config user.email "$VERCEL_AUTHOR_EMAIL"
           git commit --amend --no-edit --reset-author
