@@ -134,9 +134,16 @@ jobs:
           # Sources that are still Google News links must be replaced by the
           # publishers' own article URLs before this can merge.
           if [ "$NEEDS_LINKS" = true ]; then draft=(--draft); fi
-          gh pr create --base "$base" --head "$branch" \
+          if ! gh pr create --base "$base" --head "$branch" \
             --title "data: add $MONTH start" \
-            --body-file pr-body.md "${draft[@]}"
+            --body-file pr-body.md "${draft[@]}"; then
+            # A branch with no pull request behind it means nobody has seen
+            # this proposal, so the "already exists" guard above would skip
+            # this month forever. Drop the branch and fail this run loudly so
+            # the next hourly run proposes again.
+            git push origin --delete "$branch" || true
+            exit 1
+          fi
 
       - name: Open an issue when the announcement is missing or disputed
         if: steps.result.outputs.status == 'overdue' || steps.result.outputs.status == 'conflict'
