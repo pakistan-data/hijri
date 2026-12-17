@@ -327,7 +327,7 @@ Look the date up in a Gregorian month file, or count from a Hijri month's
 to the client; for today's date:
 
 ```js
-const LIVE = "https://YOUR-PROJECT.vercel.app";
+const LIVE = "https://hijri.vercel.app";
 const STATIC = "https://pakistan-data.github.io/hijri";
 
 async function today() {
