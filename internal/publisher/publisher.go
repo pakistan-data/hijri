@@ -104,10 +104,14 @@ func Canonical(name string) string {
 	if c, ok := aliases[n]; ok {
 		return c
 	}
+	best := ""
 	for c := range canonicalSet {
-		if strings.HasSuffix(n, "."+c) {
-			return c
+		if strings.HasSuffix(n, "."+c) && len(c) > len(best) {
+			best = c
 		}
+	}
+	if best != "" {
+		return best
 	}
 	if hostRe.MatchString(n) {
 		return registrableDomain(n)
