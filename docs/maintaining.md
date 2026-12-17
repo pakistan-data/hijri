@@ -9,7 +9,10 @@ how a new month gets into the data, and how to cut a release.
 static copy redeploy from it, and every instance that follows `OVERRIDES_URL`
 picks it up within about 15 minutes. Treat it like production.
 
-- Require pull requests and at least one review.
+- Require pull requests. With a second maintainer, also require one review; on
+  your own, leave required approvals at 0 — GitHub does not let you approve
+  your own pull request, and a watcher pull request opened with `WATCHER_TOKEN`
+  counts as yours.
 - Require the status checks `Test`, `Lint`, `govulncheck` and `GoReleaser snapshot`.
 - Require two-factor authentication for everyone with write access.
 - Optionally add a `CODEOWNERS` entry for `internal/data/overrides.json`, so a
