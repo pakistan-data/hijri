@@ -1,0 +1,113 @@
+package watcher
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/pakistan-data/hijri/internal/date"
+	"github.com/pakistan-data/hijri/internal/hijri"
+)
+
+// urduWeekdays is indexed by time.Weekday (Sunday first).
+var urduWeekdays = [7]string{"اتوار", "پیر", "منگل", "بدھ", "جمعرات", "جمعہ", "ہفتہ"}
+
+func weekdayLabel(d date.Date) string {
+	wd := time.Date(d.Year, time.Month(d.Month), d.Day, 0, 0, 0, 0, time.UTC).Weekday()
+	return fmt.Sprintf("%s / %s", wd, urduWeekdays[wd])
+}
+
+var mdLinkText = strings.NewReplacer("[", "(", "]", ")", "\n", " ")
+
+// inline renders feed-controlled text (publisher, headline, matched text,
+// link) as one single-line code span, so a crafted feed cannot add links,
+// @mentions, headings or other markdown to the PR description.
+func inline(s string) string {
+	s = strings.NewReplacer("`", "", "\r", " ", "\n", " ").Replace(s)
+	return "`" + strings.TrimSpace(s) + "`"
+}
+
+// linkTo returns a clickable autolink for an http(s) URL. Anything else, or a
+// URL with characters that could break out of the autolink, becomes a code span:
+// a feed's <link> is free text, and "<word>" would otherwise be read as HTML.
+func linkTo(u string) string {
+	web := strings.HasPrefix(u, "https://") || strings.HasPrefix(u, "http://")
+	if !web || strings.ContainsAny(u, " \t\r\n<>`") {
+		return inline(u)
+	}
+	return "<" + u + ">"
+}
+
+// PRBody renders the pull request description for a proposed month start.
+// It returns "" unless the run reached agreement.
+func (r *RunResult) PRBody() string {
+	agr := r.Agreement
+	if agr == nil {
+		return ""
+	}
+	var y, m int
+	_, _ = fmt.Sscanf(r.WatchedMonth, "%d-%d-01", &y, &m)
+	name := "month"
+	if v := hijri.MonthNameVariants(m); len(v) > 0 {
+		name = v[0]
+	}
+
+	var b strings.Builder
+	fmt.Fprintf(&b, "## Proposed Hijri month start: %s %d\n\n", name, y)
+	fmt.Fprintf(&b, "Two independent publishers report that **1 %s %d** begins on **%s** (%s).\n\n",
+		name, y, agr.Date, weekdayLabel(agr.Date))
+	if r.CatchUp {
+		b.WriteString("> **Catch-up run.** The announcement window for this month had already passed, " +
+			"so these articles come from a search of past news. Check when each one was published.\n\n")
+	}
+
+	// Candidates are [29-day, 30-day]; the proposed one fixes the month length.
+	days := 30
+	b.WriteString("### Candidate dates\n")
+	for i, c := range r.Candidates {
+		d, err := date.Parse(c)
+		if err != nil {
+			continue
+		}
+		mark := ""
+		if d == agr.Date {
+			mark = " ← proposed"
+			days = 29 + i
+		}
+		fmt.Fprintf(&b, "- %s (%s)%s\n", d, weekdayLabel(d), mark)
+	}
+
+	b.WriteString("\n### Evidence\n")
+	for _, s := range agr.Sightings {
+		fmt.Fprintf(&b, "- %s (%s, matched %s): %s %s\n",
+			inline(s.Item.Publisher), s.Direction, inline(s.MatchedStr),
+			inline(mdLinkText.Replace(s.Item.Title)), linkTo(s.Item.Link))
+	}
+
+	var dissent []string
+	for _, s := range r.Sightings {
+		if s.Candidate != agr.Date {
+			dissent = append(dissent, fmt.Sprintf("- %s: %s (%s)", inline(s.Item.Publisher), inline(s.Item.Link), s.Candidate))
+		}
+	}
+	if len(dissent) > 0 {
+		b.WriteString("\n### Dissenting single-source reports\n")
+		b.WriteString("Not enough to count as a conflict, but check them:\n")
+		b.WriteString(strings.Join(dissent, "\n"))
+		b.WriteString("\n")
+	}
+
+	verdict := "not sighted"
+	if days == 29 {
+		verdict = "sighted"
+	}
+	b.WriteString("\n### Before merging\n")
+	b.WriteString("- [ ] The sources report the Central Ruet-e-Hilal Committee, not a zonal committee or a private announcement.\n")
+	b.WriteString("- [ ] The sources are independent reports, not one wire story republished (APP copy carried by Business Recorder or The Nation counts as one).\n")
+	fmt.Fprintf(&b, "- [ ] The announced date is %s.\n", agr.Date)
+	fmt.Fprintf(&b, "- [ ] This implies the previous month had **%d days** (moon %s); the articles should say so.\n", days, verdict)
+	fmt.Fprintf(&b, "- [ ] The month name is %s.\n", name)
+	b.WriteString("\nMerging updates `internal/data/overrides.json`. Instances that follow it with " +
+		"`OVERRIDES_URL` pick the change up at their next refresh; others need a new release.\n")
+	return b.String()
+}

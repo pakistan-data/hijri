@@ -1,0 +1,49 @@
+name: Deploy
+
+# Tests, builds and deploys the API to Vercel. Vercel's Git integration is not
+# used (vercel.json switches it off). Needs the secrets VERCEL_TOKEN,
+# VERCEL_ORG_ID and VERCEL_PROJECT_ID in the "production" environment.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-production
+  cancel-in-progress: false
+
+jobs:
+  vercel:
+    name: Vercel
+    # Forks have no secrets, so they skip this.
+    if: github.repository == 'pakistan-data/hijri' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          check-latest: true # newest patch release, for security fixes
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Tests (a red commit is never deployed)
+        run: go test -count=1 ./...
+      - run: npm install --global vercel@latest
+      - run: vercel pull --yes --environment=production
+      - name: Build
+        run: |
+          export GO_BUILD_FLAGS="-ldflags '-s -w -X main.version=${GITHUB_SHA::7}'"
+          vercel build --prod
+      - run: vercel deploy --prebuilt --prod

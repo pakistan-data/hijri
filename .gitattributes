@@ -1,0 +1,12 @@
+# Normalise line endings. internal/data/overrides.json is embedded in the binary,
+# hashed for /v1/meta and compared byte for byte with the remote copy during
+# refresh, so a CRLF checkout (core.autocrlf on Windows) would change its hash.
+* text=auto eol=lf
+*.go text eol=lf
+*.json text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.sh text eol=lf
+internal/data/overrides.json text eol=lf
+
+go.sum linguist-generated

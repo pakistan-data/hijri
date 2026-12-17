@@ -1,0 +1,13 @@
+.git
+.github
+bin
+dist
+_site
+docs
+scripts
+*.md
+run.json
+pr-body.md
+coverage.out
+Dockerfile
+.dockerignore

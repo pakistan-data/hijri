@@ -1,0 +1,370 @@
+// Package watcher looks for the announcement of the next Hijri month start. It
+// reads news feeds around the time the Ruet-e-Hilal Committee meets, extracts
+// what each headline says, and proposes a date only when independent outlets
+// agree on it. It never changes the data itself.
+//
+// Feed text is untrusted input. Everything that doubts an item fails closed: a
+// run that misses an announcement is reported as overdue and a person resolves
+// it, which is much cheaper than proposing a wrong date.
+package watcher
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/mmcdole/gofeed"
+	"golang.org/x/sync/errgroup"
+
+	"github.com/pakistan-data/hijri/internal/date"
+	"github.com/pakistan-data/hijri/internal/overrides"
+)
+
+type Item struct {
+	FeedTitle string    `json:"feed_title"`
+	Title     string    `json:"title"`
+	Link      string    `json:"link"`
+	Published time.Time `json:"published"`
+	Publisher string    `json:"publisher"`
+	Summary   string    `json:"summary,omitempty"`
+}
+
+type FeedResult struct {
+	URL       string `json:"url"`
+	Publisher string `json:"publisher"`
+	Status    string `json:"status"`
+	Error     string `json:"error,omitempty"`
+	ItemCount int    `json:"item_count"`
+}
+
+type RunResult struct {
+	StartedAt  time.Time `json:"started_at"`
+	Now        time.Time `json:"now"` // the PKT-normalized clock the run evaluated, in UTC
+	FinishedAt time.Time `json:"finished_at"`
+	Status     string    `json:"status"`
+
+	Feeds       []FeedResult `json:"feeds"`
+	Items       []Item       `json:"items"`
+	FetchErrors int          `json:"fetch_errors"`
+
+	Candidates   []string   `json:"candidates,omitempty"`
+	Sightings    []Sighting `json:"sightings,omitempty"`
+	Agreement    *Agreement `json:"agreement,omitempty"`
+	Conflicts    []string   `json:"conflicts,omitempty"`
+	WatchedMonth string     `json:"watched_month,omitempty"`
+	// CatchUp is set when the announcement window for the watched month had
+	// already passed, so the run searched past news instead of recent news.
+	CatchUp       bool       `json:"catch_up,omitempty"`
+	ExcludedItems int        `json:"excluded_items,omitempty"` // undated or outside the dates searched
+	NearMisses    []NearMiss `json:"near_misses,omitempty"`
+	// Rejected lists items a gate dropped although the headline names the month
+	// or Ruet/Hilal (foreign, preview, private committee, no keyword).
+	Rejected []RejectedItem `json:"rejected,omitempty"`
+}
+
+type Watcher struct {
+	cfg     *Config
+	fetcher Fetcher
+}
+
+func NewWatcher(cfg *Config, fetcher Fetcher) *Watcher {
+	return &Watcher{cfg: cfg, fetcher: fetcher}
+}
+
+func (w *Watcher) Run(ctx context.Context, set *overrides.Set, now time.Time) (*RunResult, error) {
+	now = now.In(pktLoc) // isDue/isOverdue read the wall clock, so the zone must be PKT
+	// Empty (not nil) slices so run.json carries [] rather than null when
+	// the run exits early as not-due or overdue.
+	res := &RunResult{StartedAt: time.Now().UTC(), Now: now.UTC(), Feeds: []FeedResult{}, Items: []Item{}}
+	defer func() { res.FinishedAt = time.Now().UTC() }()
+
+	last, ok := set.Latest()
+	if !ok {
+		return nil, fmt.Errorf("no confirmed anchors")
+	}
+	watched := last.Hijri.Next()
+	res.WatchedMonth = fmt.Sprintf("%04d-%02d-01", watched.Year, watched.Month)
+
+	due := isDue(set, now)
+	overdue := !due && isOverdue(set, now)
+	missed := !due && !overdue && isMissed(set, now)
+	if !due && !overdue && !missed {
+		res.Status = "not-due"
+		return res, nil
+	}
+	// A missed month stays overdue until it is in the data.
+	res.CatchUp = missed
+	overdue = overdue || missed
+
+	cands, err := Candidates(set)
+	if err != nil {
+		return nil, fmt.Errorf("compute candidates: %w", err)
+	}
+	for _, c := range cands {
+		res.Candidates = append(res.Candidates, c.Date.String())
+	}
+
+	sources := BuildSources(w.cfg, watched)
+	if missed {
+		sources = catchUpSources(w.cfg, watched, last.Start)
+	}
+
+	var (
+		mu      sync.Mutex
+		results []FeedResult
+		items   []Item
+	)
+	g, gctx := errgroup.WithContext(ctx)
+	for _, f := range sources {
+		if !f.Enabled {
+			continue
+		}
+		g.Go(func() error {
+			fr := FeedResult{URL: f.URL, Publisher: f.Publisher}
+			body, err := w.fetcher.Fetch(gctx, f.URL)
+			if err != nil {
+				fr.Status, fr.Error = "fetch_error", err.Error()
+				mu.Lock()
+				results = append(results, fr)
+				mu.Unlock()
+				return nil
+			}
+
+			feed, err := gofeed.NewParser().ParseString(string(body))
+			if err != nil {
+				fr.Status, fr.Error = "parse_error", err.Error()
+				mu.Lock()
+				results = append(results, fr)
+				mu.Unlock()
+				return nil
+			}
+			fr.Status = "ok"
+			fr.ItemCount = len(feed.Items)
+
+			mu.Lock()
+			defer mu.Unlock()
+			results = append(results, fr)
+			for _, it := range feed.Items {
+				pub := it.PublishedParsed
+				if pub == nil {
+					pub = it.UpdatedParsed
+				}
+				var pt time.Time
+				if pub != nil {
+					pt = pub.UTC()
+				}
+				items = append(items, Item{
+					FeedTitle: feed.Title,
+					Title:     it.Title,
+					Link:      it.Link,
+					Published: pt,
+					Publisher: extractPublisher(it, f.Publisher),
+					Summary:   it.Description,
+				})
+			}
+			return nil
+		})
+	}
+
+	if err := g.Wait(); err != nil {
+		return nil, fmt.Errorf("watcher: %w", err)
+	}
+
+	sort.Slice(results, func(i, j int) bool { return results[i].URL < results[j].URL })
+	sort.SliceStable(items, func(i, j int) bool {
+		if items[i].Publisher != items[j].Publisher {
+			return items[i].Publisher < items[j].Publisher
+		}
+		return items[i].Link < items[j].Link
+	})
+	// Several Google News queries return the same article; keep one copy so
+	// near_misses and the PR's dissent list do not repeat it.
+	items = slices.CompactFunc(items, func(a, b Item) bool {
+		return a.Link != "" && a.Publisher == b.Publisher && a.Link == b.Link
+	})
+
+	okFeeds := 0
+	for _, fr := range results {
+		switch {
+		case fr.Status != "ok":
+			res.FetchErrors++ // fetch_error or parse_error
+		case fr.ItemCount > 0:
+			okFeeds++
+		}
+	}
+	if items == nil {
+		items = []Item{} // run.json carries [] rather than null
+	}
+	res.Feeds, res.Items = results, items
+
+	// With fewer than two reachable publishers the two-source rule can never
+	// be met, so reporting "no-announcement" would be a silent false negative.
+	// Fail loudly instead (the binary exits non-zero on "degraded"). Extraction
+	// still runs below, so a human sees the single-source sightings, near misses
+	// and rejected items of a degraded night; nothing is proposed.
+	degraded := okFeeds == 0 || distinctPublishers(items) < 2
+
+	var (
+		fresh    []Item
+		excluded int
+	)
+	if missed {
+		from, to := catchUpWindow(last.Start)
+		fresh, excluded = itemsBetween(items, from, to)
+	} else {
+		fresh, excluded = freshItems(items, now)
+	}
+	res.ExcludedItems = excluded
+	res.Sightings = Extract(fresh, cands, watched)
+	sort.Slice(res.Sightings, func(i, j int) bool {
+		a, b := res.Sightings[i], res.Sightings[j]
+		if a.Candidate != b.Candidate {
+			return a.Candidate.Less(b.Candidate)
+		}
+		if a.Item.Publisher != b.Item.Publisher {
+			return a.Item.Publisher < b.Item.Publisher
+		}
+		return a.Item.Link < b.Item.Link
+	})
+
+	res.NearMisses = NearMisses(fresh, res.Sightings, watched, maxNearMisses)
+	res.Rejected = RejectedItems(fresh, watched, maxRejected)
+
+	if degraded {
+		res.Status = "degraded"
+		if overdue {
+			res.Status = "overdue" // the Issue is the louder signal; fetch_errors says why
+		}
+		return res, nil
+	}
+
+	agr, conflict := ResolveAgreement(res.Sightings)
+	switch {
+	case agr != nil:
+		res.Status, res.Agreement = "proposed", agr
+	case len(conflict) > 0:
+		res.Status = "conflict"
+		for _, d := range conflict {
+			res.Conflicts = append(res.Conflicts, d.String())
+		}
+	default:
+		res.Status = "no-announcement"
+		if overdue {
+			res.Status = "overdue"
+		}
+	}
+	return res, nil
+}
+
+// distinctPublishers counts canonical outlets among items, ignoring
+// aggregators such as Google News.
+func distinctPublishers(items []Item) int {
+	seen := make(map[string]struct{})
+	for _, it := range items {
+		if pub := PublisherFamily(it.Publisher); !isAggregator(pub) {
+			seen[pub] = struct{}{}
+		}
+	}
+	return len(seen)
+}
+
+func civil(t time.Time) date.Date {
+	return date.Date{Year: t.Year(), Month: int(t.Month()), Day: t.Day()}
+}
+
+// windowEndHour is the PKT hour on day 30 at which polling stops and the run
+// reports "overdue". Noon, not 06:00, so late announcements and morning-after
+// reports can still be read.
+const windowEndHour = 12
+
+func isDue(set *overrides.Set, now time.Time) bool {
+	last, ok := set.Latest()
+	if !ok {
+		return false
+	}
+	day29 := last.Start.AddDays(28)
+	switch civil(now) {
+	case day29:
+		return now.Hour() >= 17
+	case day29.AddDays(1):
+		return now.Hour() < windowEndHour
+	}
+	return false
+}
+
+func isOverdue(set *overrides.Set, now time.Time) bool {
+	last, ok := set.Latest()
+	if !ok {
+		return false
+	}
+	day30 := last.Start.AddDays(29)
+	today := civil(now)
+	switch {
+	case today == day30:
+		return now.Hour() >= windowEndHour
+	case !today.Less(day30.AddDays(1)) && !day30.AddDays(3).Less(today):
+		return true
+	}
+	return false
+}
+
+// lastOverdueDay is the last civil day, counted from the newest confirmed
+// month's start, on which isOverdue holds.
+const lastOverdueDay = 32
+
+// isMissed reports whether the watch window for the next month is over and the
+// month is still not in the data. Without a catch-up the watcher would then stay
+// quiet for good, because its windows follow from the newest confirmed month.
+func isMissed(set *overrides.Set, now time.Time) bool {
+	last, ok := set.Latest()
+	return ok && last.Start.AddDays(lastOverdueDay).Less(civil(now))
+}
+
+// catchUpWindow bounds the publication times that can report the month after the
+// one starting on lastStart: from the start of its 29th day to the end of the
+// normal watch.
+func catchUpWindow(lastStart date.Date) (from, to time.Time) {
+	midnight := func(d date.Date) time.Time {
+		return time.Date(d.Year, time.Month(d.Month), d.Day, 0, 0, 0, 0, pktLoc)
+	}
+	return midnight(lastStart.AddDays(28)), midnight(lastStart.AddDays(lastOverdueDay + 1))
+}
+
+func extractPublisher(item *gofeed.Item, feedPublisher string) string {
+	if !strings.Contains(item.Link, "news.google.com") {
+		return feedPublisher
+	}
+	if _, outlet := splitGoogleTitle(stripTags(item.Title)); outlet != "" {
+		return outlet
+	}
+	return "Google News"
+}
+
+// maxItemAge bounds how old an article may be to count as a sighting. The
+// month-day patterns carry no year, so stale items must not be able to match.
+const maxItemAge = 72 * time.Hour
+
+// maxFutureSkew tolerates feeds that publish a local time without a zone (up
+// to +5h for PKT) while still rejecting absurd future dates.
+const maxFutureSkew = 12 * time.Hour
+
+func freshItems(items []Item, now time.Time) (kept []Item, excluded int) {
+	return itemsBetween(items, now.Add(-maxItemAge), now.Add(maxFutureSkew))
+}
+
+// itemsBetween keeps the items published from `from` to `to` inclusive. Undated
+// items are always excluded.
+func itemsBetween(items []Item, from, to time.Time) (kept []Item, excluded int) {
+	for _, it := range items {
+		if it.Published.IsZero() || it.Published.Before(from) || it.Published.After(to) {
+			excluded++
+			continue
+		}
+		kept = append(kept, it)
+	}
+	return kept, excluded
+}

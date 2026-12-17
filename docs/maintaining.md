@@ -1,0 +1,191 @@
+# Maintaining hijri
+
+Notes for the people who run the project: the repository settings that matter,
+how a new month gets into the data, and how to cut a release.
+
+## One-time repository setup
+
+**Protect `main`.** A merge to `main` changes the dates served: Vercel and the
+static copy redeploy from it, and every instance that follows `OVERRIDES_URL`
+picks it up within about 15 minutes. Treat it like production.
+
+- Require pull requests and at least one review.
+- Require the status checks `Test`, `Lint`, `govulncheck` and `GoReleaser snapshot`.
+- Require two-factor authentication for everyone with write access.
+- Optionally add a `CODEOWNERS` entry for `internal/data/overrides.json`, so a
+  named reviewer has to approve every data change.
+
+**Security features** (Settings → Code security): turn on private vulnerability
+reporting (`SECURITY.md` and the Code of Conduct point people to it), secret
+scanning with push protection, and Dependabot alerts and security updates.
+Version updates are configured in `.github/dependabot.yml`.
+
+**Actions** (Settings → Actions → General): keep the default workflow
+permissions read-only; each workflow asks for what it needs. If the watcher runs
+with the default token (no `WATCHER_TOKEN`), also tick *Allow GitHub Actions to
+create and approve pull requests*.
+
+**`WATCHER_TOKEN` secret** (recommended): a fine-grained token or GitHub App
+token limited to this repository, with read and write access to Contents, Issues
+and Pull requests. Pull requests opened with the default token do not start
+other workflows, so without this secret CI will not run on watcher pull requests
+and someone has to close and reopen each one to get checks.
+
+**Static copy** (Settings → Pages): set *Source* to **GitHub Actions**, then run
+the *Static copy* workflow once or push to `main`.
+
+**Vercel**: set up the project and the `production` environment secrets; see
+*Deploying* in the README. The *Deploy* workflow runs the tests and then deploys
+every push to `main`. `VERCEL_TOKEN` expires if you gave it an expiry date; a
+failing *Deploy* run is the sign.
+
+**Scheduled workflows** are switched off by GitHub after 60 days without
+repository activity. The watcher is quiet for most of the month, so if you see
+that notice, re-enable it (Actions → Watch → Enable workflow).
+
+## How a new month gets into the data
+
+1. The **Watch** workflow runs every hour. Its window starts at 17:00 PKT on
+   day 29 of the newest confirmed month (the start date plus 28 days) and ends
+   at 12:00 PKT the next day. Before the window it exits at once as `not-due`.
+   After it, it keeps checking for three more days as `overdue`, and after that
+   it catches up (see below).
+2. It reads the feeds in `feeds.yaml` plus Google News searches and extracts
+   what each headline says about the next month.
+3. When at least two publishers that are not owned by the same group agree on
+   the date, the status is `proposed`. The workflow creates the branch
+   `watch/<hijri-month>`, adds the entry with `scripts/apply-proposal.sh` and
+   opens a pull request with the evidence in its description.
+4. A maintainer reviews and merges.
+5. A redeployed instance serves the new month, because the file is embedded in
+   the binary. Vercel and the static copy redeploy on the merge; an instance with
+   `OVERRIDES_URL` picks it up within 15 minutes.
+
+Headlines are not read alone: a summary that reads like a preview, or names a
+private committee, rejects the item even if the headline announces a sighting.
+This is deliberate; look for such items under `rejected` in `run.json`.
+
+The workflow makes one proposal per month. While branch `watch/<month>` or any
+pull request from it exists, even a closed one, the watcher leaves the month
+alone. Delete both to let it propose again.
+
+### When a month is missed
+
+If the next month is still not in the data five days after the window opened,
+the watcher catches up: every run searches Google News for the days around the
+missed announcement and counts only articles published then. Agreement works as
+usual, so it can still open a pull request, which says it is a catch-up run.
+Google News links are redirects, so expect a draft. Once that month is merged,
+the next run moves on to the following one, so several missed months are
+recovered one at a time.
+
+Catching up depends on Google News: the direct feeds only hold recent items.
+With `google_news: false`, add the month by hand.
+
+### Reviewing a watcher pull request
+
+Open every source link and check that:
+
+- it reports the **Central** Ruet-e-Hilal Committee, not a zonal or private one;
+- it gives the same date as the pull request;
+- there are at least two sources from independent outlets;
+- for a catch-up run, each article was published around that announcement;
+- CI is green. It runs `go test ./internal/data/...`, which checks the schema,
+  the month length and the ownership rules.
+
+If CI fails because a source URL reads like a preview, or says "sighted" against
+the month length, open the article. If it confirms the date, add the URL and the
+reason to `internal/data/source_reviews.json`.
+
+A pull request that opens as a **draft** has sources that are still Google News
+links. Replace each with the publisher's own article URL, then mark it ready.
+
+### Statuses
+
+| Status | Meaning | What to do |
+| --- | --- | --- |
+| `not-due` | The window for the next month has not opened yet | Nothing |
+| `no-announcement` | Inside the window and nothing agreed yet | Nothing; the next hourly run tries again |
+| `proposed` | Independent publishers agree | Review the pull request |
+| `conflict` | Independent publishers disagree | An issue is opened. Find the committee's announcement and add the month by hand |
+| `overdue` | The window has passed without an agreed date | An issue is opened, once per month. The watcher keeps trying; you can also add the month by hand |
+| `degraded` | Fewer than two publishers could be read, so the two-source rule could not be met and a quiet night proves nothing | The job fails and GitHub emails you. Check the feeds and the run log |
+
+Each run uploads `run.json` (and the pull request text, when there is one) as
+the `watcher-run` artifact for 30 days. It holds every item read, the items that
+were rejected and why, and near misses, which is where to look when a night
+passes quietly.
+
+### Adding a month by hand
+
+```sh
+go run ./cmd/hijri-candidates      # the plausible dates and when to look
+```
+
+Add the entry to `internal/data/overrides.json` in the same format as the others
+(see [CONTRIBUTING.md](../CONTRIBUTING.md#adding-or-correcting-a-month-start)),
+run `make check`, and open a pull request.
+
+### Trying the watcher
+
+```sh
+go run ./cmd/hijri-watch -now 2027-01-08T18:00:00+05:00 -out run.json -pr-body pr-body.md
+```
+
+`-now` pretends it is that time. The example falls inside the window while
+1448-07 (starting 2026-12-11) is the newest confirmed month; in general use
+17:00 PKT on the newest start date plus 28 days. It does fetch the real feeds.
+The same clock override is an input on the Watch workflow's *Run workflow*
+button.
+
+## Releasing
+
+1. Make sure `main` is green.
+2. Tag it and push the tag:
+
+   ```sh
+   git tag v0.1.0
+   git push origin v0.1.0
+   ```
+
+3. The **Release** workflow runs the tests, then:
+   - GoReleaser publishes a GitHub release with `hijri-api` and `hijri-watch`
+     archives for Linux, macOS and Windows on amd64 and arm64, a
+     `checksums.txt`, and a changelog built from commit messages (`docs:` and
+     `test:` commits are left out);
+   - the image is pushed to `ghcr.io/pakistan-data/hijri` as `<version>`,
+     `<major>.<minor>` and `latest`.
+4. After the **first** release, open the new package under *Packages* and make
+   it public, so anyone can pull it.
+5. Check it: `docker run --rm -p 8080:8080 ghcr.io/pakistan-data/hijri:v0.1.0`,
+   then `curl localhost:8080/v1/meta` should report that version.
+
+Both the binaries and the image report the tag as `version`.
+
+## Running an instance
+
+```sh
+docker run -d --name hijri-api -p 8080:8080 \
+  -e OVERRIDES_URL=https://raw.githubusercontent.com/pakistan-data/hijri/main/internal/data/overrides.json \
+  ghcr.io/pakistan-data/hijri:latest
+```
+
+- Use `/readyz` for readiness and `/healthz` for liveness.
+- The server has no rate limiting. Put a CDN or reverse proxy in front.
+- For a private repository, set `OVERRIDES_URL` to
+  `https://api.github.com/repos/OWNER/REPO/contents/internal/data/overrides.json?ref=main`
+  and `OVERRIDES_TOKEN` to a read-only token. The token is only sent to
+  `api.github.com`.
+- On start-up and after a failure followed by a recovery, the log has one line
+  saying the overrides source is reachable. A warning that remote data was
+  ignored, or that it rewrote an existing month, is worth a look.
+
+## Housekeeping
+
+- Dependabot opens weekly pull requests for Go modules, Actions and the base
+  image. The CI checks are the gate; read release notes for Actions that change
+  a major version.
+- When you raise the Go version, change `go` in `go.mod` and `GO_VERSION` in the
+  `Dockerfile` together.
+- Source links go stale as outlets reorganise their sites. A replaced link can
+  be shipped through `OVERRIDES_URL` without a redeploy.

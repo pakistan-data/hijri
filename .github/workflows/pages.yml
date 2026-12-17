@@ -1,0 +1,48 @@
+name: Static copy
+
+# Publishes the static JSON copy of the API to GitHub Pages, the backup for when
+# the live server is unavailable. One-time setup: Settings, Pages, set "Source"
+# to "GitHub Actions".
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          check-latest: true # newest patch release, for security fixes
+      - name: Tests (bad data is never published)
+        run: go test -count=1 ./internal/...
+      - run: go run ./cmd/hijri-static -out _site -version "${GITHUB_SHA::7}"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

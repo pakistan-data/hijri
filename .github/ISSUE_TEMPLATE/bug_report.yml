@@ -1,0 +1,46 @@
+name: Bug report
+description: The API, the watcher or the docs do something they shouldn't
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. Two things first:
+
+        - If you think a **month start is wrong**, use the *Data correction* form instead.
+        - If it is a **security** problem, please do not file it here. See the
+          [security policy](https://github.com/pakistan-data/hijri/security/policy).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The request you made, what you got, and what you expected instead.
+      placeholder: |
+        GET /v1/hijri/1448/06/01
+        Got ..., expected ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The `version` field of `GET /v1/meta`, or the release tag or commit you built.
+      placeholder: v0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How are you running it?
+      options:
+        - A public instance
+        - Docker image
+        - Release binary
+        - Built from source
+        - Not sure
+  - type: textarea
+    id: logs
+    attributes:
+      label: Response body or logs
+      description: Please remove tokens and private URLs before pasting.
+      render: text

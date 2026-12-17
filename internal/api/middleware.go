@@ -1,0 +1,161 @@
+package api
+
+import (
+	"errors"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"slices"
+	"strings"
+	"time"
+)
+
+// Middleware wraps a handler.
+type Middleware func(http.Handler) http.Handler
+
+func chain(h http.Handler, mws ...Middleware) http.Handler {
+	for i := len(mws) - 1; i >= 0; i-- {
+		h = mws[i](h)
+	}
+	return h
+}
+
+// recoverMiddleware catches panics, logs them, and returns a 500 with the
+// standard JSON error envelope. It runs *inside* loggingMiddleware so a
+// panic still produces a request log line (with status 500).
+func recoverMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if v := recover(); v != nil {
+				if err, ok := v.(error); ok && errors.Is(err, http.ErrAbortHandler) {
+					panic(v)
+				}
+				slog.Error("panic in handler",
+					"path", r.URL.Path, "panic", v)
+				if sw, ok := w.(*statusWriter); ok && sw.wrote {
+					// Headers are already out; appending a JSON envelope
+					// would just corrupt the partial body.
+					return
+				}
+				writeError(w, http.StatusInternalServerError,
+					"internal", "internal server error", "")
+			}
+		}()
+		next.ServeHTTP(w, r)
+	})
+}
+
+// loggingMiddleware logs one line per request. A healthy probe (/healthz or
+// /readyz answering below 400) is logged at debug level only: a platform that
+// probes every few seconds would otherwise bury the lines that matter, such as
+// the refresh messages. A failing probe is still logged at info.
+func loggingMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		sw := &statusWriter{ResponseWriter: w, status: 200}
+		next.ServeHTTP(sw, r)
+		level := slog.LevelInfo
+		if (r.URL.Path == "/healthz" || r.URL.Path == "/readyz") && sw.status < http.StatusBadRequest {
+			level = slog.LevelDebug
+		}
+		slog.Log(r.Context(), level, "http",
+			"method", r.Method,
+			"path", r.URL.Path,
+			"query", r.URL.RawQuery,
+			"status", sw.status,
+			"dur_ms", time.Since(start).Milliseconds(),
+		)
+	})
+}
+
+func corsMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "If-None-Match")
+		w.Header().Set("Access-Control-Expose-Headers", "ETag")
+		w.Header().Set("Access-Control-Max-Age", "86400")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// statusWriter records the status code for logging.
+//
+// Unwrap lets http.ResponseController reach the underlying writer, which is
+// how http.Flusher, http.Hijacker, etc. keep working through the middleware.
+type statusWriter struct {
+	http.ResponseWriter
+	status int
+	wrote  bool
+}
+
+func (w *statusWriter) WriteHeader(status int) {
+	if w.wrote {
+		return
+	}
+	w.status = status
+	w.wrote = true
+	w.ResponseWriter.WriteHeader(status)
+}
+
+func (w *statusWriter) Write(b []byte) (int, error) {
+	if !w.wrote {
+		w.WriteHeader(http.StatusOK)
+	}
+	return w.ResponseWriter.Write(b)
+}
+
+func (w *statusWriter) Unwrap() http.ResponseWriter {
+	return w.ResponseWriter
+}
+
+// allowedQuery lists the query keys each route accepts. Any other key, a
+// repeated key, or any query on another route is a 400, so the key space of
+// every cacheable URL stays finite. Health probes are exempt.
+var allowedQuery = map[string][]string{
+	"/v1/convert": {"from", "date"},
+	"/v1/today":   {"tz"},
+}
+
+// canonicalURL rejects URL spellings that would be a second cache entry for
+// an existing value: percent-encoded paths, "//" and "/." segments (which
+// ServeMux would otherwise 301 with an HTML body), and unknown or repeated
+// query keys.
+func canonicalURL(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// RawPath is set only when the encoded path differs from the default
+		// encoding of Path, so every canonical route has RawPath == "".
+		if r.URL.RawPath != "" || strings.Contains(r.URL.Path, "//") || strings.Contains(r.URL.Path, "/.") {
+			writeError(w, http.StatusBadRequest, "bad_path", "path is not in canonical form", "")
+			return
+		}
+		if (r.URL.RawQuery != "" || r.URL.ForceQuery) && r.URL.Path != "/healthz" && r.URL.Path != "/readyz" {
+			// ParseQuery skips empty segments, so "?&", "a=b&" and a bare "?"
+			// would each be one more spelling of the same query.
+			rq := r.URL.RawQuery
+			if r.URL.ForceQuery || strings.HasPrefix(rq, "&") || strings.HasSuffix(rq, "&") || strings.Contains(rq, "&&") {
+				writeError(w, http.StatusBadRequest, "bad_param", "malformed query string", "")
+				return
+			}
+			q, err := url.ParseQuery(rq)
+			if err != nil {
+				writeError(w, http.StatusBadRequest, "bad_param", "malformed query string", "")
+				return
+			}
+			allowed := allowedQuery[r.URL.Path]
+			for k, v := range q {
+				if len(v) != 1 || !slices.Contains(allowed, k) {
+					writeError(w, http.StatusBadRequest, "bad_param",
+						"unsupported or repeated query parameter", k)
+					return
+				}
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}

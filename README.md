@@ -1,0 +1,369 @@
+# hijri
+
+[![CI](https://github.com/pakistan-data/hijri/actions/workflows/ci.yml/badge.svg)](https://github.com/pakistan-data/hijri/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+An HTTP API for Hijri dates **as Pakistan observes them**.
+
+In Pakistan each Islamic month begins when the Central Ruet-e-Hilal Committee
+announces its decision on the moon, so a month can start a day or more away from
+what a calendar calculation says. hijri-api records those announcements as data,
+with the news links that confirm each one, and answers from them. For months
+nobody has announced yet it falls back to the standard tabular Islamic calendar
+and says so: every answer carries a `confidence` of `confirmed` or `predicted`.
+
+- Convert in both directions, or list a whole Hijri month or year, or a Gregorian month or year.
+- Every confirmed month cites public sources, and the data itself is served at `/v1/overrides`.
+- Predictions are labelled and bounded: up to 24 months past the newest confirmed month.
+- One small binary. The server uses only the Go standard library, embeds its data and the time-zone database, and keeps no state.
+- A watcher proposes each new month by pull request once independent news outlets report the announcement.
+
+> **Not an official source.** This project is not affiliated with any
+> committee. For anything with religious or legal weight, check the announcement
+> itself.
+
+## Quick start
+
+```sh
+docker run --rm -p 8080:8080 ghcr.io/pakistan-data/hijri:latest
+```
+
+Or build from source (Go 1.27 or newer):
+
+```sh
+git clone https://github.com/pakistan-data/hijri.git
+cd hijri
+go run ./cmd/server           # listens on :8080; set PORT to change it
+```
+
+Binaries for Linux, macOS and Windows are attached to each
+[release](https://github.com/pakistan-data/hijri/releases).
+
+```sh
+curl 'http://localhost:8080/v1/today'
+curl 'http://localhost:8080/v1/convert?from=gregorian&date=2026-11-12'
+```
+
+## Endpoints
+
+Every endpoint takes `GET` (and `HEAD`) and returns JSON with
+`"schema": "hijri-api/v1"`.
+
+| Endpoint | Returns |
+| --- | --- |
+| `/v1/today?tz=Asia/Karachi` | Today's Hijri date in an IANA time zone (default `Asia/Karachi`) |
+| `/v1/convert?from=gregorian&date=YYYY-MM-DD` | A date converted to the other calendar; use `from=hijri` for the reverse |
+| `/v1/hijri/{yyyy}/{mm}/{dd}` | One Hijri day and its Gregorian date |
+| `/v1/hijri/{yyyy}/{mm}` | One Hijri month: start, length, confidence and sources |
+| `/v1/hijri/{yyyy}` | The months of a Hijri year |
+| `/v1/gregorian/{yyyy}/{mm}` | Every day of a Gregorian month with its Hijri date |
+| `/v1/gregorian/{yyyy}` | Every day of a Gregorian year |
+| `/v1/overrides` | The confirmed data, as stored in this repository |
+| `/v1/meta` | Version, data hash, newest confirmed month and coverage |
+| `/healthz`, `/readyz` | Liveness and readiness probes (plain `ok`) |
+
+Path numbers are fixed width (`/v1/hijri/1448/06/01`, not `/1448/6/1`). Only the
+query parameters listed above are accepted; anything else is a 400. CORS is open
+(`Access-Control-Allow-Origin: *`).
+
+### Examples
+
+Responses are compact JSON; they are formatted here for reading.
+
+`GET /v1/convert?from=gregorian&date=2026-11-12`
+
+```json
+{
+  "schema": "hijri-api/v1",
+  "input": { "calendar": "gregorian", "date": "2026-11-12" },
+  "output": { "calendar": "hijri", "date": "1448-06-01", "year": 1448, "month": 6, "day": 1 },
+  "confidence": "confirmed"
+}
+```
+
+`GET /v1/today?tz=Asia/Karachi`
+
+```json
+{
+  "schema": "hijri-api/v1",
+  "tz": "Asia/Karachi",
+  "gregorian": "2026-12-14",
+  "hijri": { "year": 1448, "month": 7, "day": 4 },
+  "confidence": "confirmed"
+}
+```
+
+`GET /v1/hijri/1448/06/01`
+
+```json
+{
+  "schema": "hijri-api/v1",
+  "gregorian": "2026-11-12",
+  "hijri": { "year": 1448, "month": 6, "day": 1 },
+  "confidence": "confirmed",
+  "prediction_hops": 0,
+  "bounding_anchors": {
+    "before": { "hijri": { "year": 1448, "month": 6 }, "gregorian": "2026-11-12" },
+    "after": { "hijri": { "year": 1448, "month": 7 }, "gregorian": "2026-12-11" }
+  }
+}
+```
+
+`GET /v1/hijri/1448/06` is a confirmed month, with the sources behind it:
+
+```json
+{
+  "schema": "hijri-api/v1",
+  "hijri": { "year": 1448, "month": 6 },
+  "start": "2026-11-12",
+  "start_confidence": "confirmed",
+  "length": 29,
+  "length_confidence": "confirmed",
+  "sources": [
+    "https://www.brecorder.com/news/40448338/first-jamadi-ul-sani-tomorrow",
+    "https://en.dailypakistan.com.pk/10-Nov-2026/jumada-al-thani-moon-not-sighted-in-pakistan-month-to-begin-on-november-12"
+  ]
+}
+```
+
+`GET /v1/hijri/1448/08` has not been announced yet, so it is a prediction and
+carries no sources:
+
+```json
+{
+  "schema": "hijri-api/v1",
+  "hijri": { "year": 1448, "month": 8 },
+  "start": "2027-01-10",
+  "start_confidence": "predicted",
+  "length": 29,
+  "length_confidence": "predicted"
+}
+```
+
+`GET /v1/meta`
+
+```json
+{
+  "schema": "hijri-api/v1",
+  "version": "dev",
+  "data_hash": "sha256:57f3f445ed85678eda0961e64768d2bcabc3853b3a043498a1b0602d5150f99f",
+  "latest_confirmed": { "hijri": { "year": 1448, "month": 7 }, "gregorian": "2026-12-11" },
+  "coverage": { "from": "2025-01-02", "to": "2028-12-17" },
+  "prediction_hops_max": 24
+}
+```
+
+`version` is `dev` for a source build and the release tag otherwise.
+
+## Confidence and coverage
+
+- **`confirmed`**: the answer follows from announcements stored in the data.
+- **`predicted`**: at least one input is a prediction. After the newest
+  confirmed month, month lengths come from the tabular (Kuwaiti) Islamic
+  calendar, counted forward from that month's confirmed start. `prediction_hops`
+  says how many months past the newest confirmed month an answer is, and
+  `bounding_anchors` names the confirmed months on either side.
+- **Coverage** runs from the first confirmed month (1 Rajab 1446, 2025-01-02) to
+  24 predicted months after the newest one. A date outside it is a 422
+  `out_of_range`.
+- **Day 30.** A month's length is only certain once the next month has been
+  announced. Day 30 of the newest confirmed month is answered as `predicted`.
+  Day 30 of a predicted month that is expected to have 29 days is refused as
+  `unconfirmed_day`, because it may exist once the next month is confirmed. A
+  confirmed 29-day month has no day 30 (`day_not_in_month`).
+
+Hijri dates here are civil-day labels. `/v1/today` changes at midnight in the
+requested time zone, whereas the Islamic day traditionally begins at sunset, so
+after sunset many people already use the next day's date.
+
+## Errors
+
+Errors use one envelope and are never cached:
+
+```json
+{ "error": { "code": "bad_day", "message": "day must be two digits (01..30)", "field": "dd" } }
+```
+
+| Status | Codes |
+| --- | --- |
+| 400 | `bad_path`, `bad_param`, `missing_param`, `bad_date`, `bad_calendar`, `bad_year`, `bad_month`, `bad_day`, `bad_timezone` |
+| 404 | `not_found` |
+| 405 | `method_not_allowed` (only GET, HEAD and OPTIONS are supported) |
+| 422 | `out_of_range`, `unconfirmed_day`, `day_not_in_month` |
+| 500 | `internal` |
+| 503 | `not_ready` (from `/readyz`, when no data is loaded) |
+
+## Caching
+
+Responses carry an `ETag`, and `If-None-Match` gets a `304`. `Cache-Control`
+depends on how settled the answer is:
+
+| Answer | `Cache-Control` |
+| --- | --- |
+| Can only change if history is rewritten (the month and the two after it are all confirmed) | `public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800` |
+| Involves the newest confirmed month or a prediction, plus `/v1/meta` and `/v1/overrides` | `public, max-age=300, s-maxage=300, stale-while-revalidate=60` |
+| `/v1/today` | `public, no-cache` |
+| Errors | `no-store` |
+
+## Configuration
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `PORT` | `8080` | Port to listen on |
+| `OVERRIDES_URL` | unset | `https://` URL of an `overrides.json` to follow. Unset means the embedded data only |
+| `OVERRIDES_TOKEN` | unset | Bearer token, sent **only** to `api.github.com` |
+
+Surrounding whitespace in these values is ignored.
+
+### Following the data without redeploying
+
+```sh
+OVERRIDES_URL=https://raw.githubusercontent.com/pakistan-data/hijri/main/internal/data/overrides.json \
+  ./hijri-api
+```
+
+With `OVERRIDES_URL` set, the server fetches the file once at start-up (waiting
+at most 5 seconds) and then every 15 minutes, so a merged data change reaches a
+running instance without a redeploy. The embedded data answers until the first
+fetch succeeds. For a private repository, point `OVERRIDES_URL` at the GitHub
+contents API and set `OVERRIDES_TOKEN`.
+
+A remote file is only applied when it is safe to:
+
+- the URL must be `https://`, and a token is only ever sent to `api.github.com`;
+- the file may not exceed 1 MiB, and it must pass the same validation as the
+  embedded data;
+- it may not go backwards, drop a month, or change the start date of any month
+  but the newest (replacing a source link is fine);
+- a bad file is ignored and the previous data stays in use.
+
+Whoever can merge to the branch you point it at decides the dates you serve, so
+protect that branch.
+
+## The data
+
+Confirmed month starts live in
+[`internal/data/overrides.json`](internal/data/overrides.json), keyed by the
+first day of the Hijri month:
+
+```json
+"1448-07-01": {
+  "date": "2026-12-11",
+  "sources": [
+    "https://tribune.com.pk/story/2644948/rajab-moon-sighted-first-day-to-fall-on-friday",
+    "https://www.24newshd.tv/10-Dec-2026/rajab-moon-sighted-pakistan-first-rajab-friday",
+    "https://www.pakistantoday.com.pk/2026/12/10/rajab-moon-sighted-in-pakistan-first-day-on-december-11"
+  ]
+}
+```
+
+The file is embedded in the binary, validated by a
+[JSON schema](internal/data/overrides_schema.json), and checked by tests: at
+least two independent public sources per month, consecutive months 29 or 30 days
+apart, and source headlines that agree with the month length. How to add or
+correct a month is in [CONTRIBUTING.md](CONTRIBUTING.md#adding-or-correcting-a-month-start).
+
+### The watcher
+
+`cmd/hijri-watch` reads the RSS feeds in [`feeds.yaml`](feeds.yaml) (and Google
+News searches) around the time the next month is announced. When at least two
+independent publishers report the same date for the Central committee's
+decision, it writes a proposal, and the [Watch
+workflow](.github/workflows/watch.yml) turns that into a pull request for a
+person to review. It never changes the data by itself. If no agreed
+announcement turns up, or sources disagree, it opens an issue instead, and it
+goes on searching past news for a month that was missed. Google News can be
+switched off in `feeds.yaml` (`google_news: false`). See
+[docs/maintaining.md](docs/maintaining.md).
+
+## Deploying
+
+The server is stateless, so run as many copies as you like.
+
+- Probes: `/healthz` says the process is up, `/readyz` says data is loaded.
+- There is **no built-in rate limiting.** Put a CDN or reverse proxy in front.
+  The cache headers above are written for that, and most requests can be
+  answered from a shared cache.
+- Logs go to standard error in `log/slog` text format.
+- The image is `ghcr.io/pakistan-data/hijri`, built `FROM distroless` and run
+  as a non-root user.
+
+### Vercel
+
+The [Deploy workflow](.github/workflows/deploy.yml) tests, builds and deploys
+`cmd/server` on every push to `main`, using the Vercel CLI. One-time setup:
+
+1. Run `npx vercel link` in the repository to create the project. Do not connect
+   it to Git; [`vercel.json`](vercel.json) switches Git deployments off.
+2. Create a GitHub environment named `production`, limited to `main`, with the
+   secrets `VERCEL_TOKEN`, and `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` from
+   `.vercel/project.json`.
+
+The server needs no environment variables. Leave `OVERRIDES_URL` unset: the
+data is embedded, and a merged data change is deployed by the workflow, whereas
+a background refresh timer cannot be relied on where instances stop between
+requests. `/v1/meta` reports the deployed commit as `version`.
+
+### Static JSON backup
+
+The [Static copy workflow](.github/workflows/pages.yml) publishes the same data
+as plain files on GitHub Pages at `https://pakistan-data.github.io/hijri`, so
+there is something to read when the server is down. Turn it on once: Settings →
+Pages → Source: **GitHub Actions**. It runs on every push to `main`.
+
+Each file is the body the API returns for that path, with `.json` added:
+
+| File | Holds |
+| --- | --- |
+| `/v1/meta.json` | Data hash, newest confirmed month and coverage |
+| `/v1/overrides.json` | The confirmed data |
+| `/v1/hijri/{yyyy}.json`, `/v1/hijri/{yyyy}/{mm}.json` | A Hijri year or month |
+| `/v1/gregorian/{yyyy}.json`, `/v1/gregorian/{yyyy}/{mm}.json` | Every day of a Gregorian year or month |
+| `/v1/index.json` | The list of files and the years available |
+
+Static files cannot answer `/v1/today`, `/v1/convert` or a single Hijri day.
+Look the date up in a Gregorian month file, or count from a Hijri month's
+`start`. A missing file means the date is outside coverage. Switching over is up
+to the client; for today's date:
+
+```js
+const LIVE = "https://YOUR-PROJECT.vercel.app";
+const STATIC = "https://pakistan-data.github.io/hijri";
+
+async function today() {
+  try {
+    const r = await fetch(`${LIVE}/v1/today`, { signal: AbortSignal.timeout(3000) });
+    if (r.ok) return await r.json();
+  } catch {} // down or too slow: use the static copy
+  const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi" }).format(new Date());
+  const r = await fetch(`${STATIC}/v1/gregorian/${date.slice(0, 4)}/${date.slice(5, 7)}.json`);
+  const month = await r.json();
+  return month.days.find((d) => d.gregorian === date);
+}
+```
+
+The two are deployed separately, so compare `data_hash` in `meta` if it matters
+that they are on the same data. `make static` renders the files into `_site/`.
+
+## Development
+
+```sh
+make check    # gofmt, go vet and the tests with the race detector
+make lint     # golangci-lint
+make run      # start the API
+make help     # all targets
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the project layout and conventions,
+and [SECURITY.md](SECURITY.md) to report a vulnerability.
+
+## Acknowledgements
+
+This project is inspired by and reimplements the domain rules and design patterns of [`pakistan-hijri/hijri-api`](https://github.com/pakistan-hijri/hijri-api) (MIT) (moved from shaheeranser/hijri-api).
+
+- **Inspired by the original:** the domain model (29/30-day months, confirmed month starts, confidence tiers), the two-source confirmation principle for the watcher, and the general shape of the problem.
+- **Reimplemented from scratch:** all Go code, the HTTP API design, the response schema, the timezone-free `date.Date` core, and the atomic runtime data refresh.
+- **Imported historical data:** the initial set of confirmed month starts in `internal/data/overrides.json` is derived from the original project's publicly documented dataset. Each entry retains its original sources.
+- **Deliberately dropped:** prayer times (well-served elsewhere). Static JSON is offered only as a backup to the API.
+
+The original project's copyright line is preserved in [`LICENSE`](./LICENSE).

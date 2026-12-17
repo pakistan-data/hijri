@@ -1,0 +1,64 @@
+package publisher
+
+import "testing"
+
+func TestCanonical(t *testing.T) {
+	for in, want := range map[string]string{
+		"The News International":  "thenews.com.pk",
+		"www.thenews.com.pk":      "thenews.com.pk",
+		"thenews.pk":              "thenews.com.pk",
+		"WWW.TheNews.pk":          "thenews.com.pk",
+		"Dawn":                    "dawn.com",
+		"Some New Outlet":         "some new outlet",
+		"en.dailypakistan.com.pk": "dailypakistan.com.pk",
+		"urdu.thenews.com.pk":     "thenews.com.pk",
+		"m.dawn.com":              "dawn.com",
+		"notdawn.com":             "notdawn.com",
+		"en.newoutlet.com.pk":     "newoutlet.com.pk",
+		"urdu.example.org":        "example.org",
+		"www.app.com.pk":          "app.com.pk",
+		"radio.gov.pk":            "radio.gov.pk",
+		"news.google.com":         "news.google.com",
+		"Pakistan Observer":       "pakobserver.net",
+		"www.pakobserver.net":     "pakobserver.net",
+		"PTV News":                "ptvnews.tv",
+		"Pakistan Television":     "ptv.com.pk",
+		"Express News":            "expressnews.tv",
+		"Daily Jang":              "jang.com.pk",
+		"Geo TV":                  "geo.tv",
+		"The Nation (Pakistan )":  "nation.com.pk",
+		"MM News":                 "mmnews.tv",
+		"daily times":             "dailytimes.com.pk",
+		"propakistani":            "propakistani.pk",
+		"hum news":                "humenglish.com",
+		"Hum News English":        "humenglish.com",
+		"aaj english tv":          "aaj.tv",
+		"english.aaj.tv":          "aaj.tv",
+		"aaj news":                "aaj.tv",
+	} {
+		if got := Canonical(in); got != want {
+			t.Errorf("Canonical(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestFamily(t *testing.T) {
+	for in, want := range map[string]string{
+		"app.com.pk":     "state-media",
+		"radio.gov.pk":   "state-media",
+		"ptvnews.tv":     "state-media",
+		"thenews.com.pk": "jang",
+		"geo.tv":         "jang",
+		"jang.com.pk":    "jang",
+		"tribune.com.pk": "express",
+		"express.pk":     "express",
+		"expressnews.tv": "express",
+		"brecorder.com":  "business-recorder",
+		"aaj.tv":         "business-recorder",
+		"dawn.com":       "dawn.com",
+	} {
+		if got := Family(in); got != want {
+			t.Errorf("Family(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

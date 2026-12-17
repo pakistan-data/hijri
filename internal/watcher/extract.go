@@ -1,0 +1,439 @@
+package watcher
+
+import (
+	"fmt"
+	"html"
+	"regexp"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/pakistan-data/hijri/internal/date"
+	"github.com/pakistan-data/hijri/internal/hijri"
+	"github.com/pakistan-data/hijri/internal/overrides"
+)
+
+type direction int
+
+const (
+	dirUnknown direction = iota
+	dirSighted
+	dirNotSighted
+)
+
+func (d direction) String() string {
+	switch d {
+	case dirSighted:
+		return "sighted"
+	case dirNotSighted:
+		return "not-sighted"
+	}
+	return "unknown"
+}
+
+type Sighting struct {
+	Item       Item      `json:"item"`
+	Candidate  date.Date `json:"candidate"`
+	MatchedStr string    `json:"matched_str"`
+	Direction  string    `json:"direction"`
+}
+
+// pktLoc is a fixed zone: Pakistan has no DST, and this avoids needing tzdata.
+var pktLoc = time.FixedZone("PKT", 5*3600)
+
+var (
+	tagRe     = regexp.MustCompile(`<[^>]*>`)
+	hilalRe   = regexp.MustCompile(`(?i)\b(?:ruet|hilal)\b`)
+	sightedRe = regexp.MustCompile(`(?i)\bsighted\b`)
+	// "no moon sighted" and "no Rajab moon sighted": one word may sit between
+	// "no" and the moon word, or the headline reads as a sighting.
+	// Known limit: "no doubt moon sighted" reads as not sighted.
+	notSightedRe = regexp.MustCompile(`(?i)\b(?:not|nowhere)\b(?:\W+\w+){0,3}?\W+(?:sighted|sighting|seen|visible)\b` +
+		`|\bno\W+(?:(?:\w+\W+)?(?:moon|crescent|hilal)\W+)?(?:sighted|sighting|seen|visible)\b`)
+	// "if"/"whether" mark a preview in a headline but are common in body text.
+	tentativeTitleRe = regexp.MustCompile(`(?i)\b(?:if|whether)\b`)
+
+	// "to be sighted tonight" reads as a sighting to sightedRe, so future-tense
+	// forms are previews too. "could not be sighted" does not match: "not" sits
+	// between the words.
+	tentativeRe = regexp.MustCompile(`(?i)\b(?:will meet|to meet|meets? (?:today|tonight)|meeting (?:underway|today|tonight)|(?:to|will|may|might|can|could|should|would) be sighted)\b`)
+
+	// Hedges are previews only when no outcome comes before them:
+	// "Shaban moon sighted, Ramadan expected to start March 1" reports a
+	// sighting, "Rajab moon not expected to be visible" and "committee expected
+	// to announce" do not.
+	hedgeRe = regexp.MustCompile(`(?i)\b(?:expected to|likely to)\b`)
+
+	weekdayRe  = regexp.MustCompile(`(?i)\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b`)
+	tomorrowRe = regexp.MustCompile(`(?i)\b(day\s+after\s+)?tomorrow\b`)
+	startCueRe = regexp.MustCompile(`(?i)\b(?:begin|begins|start|starts|commence|commences|fall|falls|observed|first)\b`)
+	pakistanRe = regexp.MustCompile(`(?i)\bpakistan\b`)
+	// Announcements from other countries are never evidence about Pakistan's
+	// month start, whatever date they name.
+	foreignRe = regexp.MustCompile(`(?i)\b(?:saudi|ksa|uae|emirates|gulf|oman|kuwait|qatar|bahrain|indonesia|malaysia|india|indian|bangladesh|afghanistan|iran|egypt|` +
+		`makkah|mecca|madinah|medina|haramain|arab|turkey|turkiye|morocco|brunei|singapore|sri\s+lanka|uk|britain|south\s+africa|jordan|iraq|yemen|middle\s+east|` +
+		`emirati|omani|kuwaiti|qatari|bahraini|turkish|iranian|afghan|bangladeshi|malaysian|indonesian|british|lankan|egyptian|moroccan|jordanian|iraqi|yemeni|` +
+		`riyadh|jeddah|dubai|abu\s+dhabi|sharjah|muscat|doha|cairo|tehran|kabul|dhaka|delhi|mumbai|colombo|london|ankara|istanbul|jakarta|kuala\s+lumpur)\b`)
+	privateRe   = regexp.MustCompile(`(?i)\b(?:popalzai|qasim\s+ali\s+khan)\b`)
+	apostrophes = strings.NewReplacer("'", "", "\u2019", "", "\u2018", "", "\u02bf", "", "\u02bb", "")
+)
+
+// target is a candidate date with its compiled date patterns.
+type target struct {
+	c    Candidate
+	pats []*regexp.Regexp
+}
+
+// namesDate reports whether text names the date of any candidate, explicitly
+// or relative to the publish date.
+func namesDate(text string, published time.Time, targets []target) bool {
+	for _, t := range targets {
+		if relativeMatch(text, published, t.c.Date) != "" {
+			return true
+		}
+		for _, re := range t.pats {
+			if re.MatchString(text) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func Extract(items []Item, cands []Candidate, month overrides.HijriMonth) []Sighting {
+	targets := make([]target, 0, len(cands))
+	for _, c := range cands {
+		targets = append(targets, target{c: c, pats: datePatterns(c.Date)})
+	}
+	monthRe := monthRegexp(month.Month)
+
+	var out []Sighting
+	for _, item := range items {
+		// Google News descriptions are clusters of other outlets' headlines;
+		// using them would break the "independent publisher" guarantee.
+		title, text, mentionedMonth, ok := considered(item, monthRe)
+		if !ok {
+			continue
+		}
+
+		// The headline states the outcome; a summary often quotes other
+		// announcements ("not sighted in Saudi Arabia"), so it is only a
+		// fallback for the direction.
+		dir := itemDirection(title, text)
+
+		// A summary that mentions another country may quote that country's
+		// dates, which can equal a candidate. Then only the headline may name
+		// the date. Fails closed.
+		searchText := text
+		if foreignRe.MatchString(text) {
+			searchText = title
+		}
+
+		// Date-less headlines ("Rajab moon sighted in Pakistan"): the direction
+		// alone picks the candidate. Fails closed: needs the watched month,
+		// Pakistan/Ruet-Hilal context and no mention of another country.
+		//
+		// A headline that names a date for either candidate is matched by that
+		// date, never by direction alone. Otherwise "sighted" with the
+		// 30-day date would skip the 30-day candidate on direction and then give
+		// the 29-day candidate a direction-only sighting: a sighting for a date
+		// the headline never mentions.
+		dirOnly := dir != dirUnknown && mentionedMonth && !namesDate(searchText, item.Published, targets) &&
+			(hilalRe.MatchString(text) || pakistanRe.MatchString(text)) &&
+			!foreignRe.MatchString(text)
+
+		for _, t := range targets {
+			if (dir == dirSighted && !t.c.Sighted) || (dir == dirNotSighted && t.c.Sighted) {
+				continue
+			}
+			matched := ""
+			for _, re := range t.pats {
+				if m := re.FindString(searchText); m != "" {
+					matched = m
+					break
+				}
+			}
+			if matched == "" && dirOnly {
+				matched = "direction only: " + dir.String()
+			}
+			if matched == "" {
+				matched = relativeMatch(searchText, item.Published, t.c.Date)
+			}
+			if matched != "" {
+				out = append(out, Sighting{
+					Item: item, Candidate: t.c.Date,
+					MatchedStr: matched, Direction: dir.String(),
+				})
+			}
+		}
+	}
+	return out
+}
+
+// relativeMatch resolves "Friday" / "tomorrow" / "day after tomorrow" against
+// the item's publish date (in PKT). It only fires when the target is 0-2 days
+// after publication and the text has a start cue ("begins", "first", ...).
+func relativeMatch(text string, published time.Time, target date.Date) string {
+	if published.IsZero() || !startCueRe.MatchString(text) {
+		return ""
+	}
+	p := published.In(pktLoc)
+	pubDay := date.Date{Year: p.Year(), Month: int(p.Month()), Day: p.Day()}
+	if ahead := target.ToJDN() - pubDay.ToJDN(); ahead < 0 || ahead > 2 {
+		return ""
+	}
+
+	wd := strings.ToLower(time.Date(target.Year, time.Month(target.Month), target.Day,
+		0, 0, 0, 0, time.UTC).Weekday().String())
+	for _, m := range weekdayRe.FindAllString(text, -1) {
+		if strings.ToLower(m) == wd {
+			return m
+		}
+	}
+	for _, m := range tomorrowRe.FindAllStringSubmatch(text, -1) {
+		n := 1
+		if m[1] != "" {
+			n = 2
+		}
+		if pubDay.AddDays(n) == target {
+			return m[0]
+		}
+	}
+	return ""
+}
+
+// itemDirection reads the direction from the headline and falls back to the
+// whole text only when the headline states none.
+func itemDirection(title, text string) direction {
+	if d := sightingDirection(title); d != dirUnknown {
+		return d
+	}
+	return sightingDirection(text)
+}
+
+func sightingDirection(text string) direction {
+	switch {
+	case notSightedRe.MatchString(text):
+		return dirNotSighted
+	case sightedRe.MatchString(text):
+		return dirSighted
+	}
+	return dirUnknown
+}
+
+func datePatterns(d date.Date) []*regexp.Regexp {
+	t := time.Date(d.Year, time.Month(d.Month), d.Day, 0, 0, 0, 0, time.UTC)
+	mon := strings.ToLower(t.Format("January")) + "|" + strings.ToLower(t.Format("Jan"))
+	if d.Month == 9 {
+		mon += "|sept"
+	}
+	day := fmt.Sprintf(`0?%d(?:st|nd|rd|th)?`, d.Day)
+	return []*regexp.Regexp{
+		regexp.MustCompile(`(?i)\b` + day + `\s+(?:of\s+)?(?:` + mon + `)\b`),
+		regexp.MustCompile(`(?i)\b(?:` + mon + `)\.?\s+` + day + `\b`),
+		regexp.MustCompile(fmt.Sprintf(`\b0?%d[-/.]0?%d[-/.]%d\b`, d.Day, d.Month, d.Year)),
+		regexp.MustCompile(fmt.Sprintf(`\b%d-%02d-%02d\b`, d.Year, d.Month, d.Day)),
+	}
+}
+
+func monthRegexp(month int) *regexp.Regexp {
+	var parts []string
+	for _, v := range hijri.MonthNameVariants(month) {
+		fields := strings.FieldsFunc(v, func(r rune) bool { return r == ' ' || r == '-' })
+		for i := range fields {
+			fields[i] = regexp.QuoteMeta(fields[i])
+		}
+		parts = append(parts, strings.Join(fields, `[\s\-]*`))
+	}
+	if len(parts) == 0 {
+		return nil
+	}
+	return regexp.MustCompile(`(?i)\b(?:` + strings.Join(parts, "|") + `)\b`)
+}
+
+func hasSightingKeyword(text string) bool {
+	for _, kw := range []string{
+		"moon", "sighted", "sighting", "crescent", "ruet", "hilal",
+		"hijri", "islamic month",
+	} {
+		if strings.Contains(text, kw) {
+			return true
+		}
+	}
+	return false
+}
+
+func stripTags(s string) string { return html.UnescapeString(tagRe.ReplaceAllString(s, " ")) }
+
+const (
+	maxOutletRunes = 40
+	maxOutletWords = 5
+)
+
+// splitGoogleTitle splits a Google News title "Headline - Outlet". The text
+// after the last " - " counts as the outlet only if it looks like a name
+// (short, no sentence punctuation). Otherwise the title is returned whole with
+// no outlet, so a headline fragment can never pose as a publisher.
+// extractPublisher and stripPublisherSuffix both use it, so the part removed
+// from the text is exactly the part used as the publisher name.
+func splitGoogleTitle(title string) (headline, outlet string) {
+	i := strings.LastIndex(title, " - ")
+	if i == -1 {
+		return title, ""
+	}
+	o := strings.TrimSpace(title[i+3:])
+	if o == "" || len([]rune(o)) > maxOutletRunes ||
+		len(strings.Fields(o)) > maxOutletWords || strings.ContainsAny(o, ",:;?!") {
+		return title, ""
+	}
+	return strings.TrimSpace(title[:i]), o
+}
+
+// stripPublisherSuffix returns the headline without the Google News outlet.
+func stripPublisherSuffix(title string) string {
+	headline, _ := splitGoogleTitle(title)
+	return headline
+}
+
+// Reasons an item is rejected by the context gates.
+const (
+	reasonForeign   = "foreign"           // the headline names another country
+	reasonPrivate   = "private-committee" // Popalzai / Qasim Ali Khan
+	reasonPreview   = "preview"           // if/whether, "?", "expected to", "to be sighted"
+	reasonNoKeyword = "no-keyword"        // no moon/sighting/hilal word
+	reasonNoContext = "no-month-or-hilal" // names neither the watched month nor Ruet/Hilal
+)
+
+// hedgedPreview reports whether text hedges ("expected to", "likely to")
+// without the headline having stated an outcome before the hedge.
+// text starts with title, so an index into one is an index into the other. The
+// outcome must end before the hedge: "moon not expected to be visible" states
+// "not ... visible" across the hedge and stays a preview.
+func hedgedPreview(title, text string) bool {
+	h := hedgeRe.FindStringIndex(text)
+	if h == nil {
+		return false
+	}
+	m := notSightedRe.FindStringIndex(title)
+	if m == nil {
+		m = sightedRe.FindStringIndex(title)
+	}
+	return m == nil || m[1] > h[0]
+}
+
+// screen applies the context gates to one item. It returns the headline
+// (outlet suffix removed for Google News items), the searchable text, whether
+// the text names the watched month, and the reason the item was rejected ("" if
+// it passed). Google News summaries are never searched: they are clusters of
+// other outlets' headlines.
+//
+// The private-committee and preview gates read the summary too, so a summary can
+// veto a headline that looks like an announcement. That is deliberate (it fails
+// closed); rejected items are listed in run.json with the reason.
+func screen(item Item, monthRe *regexp.Regexp) (title, text string, mentionedMonth bool, reason string) {
+	title = stripTags(item.Title)
+	if isGoogleLink(item.Link) {
+		// Google News appends " - Outlet"; the outlet name is not evidence about
+		// the story ("... in Sri Lanka - Daily Pakistan" is not about Pakistan).
+		title = stripPublisherSuffix(title)
+	}
+	text = title
+	if !isGoogleLink(item.Link) {
+		text += " " + stripTags(item.Summary)
+	}
+	switch {
+	case foreignRe.MatchString(title): // fail closed: foreign announcements are never evidence
+		return title, text, false, reasonForeign
+	case privateRe.MatchString(text):
+		return title, text, false, reasonPrivate
+	case tentativeTitleRe.MatchString(title) || strings.Contains(title, "?") || tentativeRe.MatchString(text) ||
+		hedgedPreview(title, text):
+		return title, text, false, reasonPreview
+	case !hasSightingKeyword(strings.ToLower(text)):
+		return title, text, false, reasonNoKeyword
+	}
+	mentionedMonth = monthRe != nil && monthRe.MatchString(apostrophes.Replace(text))
+	if !mentionedMonth && !hilalRe.MatchString(text) {
+		return title, text, false, reasonNoContext
+	}
+	return title, text, mentionedMonth, ""
+}
+
+// considered reports whether an item passes the context gates.
+func considered(item Item, monthRe *regexp.Regexp) (title, text string, mentionedMonth, ok bool) {
+	title, text, mentionedMonth, reason := screen(item, monthRe)
+	return title, text, mentionedMonth, reason == ""
+}
+
+// RejectedItem is an item a gate dropped even though its headline names the
+// watched month or Ruet/Hilal, so a quiet night can be diagnosed.
+type RejectedItem struct {
+	Publisher string `json:"publisher"`
+	Title     string `json:"title"`
+	Link      string `json:"link"`
+	Reason    string `json:"reason"`
+}
+
+const maxRejected = 25
+
+// rejectedOrder lists the reasons from the likeliest to hide a genuine
+// announcement to the least, so the cap keeps the useful ones.
+var rejectedOrder = map[string]int{
+	reasonPreview: 0, reasonNoKeyword: 1, reasonPrivate: 2, reasonForeign: 3,
+}
+
+// RejectedItems lists items that a gate rejected although the headline names
+// the watched month or Ruet/Hilal, most suspicious reasons first, at most limit.
+func RejectedItems(items []Item, month overrides.HijriMonth, limit int) []RejectedItem {
+	monthRe := monthRegexp(month.Month)
+	var out []RejectedItem
+	for _, it := range items {
+		title, _, _, reason := screen(it, monthRe)
+		if reason == "" || reason == reasonNoContext {
+			continue
+		}
+		namesMonth := monthRe != nil && monthRe.MatchString(apostrophes.Replace(title))
+		if !namesMonth && !hilalRe.MatchString(title) {
+			continue
+		}
+		out = append(out, RejectedItem{Publisher: it.Publisher, Title: it.Title, Link: it.Link, Reason: reason})
+	}
+	sort.SliceStable(out, func(i, j int) bool { return rejectedOrder[out[i].Reason] < rejectedOrder[out[j].Reason] })
+	if len(out) > limit {
+		out = out[:limit]
+	}
+	return out
+}
+
+// NearMiss is an announcement-shaped item that produced no sighting.
+type NearMiss struct {
+	Publisher string `json:"publisher"`
+	Title     string `json:"title"`
+	Link      string `json:"link"`
+}
+
+const maxNearMisses = 25
+
+// NearMisses lists items that passed Extract's gates but matched no candidate,
+// so a silent run can be diagnosed from run.json.
+func NearMisses(items []Item, sightings []Sighting, month overrides.HijriMonth, limit int) []NearMiss {
+	matched := make(map[string]bool, len(sightings))
+	for _, s := range sightings {
+		matched[s.Item.Link] = true
+	}
+	monthRe := monthRegexp(month.Month)
+	var out []NearMiss
+	for _, it := range items {
+		if matched[it.Link] {
+			continue
+		}
+		if _, _, _, ok := considered(it, monthRe); !ok {
+			continue
+		}
+		out = append(out, NearMiss{Publisher: it.Publisher, Title: it.Title, Link: it.Link})
+		if len(out) == limit {
+			break
+		}
+	}
+	return out
+}

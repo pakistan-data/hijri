@@ -1,0 +1,45 @@
+name: Data correction
+description: A month start in the data is wrong, or a new month has not been added
+labels: [data]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Month starts follow the announcements of the **Central** Ruet-e-Hilal Committee.
+        Months nobody has announced yet are answered as `predicted`, which is expected.
+        Please link your sources rather than describing them.
+  - type: input
+    id: month
+    attributes:
+      label: Hijri month
+      description: The first day of the month in the Hijri calendar, written `YYYY-MM-01`.
+      placeholder: "1448-08-01"
+    validations:
+      required: true
+  - type: input
+    id: current
+    attributes:
+      label: What the API says now
+      placeholder: "2027-01-10 (predicted)"
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: What it should say
+      description: The Gregorian date of the first day of that month, `YYYY-MM-DD`.
+      placeholder: "2027-01-11"
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources
+      description: |
+        At least two links from independent publishers, each reporting the central
+        committee's announcement. Outlets owned by the same group count once.
+      placeholder: |
+        https://...
+        https://...
+    validations:
+      required: true

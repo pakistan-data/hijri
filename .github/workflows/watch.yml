@@ -1,0 +1,184 @@
+name: Watch
+
+# Looks for the announcement of the next Hijri month start. When independent
+# publishers agree on a date it opens a pull request that adds the month to
+# internal/data/overrides.json; when the announcement is missing or disputed it
+# opens an issue. Outside its window the watcher exits at once as "not-due",
+# unless a month was missed, in which case it searches past news for it.
+# See docs/maintaining.md for the statuses and what to do about each.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      now:
+        description: "Pretend it is this time (RFC 3339), e.g. 2027-01-08T18:00:00+05:00"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    env:
+      # Pull requests opened with the default token do not start other
+      # workflows, so CI would never run on them. Add a repository secret
+      # WATCHER_TOKEN (a fine-grained token or app token with contents, issues
+      # and pull requests write access) to get CI on watcher pull requests.
+      GH_TOKEN: ${{ secrets.WATCHER_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          token: ${{ secrets.WATCHER_TOKEN || github.token }}
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          check-latest: true # newest patch release, for security fixes
+
+      - name: Run the watcher
+        id: run
+        env:
+          NOW: ${{ inputs.now }}
+        run: |
+          go build -ldflags "-X main.version=${GITHUB_SHA::7}" -o hijri-watch ./cmd/hijri-watch
+          args=(-config feeds.yaml -out run.json -pr-body pr-body.md)
+          if [ -n "$NOW" ]; then args+=(-now "$NOW"); fi
+          code=0
+          ./hijri-watch "${args[@]}" || code=$?
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+
+      # Only values that the watcher itself computed are read from run.json
+      # below, and each is checked against a fixed pattern. Text from the feeds
+      # is never placed in a shell command, an expression or an issue.
+      - name: Read the result
+        id: result
+        run: |
+          status=none month="" needs_links=false
+          if [ -s run.json ]; then
+            status=$(jq -r '.status // "none"' run.json)
+            month=$(jq -r '.watched_month // ""' run.json)
+            needs_links=$(jq -r '.agreement.needs_source_links // false' run.json)
+          fi
+          case "$status" in
+            not-due|proposed|conflict|no-announcement|overdue|degraded) ;;
+            *) status=none ;;
+          esac
+          [[ "$month" =~ ^[0-9]{4}-[0-9]{2}-01$ ]] || month=""
+          [ "$needs_links" = true ] || needs_links=false
+          {
+            echo "status=$status"
+            echo "month=$month"
+            echo "needs_links=$needs_links"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Summary
+        if: always()
+        env:
+          STATUS: ${{ steps.result.outputs.status }}
+          MONTH: ${{ steps.result.outputs.month }}
+        run: |
+          {
+            echo "### Watcher: \`${STATUS:-none}\` for \`${MONTH:-unknown}\`"
+            if [ -s run.json ]; then
+              jq -r '"- feeds read: \(.feeds | length), fetch errors: \(.fetch_errors)\n- items: \(.items | length)\n- sightings: \(.sightings // [] | length)"' run.json
+              jq -r 'if .catch_up then "- catch-up run: the announcement window had passed, so past news was searched" else empty end' run.json
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the run output
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: watcher-run
+          path: |
+            run.json
+            pr-body.md
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Open a pull request for the proposed month
+        if: steps.result.outputs.status == 'proposed'
+        env:
+          MONTH: ${{ steps.result.outputs.month }}
+          NEEDS_LINKS: ${{ steps.result.outputs.needs_links }}
+        run: |
+          branch="watch/$MONTH"
+          # One proposal per month: an existing branch or pull request (open,
+          # merged or closed) means a person has already seen this one.
+          if [ -n "$(git ls-remote --heads origin "$branch")" ] \
+             || [ "$(gh pr list --state all --head "$branch" --json number --jq length)" != "0" ]; then
+            echo "A proposal for $MONTH already exists. Delete branch $branch and its pull request to let the watcher propose again."
+            exit 0
+          fi
+          base=$(gh repo view --json defaultBranchRef --jq .defaultBranchRef.name)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          bash scripts/apply-proposal.sh run.json internal/data/overrides.json
+          git add internal/data/overrides.json
+          git commit -m "data: add $MONTH start (proposed by the watcher)"
+          git push origin "$branch"
+          draft=()
+          # Sources that are still Google News links must be replaced by the
+          # publishers' own article URLs before this can merge.
+          if [ "$NEEDS_LINKS" = true ]; then draft=(--draft); fi
+          gh pr create --base "$base" --head "$branch" \
+            --title "data: add $MONTH start" \
+            --body-file pr-body.md "${draft[@]}"
+
+      - name: Open an issue when the announcement is missing or disputed
+        if: steps.result.outputs.status == 'overdue' || steps.result.outputs.status == 'conflict'
+        env:
+          STATUS: ${{ steps.result.outputs.status }}
+          MONTH: ${{ steps.result.outputs.month }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Watcher: $STATUS for $MONTH"
+          if [ "$STATUS" = overdue ] \
+             && [ "$(gh pr list --state open --head "watch/$MONTH" --json number --jq length)" != "0" ]; then
+            echo "A proposal for $MONTH is waiting for review."
+            exit 0
+          fi
+          gh label create watcher --description "Reports from the month-start watcher" --color BFD4F2 2>/dev/null || true
+          # Closed issues count too: a missed month stays overdue until it is
+          # added, and closing its issue must not open a new one every hour.
+          existing=$(gh issue list --state all --limit 200 --label watcher --json number,title \
+            | jq -r --arg t "$title" '.[] | select(.title == $t) | .number' | head -n 1)
+          if [ -n "$existing" ]; then
+            echo "Issue #$existing already covers this."
+            exit 0
+          fi
+          if [ "$STATUS" = conflict ]; then
+            what="Independent publishers disagree about the date."
+          else
+            what="No agreed announcement was found and the window for it has passed."
+          fi
+          body=$(jq -r --arg what "$what" --arg url "$RUN_URL" --arg month "$MONTH" '
+            "\($what)\n\n"
+            + "- Hijri month: `\($month)`\n"
+            + "- Feeds read: \(.feeds | length), fetch errors: \(.fetch_errors)\n"
+            + "- Candidate dates: \(.candidates // [] | join(", "))\n\n"
+            + "The full `run.json` is attached to [this run](\($url)).\n\n"
+            + "To resolve it, find the committee announcement and open a pull request that adds the month to `internal/data/overrides.json` (see CONTRIBUTING.md)."
+          ' run.json)
+          gh issue create --title "$title" --label watcher --body "$body"
+
+      - name: Fail if the watcher itself failed
+        if: steps.run.outputs.exit_code != '0'
+        env:
+          CODE: ${{ steps.run.outputs.exit_code }}
+        run: |
+          echo "::error::hijri-watch exited with status $CODE; see the log and the watcher-run artifact"
+          exit 1

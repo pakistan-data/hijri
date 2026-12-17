@@ -1,0 +1,601 @@
+package watcher
+
+import (
+	"testing"
+	"time"
+
+	"github.com/pakistan-data/hijri/internal/date"
+	"github.com/pakistan-data/hijri/internal/overrides"
+)
+
+var (
+	d11 = date.Date{Year: 2026, Month: 12, Day: 11}
+	d12 = date.Date{Year: 2026, Month: 12, Day: 12}
+
+	decCands = []Candidate{{Date: d11, Sighted: true}, {Date: d12, Sighted: false}}
+	rajab    = overrides.HijriMonth{Year: 1448, Month: 7}
+)
+
+func art(pub, title, link string) Item {
+	return Item{Publisher: pub, Title: title, Link: link}
+}
+
+func sight(pub, link string, d date.Date) Sighting {
+	dir := "sighted"
+	if d == d12 {
+		dir = "not-sighted"
+	}
+	return Sighting{Item: Item{Publisher: pub, Link: link}, Candidate: d, Direction: dir}
+}
+
+func TestExtractWordBoundaries(t *testing.T) {
+	cands := []Candidate{{Date: date.Date{Year: 2026, Month: 12, Day: 1}, Sighted: true}}
+	items := []Item{art("a", "Rajab moon sighted, Dec 12 first day", "https://a/1")}
+	if got := Extract(items, cands, rajab); len(got) != 0 {
+		t.Fatalf("Dec 1 must not match Dec 12, got %d sightings", len(got))
+	}
+}
+
+func TestExtractOrdinals(t *testing.T) {
+	items := []Item{art("a", "Rajab moon sighted, month begins 11th December", "https://a/1")}
+	if got := Extract(items, decCands, rajab); len(got) != 1 || got[0].Candidate != d11 {
+		t.Fatalf("got %+v, want one sighting for Dec 11", got)
+	}
+}
+
+func TestExtractDirectionMustMatch(t *testing.T) {
+	// "not sighted" can only mean the 30-day month (Dec 12), never Dec 11.
+	items := []Item{art("a", "Rajab moon not sighted, month begins Dec 11", "https://a/1")}
+	if got := Extract(items, decCands, rajab); len(got) != 0 {
+		t.Fatalf("direction mismatch must be rejected, got %+v", got)
+	}
+	items = []Item{art("a", "Rajab moon not sighted, month begins Dec 12", "https://a/1")}
+	if got := Extract(items, decCands, rajab); len(got) != 1 || got[0].Candidate != d12 {
+		t.Fatalf("got %+v, want one sighting for Dec 12", got)
+	}
+}
+
+func TestExtractSkipsPreviews(t *testing.T) {
+	items := []Item{art("a",
+		"Rajab moon: committee to meet tonight, first Rajab Dec 11 if moon sighted", "https://a/1")}
+	if got := Extract(items, decCands, rajab); len(got) != 0 {
+		t.Fatalf("previews must be skipped, got %+v", got)
+	}
+}
+
+func TestResolveAgreementConflictNeverPicksEarliest(t *testing.T) {
+	s := []Sighting{
+		sight("a.example", "https://a/1", d11), sight("b.example", "https://b/1", d11),
+		sight("a.example", "https://a/2", d12), sight("b.example", "https://b/2", d12),
+	}
+	agr, conflict := ResolveAgreement(s)
+	if agr != nil || len(conflict) != 2 {
+		t.Fatalf("agr=%v conflict=%v, want a 2-date conflict", agr, conflict)
+	}
+}
+
+func TestResolveAgreementCountsOutletOnce(t *testing.T) {
+	s := []Sighting{
+		sight("Dawn", "https://news.google.com/rss/articles/x", d11),
+		sight("dawn.com", "https://www.dawn.com/news/1", d11),
+	}
+	if agr, _ := ResolveAgreement(s); agr != nil {
+		t.Fatal("one outlet must not satisfy the two-source rule")
+	}
+}
+
+func TestResolveAgreementPrefersDirectLinks(t *testing.T) {
+	s := []Sighting{
+		sight("Dawn", "https://news.google.com/rss/articles/x", d11),
+		sight("dawn.com", "https://www.dawn.com/news/1", d11),
+		sight("brecorder.com", "https://www.brecorder.com/news/2", d11),
+	}
+	agr, _ := ResolveAgreement(s)
+	if agr == nil || agr.NeedsSourceLinks {
+		t.Fatalf("want agreement with direct links only, got %+v", agr)
+	}
+}
+
+func TestCanonicalPublisher(t *testing.T) {
+	for in, want := range map[string]string{
+		"The News International": "thenews.com.pk",
+		"www.thenews.com.pk":     "thenews.com.pk",
+		"Dawn":                   "dawn.com",
+		"Some New Outlet":        "some new outlet",
+	} {
+		if got := CanonicalPublisher(in); got != want {
+			t.Errorf("CanonicalPublisher(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestDueAndOverdueWindows(t *testing.T) {
+	set := testSet(t) // anchor 2026-11-12 → day 29 is Dec 10
+	pkt := time.FixedZone("PKT", 5*3600)
+	at := func(d, h, m int) time.Time { return time.Date(2026, 12, d, h, m, 0, 0, pkt) }
+
+	cases := []struct {
+		name         string
+		now          time.Time
+		due, overdue bool
+	}{
+		{"day29 16:59", at(10, 16, 59), false, false},
+		{"day29 17:00", at(10, 17, 0), true, false},
+		{"day29 23:30", at(10, 23, 30), true, false},
+		{"day30 05:59", at(11, 5, 59), true, false},
+		{"day30 06:00", at(11, 6, 0), true, false},
+		{"day30 11:59", at(11, 11, 59), true, false},
+		{"day30 12:00", at(11, 12, 0), false, true},
+		{"day33 12:00", at(14, 12, 0), false, true},
+		{"day34 12:00", at(15, 12, 0), false, false},
+	}
+	for _, c := range cases {
+		if got := isDue(set, c.now); got != c.due {
+			t.Errorf("%s: isDue = %v, want %v", c.name, got, c.due)
+		}
+		if got := isOverdue(set, c.now); got != c.overdue {
+			t.Errorf("%s: isOverdue = %v, want %v", c.name, got, c.overdue)
+		}
+	}
+}
+
+func TestExtractRelativeDates(t *testing.T) {
+	thu := time.Date(2026, 12, 10, 21, 0, 0, 0, pktLoc) // Thursday evening PKT
+	cases := []struct {
+		name, title string
+		pub         time.Time
+		want        date.Date // zero value = expect no sighting
+	}{
+		{"weekday sighted", "Rajab moon sighted, first Rajab on Friday", thu, d11},
+		{"weekday not sighted", "Rajab moon not sighted, Rajab to begin on Saturday", thu, d12},
+		{"tomorrow", "Rajab moon sighted, month begins tomorrow", thu, d11},
+		{"day after tomorrow", "Rajab moon not sighted, month begins day after tomorrow", thu, d12},
+		{"stale item", "Rajab moon sighted, first Rajab on Friday", thu.AddDate(0, 0, -7), date.Date{}},
+		{"no published time", "Rajab moon sighted, month begins tomorrow", time.Time{}, date.Date{}},
+		{"no start cue", "Rajab moon sighted, committee spokesman said on Friday", thu, date.Date{}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			items := []Item{{Publisher: "a", Title: c.title, Link: "https://a/1", Published: c.pub}}
+			got := Extract(items, decCands, rajab)
+			if c.want.IsZero() {
+				if len(got) != 0 {
+					t.Fatalf("want no sighting, got %+v", got)
+				}
+				return
+			}
+			if len(got) != 1 || got[0].Candidate != c.want {
+				t.Fatalf("got %+v, want one sighting for %s", got, c.want)
+			}
+		})
+	}
+}
+
+func TestExtractIgnoresGoogleSummary(t *testing.T) {
+	it := Item{
+		Publisher: "Dawn", Title: "Pakistan news roundup",
+		Link:    "https://news.google.com/rss/articles/x",
+		Summary: "<ol><li>Rajab moon sighted, first day December 11</li></ol>",
+	}
+	if got := Extract([]Item{it}, decCands, rajab); len(got) != 0 {
+		t.Fatalf("Google News summaries must not be searched, got %+v", got)
+	}
+}
+
+func TestFreshItemsDropsStale(t *testing.T) {
+	now := time.Date(2026, 12, 10, 18, 0, 0, 0, time.UTC)
+	items := []Item{
+		{Link: "old", Published: now.Add(-100 * time.Hour)},
+		{Link: "new", Published: now.Add(-2 * time.Hour)},
+		{Link: "undated"},
+		{Link: "future", Published: now.Add(48 * time.Hour)},
+	}
+	got, excluded := freshItems(items, now)
+	if len(got) != 1 || got[0].Link != "new" || excluded != 3 {
+		t.Fatalf("got %+v, excluded %d", got, excluded)
+	}
+}
+
+func TestExtractIgnoresGenericCommittee(t *testing.T) {
+	items := []Item{art("a", "Senate committee approves budget on 11 December", "https://a/1")}
+	if got := Extract(items, decCands, rajab); len(got) != 0 {
+		t.Fatalf("generic 'committee' must not qualify, got %+v", got)
+	}
+}
+
+func TestResolveAgreementNeedsAStatedDirection(t *testing.T) {
+	a := Sighting{Item: Item{Publisher: "a.example", Link: "https://a/1"}, Candidate: d11, Direction: "unknown"}
+	b := Sighting{Item: Item{Publisher: "b.example", Link: "https://b/1"}, Candidate: d11, Direction: "unknown"}
+	if agr, _ := ResolveAgreement([]Sighting{a, b}); agr != nil {
+		t.Fatal("two sources with no stated direction must not agree")
+	}
+	b.Direction = "sighted"
+	if agr, _ := ResolveAgreement([]Sighting{a, b}); agr == nil {
+		t.Fatal("one stated direction is enough")
+	}
+}
+
+func TestResolveAgreementKeepsStatedDirectionPerPublisher(t *testing.T) {
+	s := []Sighting{
+		{Item: Item{Publisher: "a.example", Link: "https://a/1"}, Candidate: d11, Direction: "unknown"},
+		{Item: Item{Publisher: "a.example", Link: "https://a/2"}, Candidate: d11, Direction: "sighted"},
+		{Item: Item{Publisher: "b.example", Link: "https://b/1"}, Candidate: d11, Direction: "unknown"},
+	}
+	agr, _ := ResolveAgreement(s)
+	if agr == nil || agr.Sources[0] != "https://a/2" {
+		t.Fatalf("want agreement keeping a.example's direction-stating article, got %+v", agr)
+	}
+}
+
+func FuzzExtractNoPanic(f *testing.F) {
+	f.Add("Rajab moon sighted, first day December 11")
+	f.Add("<b>Moon</b> not sighted &amp; Rajab to begin on Saturday")
+	f.Fuzz(func(t *testing.T, s string) {
+		pub := time.Date(2026, 12, 10, 18, 0, 0, 0, time.UTC)
+		_ = Extract([]Item{{Title: s, Summary: s, Link: "https://a/1", Published: pub}}, decCands, rajab)
+	})
+}
+
+func TestExtractDirectionOnly(t *testing.T) {
+	pub := time.Date(2026, 12, 10, 21, 0, 0, 0, pktLoc)
+	cases := []struct {
+		name, title string
+		want        date.Date // zero value = expect no sighting
+	}{
+		{"sighted", "Rajab moon sighted in Pakistan", d11},
+		{"not sighted", "Rajab moon not sighted in Pakistan", d12},
+		{"could not be sighted", "Rajab moon could not be sighted in Pakistan", d12},
+		{"foreign", "Rajab moon sighted in Saudi Arabia, Pakistan awaits Ruet-e-Hilal", date.Date{}},
+		{"no month", "Moon sighted in Pakistan", date.Date{}},
+		{"no pakistan context", "Rajab moon sighted", date.Date{}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			items := []Item{{Publisher: "a", Title: c.title, Link: "https://a/1", Published: pub}}
+			got := Extract(items, decCands, rajab)
+			if c.want.IsZero() {
+				if len(got) != 0 {
+					t.Fatalf("want no sighting, got %+v", got)
+				}
+				return
+			}
+			if len(got) != 1 || got[0].Candidate != c.want || got[0].Direction == "unknown" {
+				t.Fatalf("got %+v, want one sighting for %s", got, c.want)
+			}
+		})
+	}
+}
+
+func TestNearMisses(t *testing.T) {
+	items := []Item{
+		art("a", "Rajab moon: Ruet-e-Hilal committee statement awaited", "https://a/1"), // no date, no direction
+		art("b", "Rajab moon sighted, first day December 11", "https://b/1"),            // matched
+		art("c", "Budget talks continue", "https://c/1"),                                // unrelated
+	}
+	got := NearMisses(items, Extract(items, decCands, rajab), rajab, 25)
+	if len(got) != 1 || got[0].Link != "https://a/1" {
+		t.Fatalf("got %+v, want only the unmatched announcement-shaped item", got)
+	}
+}
+
+func TestSightingDirectionNo(t *testing.T) {
+	for text, want := range map[string]direction{
+		"Rajab moon not sighted":                          dirNotSighted,
+		"no sighting of Rajab moon":                       dirNotSighted,
+		"no moon sighted anywhere":                        dirNotSighted,
+		"Rajab moon sighted, no confusion about sighting": dirSighted,
+		// One word may sit between "no" and the moon word.
+		"No Rajab moon sighted in Pakistan":     dirNotSighted,
+		"no Shaban crescent seen anywhere":      dirNotSighted,
+		"No moon sighted":                       dirNotSighted,
+		"Rajab moon sighted, no dispute at all": dirSighted,
+	} {
+		if got := sightingDirection(text); got != want {
+			t.Errorf("sightingDirection(%q) = %v, want %v", text, got, want)
+		}
+	}
+}
+
+// Future-tense headlines contain "sighted" but report nothing yet.
+func TestExtractSkipsFutureTensePreviews(t *testing.T) {
+	for _, title := range []string{
+		"Rajab moon to be sighted in Pakistan tonight",
+		"Rajab moon may be sighted in Pakistan today, Ruet-e-Hilal committee",
+		"Will the Rajab moon be sighted in Pakistan tonight?",
+	} {
+		items := []Item{art("a", title, "https://a/1")}
+		if got := Extract(items, decCands, rajab); len(got) != 0 {
+			t.Errorf("%q must be skipped as a preview, got %+v", title, got)
+		}
+	}
+	// "could not be sighted" is a report, not a preview.
+	items := []Item{art("a", "Rajab moon could not be sighted in Pakistan", "https://a/1")}
+	if got := Extract(items, decCands, rajab); len(got) != 1 || got[0].Candidate != d12 {
+		t.Errorf("got %+v, want one sighting for Dec 12", got)
+	}
+}
+
+func TestResolveAgreementStateMediaIsOneFamily(t *testing.T) {
+	s := []Sighting{
+		sight("Associated Press of Pakistan", "https://www.app.com.pk/1", d11),
+		sight("radio.gov.pk", "https://www.radio.gov.pk/1", d11),
+	}
+	if agr, _ := ResolveAgreement(s); agr != nil {
+		t.Fatal("APP and Radio Pakistan are both state media and must count once")
+	}
+	s = append(s, sight("dawn.com", "https://www.dawn.com/1", d11))
+	if agr, _ := ResolveAgreement(s); agr == nil {
+		t.Fatal("state media plus an independent outlet must agree")
+	}
+}
+
+// A headline that names a date for either candidate is matched by that date,
+// never by direction alone. Here "sighted" contradicts the named 30-day date
+// (Dec 12); the 29-day candidate (Dec 11) must not get a direction-only
+// sighting out of a headline that plainly says something else.
+func TestExtractDirectionOnlyYieldsToNamedDate(t *testing.T) {
+	items := []Item{art("a",
+		"Rajab moon sighted in Pakistan, first Rajab on December 12, Ruet-e-Hilal Committee", "https://a/1")}
+	if got := Extract(items, decCands, rajab); len(got) != 0 {
+		t.Fatalf("got %+v, want none", got)
+	}
+}
+
+// Foreign announcements are never evidence, even when they name a date that
+// happens to equal a candidate. The outlet name that Google News appends to a
+// title (" - Daily Pakistan") is not evidence about the story either.
+func TestExtractDropsForeignAndIgnoresOutletName(t *testing.T) {
+	g := "https://news.google.com/rss/articles/x"
+	for _, title := range []string{
+		"Saudi Arabia: Rajab moon sighted, month begins December 11",
+		"Rajab moon sighted in Sri Lanka - Daily Pakistan",
+		"Rajab moon sighted in Saudi Arabia, Pakistan awaits Ruet-e-Hilal decision, December 11",
+		"Rajab moon sighted in Turkey, first Rajab on Dec 11 - Pakistan Today",
+		"Omani authorities: Rajab moon sighted, month begins December 11",
+		"Rajab moon sighted in Riyadh, first Rajab on December 11",
+		"Rajab moon sighting: India, Pakistan, Bangladesh, UK live updates, December 11",
+	} {
+		if got := Extract([]Item{art("a", title, g)}, decCands, rajab); len(got) != 0 {
+			t.Errorf("%q: got %+v, want none", title, got)
+		}
+		if got := Extract([]Item{art("a", title, "https://a/1")}, decCands, rajab); len(got) != 0 {
+			t.Errorf("%q (direct link): got %+v, want none", title, got)
+		}
+	}
+}
+
+// A genuine Pakistani headline from Google News still reads as a sighting once
+// the outlet suffix is stripped from the evidence but kept as the publisher.
+func TestExtractGoogleTitleWithSuffix(t *testing.T) {
+	it := Item{Publisher: "Dawn", Link: "https://news.google.com/rss/articles/x",
+		Title: "Rajab moon sighted in Pakistan, first Rajab on December 11 - Dawn"}
+	got := Extract([]Item{it}, decCands, rajab)
+	if len(got) != 1 || got[0].Candidate != d11 {
+		t.Fatalf("got %+v, want one sighting for Dec 11", got)
+	}
+}
+
+// The private Peshawar committee is not the Central Ruet-e-Hilal
+// Committee; items naming it are never considered.
+func TestExtractSkipsPrivateCommittee(t *testing.T) {
+	for _, title := range []string{
+		"Rajab moon sighted in Pakistan, Mufti Shahabuddin Popalzai announces December 11",
+		"Maulana Qasim Ali Khan: Rajab moon sighted, first Rajab December 11",
+	} {
+		if got := Extract([]Item{art("a", title, "https://a/1")}, decCands, rajab); len(got) != 0 {
+			t.Errorf("%q: private committee must be skipped, got %+v", title, got)
+		}
+	}
+}
+
+// Apostrophe styles in month names are ignored, for the month match only.
+func TestExtractApostropheSpellings(t *testing.T) {
+	shaban := overrides.HijriMonth{Year: 1448, Month: 8}
+	for _, title := range []string{
+		"Sha'ban moon sighted in Pakistan",
+		"Sha’ban moon sighted in Pakistan",
+		"Sha‘ban moon sighted in Pakistan",
+	} {
+		got := Extract([]Item{art("a", title, "https://a/1")}, decCands, shaban)
+		if len(got) != 1 || got[0].Candidate != d11 {
+			t.Errorf("%q: got %+v, want one sighting for %s", title, got, d11)
+		}
+	}
+
+	// The normalisation must not leak into other patterns: if apostrophes were
+	// stripped from the whole text, "Pakistan's" would become "Pakistans" and
+	// the Pakistan-context gate would fail.
+	rajabItems := []Item{art("a", "Rajab moon sighted: Pakistan's skies", "https://a/1")}
+	if got := Extract(rajabItems, decCands, rajab); len(got) != 1 || got[0].Candidate != d11 {
+		t.Errorf("Pakistan's: got %+v, want one sighting for %s", got, d11)
+	}
+}
+
+// Outlets of one group count once, however Google News spells them.
+func TestResolveAgreementJangAndExpressAreOneFamily(t *testing.T) {
+	for name, p := range map[string][2][2]string{
+		"jang":    {{"The News International", "https://www.thenews.com.pk/1"}, {"Geo News", "https://www.geo.tv/1"}},
+		"express": {{"The Express Tribune", "https://tribune.com.pk/1"}, {"Express News", "https://www.expressnews.tv/1"}},
+	} {
+		s := []Sighting{sight(p[0][0], p[0][1], d11), sight(p[1][0], p[1][1], d11)}
+		if agr, _ := ResolveAgreement(s); agr != nil {
+			t.Errorf("%s: two outlets of one group must count once", name)
+		}
+		s = append(s, sight("dawn.com", "https://www.dawn.com/1", d11))
+		if agr, _ := ResolveAgreement(s); agr == nil {
+			t.Errorf("%s: plus an independent outlet must agree", name)
+		}
+	}
+}
+
+// Business Recorder and Aaj are one ownership family, however Google
+// News spells the outlet. The Aaj sighting arrives as a Google redirect with
+// the outlet name as publisher, the Business Recorder one as a direct link.
+func TestResolveAgreementBusinessRecorderAndAajAreOneFamily(t *testing.T) {
+	s := []Sighting{
+		sight("Business Recorder", "https://www.brecorder.com/news/1", d11),
+		sight("Aaj English TV", "https://news.google.com/rss/articles/x", d11),
+	}
+	if agr, _ := ResolveAgreement(s); agr != nil {
+		t.Fatal("Business Recorder and Aaj are one family and must count once")
+	}
+	s = append(s, sight("dawn.com", "https://www.dawn.com/news/1", d11))
+	agr, _ := ResolveAgreement(s)
+	if agr == nil {
+		t.Fatal("the family plus an independent outlet must agree")
+	}
+	if len(agr.Publishers) != 2 {
+		t.Errorf("publishers = %v, want the family once plus dawn.com", agr.Publishers)
+	}
+}
+
+// Minute Mirror and MM News were verified to be independent; this pins that
+// decision so nobody merges them into a family by accident.
+func TestResolveAgreementMinuteMirrorAndMMNewsAreIndependent(t *testing.T) {
+	s := []Sighting{
+		sight("Minute Mirror", "https://news.google.com/rss/articles/a", d11),
+		sight("MM News", "https://news.google.com/rss/articles/b", d11),
+	}
+	if agr, _ := ResolveAgreement(s); agr == nil {
+		t.Fatal("Minute Mirror and MM News were verified independent and must agree")
+	}
+}
+
+// The headline decides the direction. Here the summary quotes a
+// "not sighted" from elsewhere; reading the whole text would flip a sighting
+// into the 30-day candidate and lose it.
+func TestExtractDirectionFromTitleFirst(t *testing.T) {
+	it := Item{Publisher: "a", Link: "https://a/1",
+		Title:   "Rajab moon sighted in Pakistan, first Rajab on December 11",
+		Summary: "Hilal was not sighted in Saudi Arabia on Thursday, officials said."}
+	got := Extract([]Item{it}, decCands, rajab)
+	if len(got) != 1 || got[0].Candidate != d11 || got[0].Direction != "sighted" {
+		t.Fatalf("got %+v, want one sighted sighting for %s", got, d11)
+	}
+	// With no direction in the headline, the summary is still the fallback.
+	it = Item{Publisher: "a", Link: "https://a/2",
+		Title:   "Ruet-e-Hilal Committee announces Rajab decision, first Rajab on December 12",
+		Summary: "The moon was not sighted anywhere in the country."}
+	got = Extract([]Item{it}, decCands, rajab)
+	if len(got) != 1 || got[0].Candidate != d12 || got[0].Direction != "not-sighted" {
+		t.Fatalf("summary fallback: got %+v, want one not-sighted sighting for %s", got, d12)
+	}
+}
+
+// A date that appears only beside a foreign mention in the summary is
+// not evidence (Saudi Arabia often starts a day before Pakistan).
+func TestExtractForeignSummaryDoesNotSupplyDate(t *testing.T) {
+	title := "Ruet-e-Hilal Committee announces Rajab moon decision"
+	foreign := Item{Publisher: "a", Link: "https://a/1", Title: title,
+		Summary: "Saudi Arabia started Rajab on December 11."}
+	if got := Extract([]Item{foreign}, decCands, rajab); len(got) != 0 {
+		t.Fatalf("a date quoted beside a foreign country must not count, got %+v", got)
+	}
+	// Positive control: the same summary without the foreign mention reads.
+	home := Item{Publisher: "a", Link: "https://a/2", Title: title,
+		Summary: "The committee said Rajab begins on December 11."}
+	if got := Extract([]Item{home}, decCands, rajab); len(got) != 1 || got[0].Candidate != d11 {
+		t.Fatalf("control: got %+v, want one sighting for %s", got, d11)
+	}
+	// A date in the headline itself still counts, whatever the summary says.
+	titled := Item{Publisher: "a", Link: "https://a/3",
+		Title:   "Rajab moon sighted in Pakistan, first Rajab on December 11",
+		Summary: "Saudi Arabia started Rajab a day earlier."}
+	if got := Extract([]Item{titled}, decCands, rajab); len(got) != 1 || got[0].Candidate != d11 {
+		t.Fatalf("headline date: got %+v, want one sighting for %s", got, d11)
+	}
+}
+
+// Items a gate drops are listed with the reason, but only when the
+// headline names the month or Ruet/Hilal, and the likeliest-genuine reasons
+// come first.
+func TestRejectedItems(t *testing.T) {
+	items := []Item{
+		art("a", "Saudi Arabia: Rajab moon sighted, month begins December 11", "https://a/1"),
+		art("b", "Rajab moon to be sighted in Pakistan tonight", "https://b/1"),
+		art("c", "Maulana Qasim Ali Khan: Rajab moon sighted in Peshawar", "https://c/1"),
+		art("d", "Rajab begins Friday, committee announces", "https://d/1"),                   // no moon/sighting word
+		art("e", "Rajab moon sighted in Pakistan, first Rajab on December 11", "https://e/1"), // passes: not rejected
+		art("f", "Budget talks continue", "https://f/1"),                                      // unrelated: not listed
+		art("g", "Senate to meet over moon of discontent", "https://g/1"),                     // rejected but names no month: not listed
+	}
+	got := RejectedItems(items, rajab, 25)
+	want := []struct{ link, reason string }{
+		{"https://b/1", reasonPreview},
+		{"https://d/1", reasonNoKeyword},
+		{"https://c/1", reasonPrivate},
+		{"https://a/1", reasonForeign},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("got %+v, want %d items", got, len(want))
+	}
+	for i, w := range want {
+		if got[i].Link != w.link || got[i].Reason != w.reason {
+			t.Errorf("rejected[%d] = %s/%s, want %s/%s", i, got[i].Link, got[i].Reason, w.link, w.reason)
+		}
+	}
+	if capped := RejectedItems(items, rajab, 2); len(capped) != 2 || capped[0].Reason != reasonPreview {
+		t.Errorf("cap: got %+v, want the two most suspicious", capped)
+	}
+}
+
+// "expected to" and "likely to" mark a preview only when the headline
+// has not stated an outcome before them. A confirmation that goes on to hedge
+// about the next event (Ramadan, Shab-e-Meraj, Eid) is still a confirmation.
+func TestExtractHedgeAfterStatedOutcome(t *testing.T) {
+	shaban := overrides.HijriMonth{Year: 1448, Month: 8}
+	cases := []struct {
+		name  string
+		item  Item
+		month overrides.HijriMonth
+		want  date.Date
+	}{
+		{"Tribune-style headline",
+			art("a", "Shaban moon sighted in Pakistan, Ramadan expected to start March 1", "https://a/1"), shaban, d11},
+		{"named date, hedge about a later event",
+			art("a", "Rajab moon sighted in Pakistan, first Rajab on December 11, Shab-e-Meraj expected to fall on January 28", "https://a/1"), rajab, d11},
+		{"hedge only in the summary",
+			Item{Publisher: "a", Link: "https://a/1",
+				Title:   "Rajab moon sighted in Pakistan, first Rajab on December 11",
+				Summary: "Officials are expected to announce the Eid date later."}, rajab, d11},
+		{"not sighted, then a hedge",
+			art("a", "Rajab moon not sighted in Pakistan, Shab-e-Meraj likely to be observed on January 28", "https://a/1"), rajab, d12},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := Extract([]Item{c.item}, decCands, c.month)
+			if len(got) != 1 || got[0].Candidate != c.want {
+				t.Fatalf("got %+v, want one sighting for %s", got, c.want)
+			}
+		})
+	}
+}
+
+// The other half of the test above: a hedge with no outcome before it is still
+// a preview, and the item is rejected for that reason (not by some other gate).
+func TestExtractHedgeWithoutOutcomeIsAPreview(t *testing.T) {
+	for _, title := range []string{
+		"Rajab moon not expected to be visible in Pakistan tonight", // the outcome spans the hedge
+		"Ruet-e-Hilal Committee expected to announce Rajab moon decision, first Rajab likely to be December 11",
+		"Rajab moon likely to be seen in Pakistan tonight",
+		"Ruet-e-Hilal Committee expected to confirm Rajab moon sighted in Pakistan, first Rajab on December 11", // outcome after the hedge
+		"Rajab moon expected to be sighted in Pakistan tonight",
+	} {
+		it := art("a", title, "https://a/1")
+		if _, _, _, reason := screen(it, monthRegexp(7)); reason != reasonPreview {
+			t.Errorf("%q: reason = %q, want %q", title, reason, reasonPreview)
+		}
+		if got := Extract([]Item{it}, decCands, rajab); len(got) != 0 {
+			t.Errorf("%q: got %+v, want none", title, got)
+		}
+	}
+}
+
+// "No Rajab moon sighted in Pakistan" is the 30-day candidate. Read as
+// "sighted" it would have proposed the 29-day date, the opposite of the headline.
+func TestExtractNoMonthMoonSighted(t *testing.T) {
+	got := Extract([]Item{art("a", "No Rajab moon sighted in Pakistan", "https://a/1")}, decCands, rajab)
+	if len(got) != 1 || got[0].Candidate != d12 || got[0].Direction != "not-sighted" {
+		t.Fatalf("got %+v, want one not-sighted sighting for %s", got, d12)
+	}
+}

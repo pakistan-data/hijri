@@ -1,0 +1,72 @@
+# feeds.yaml — RSS/Atom sources for the watcher.
+#
+# Each entry has a URL and a publisher domain. The watcher deduplicates
+# sightings by publisher domain, not by feed URL, so two feeds from the same
+# outlet count as one source.
+
+# The watcher also searches Google News for the month it is watching. That is an
+# unofficial RSS endpoint: set this to false to read only the feeds below. The
+# searches are also how a missed month is found again (the feeds below only hold
+# recent items), so without them a missed month has to be added by hand.
+google_news: true
+
+feeds:
+  - url: "https://www.app.com.pk/feed/"
+    publisher: "app.com.pk"
+    enabled: true
+
+  - url: "https://www.brecorder.com/feeds/latest-news"
+    publisher: "brecorder.com"
+    enabled: true
+
+  - url: "https://www.dawn.com/feeds/pakistan"
+    publisher: "dawn.com"
+    enabled: true
+
+  - url: "https://tribune.com.pk/feed/pakistan"
+    publisher: "tribune.com.pk"
+    enabled: true
+
+  - url: https://www.nation.com.pk/rss/national
+    publisher: nation.com.pk
+    enabled: true
+
+  - url: https://pakobserver.net/feed/
+    publisher: pakobserver.net
+    enabled: true
+
+  - url: https://mmnews.tv/category/national/feed/
+    publisher: mmnews.tv
+    enabled: true
+
+  - url: https://thepakistanconnect.com/feed/
+    publisher: thepakistanconnect.com
+    enabled: true
+
+  - url: https://www.geo.tv/rss/1/1
+    publisher: geo.tv
+    enabled: true
+
+  - url: https://arynews.tv/category/pakistan/feed/
+    publisher: arynews.tv
+    enabled: true
+
+  - url: https://dailytimes.com.pk/feed/
+    publisher: dailytimes.com.pk
+    enabled: true
+
+  - url: https://humenglish.com/feed/
+    publisher: humenglish.com
+    enabled: true
+
+  - url: https://minutemirror.com.pk/feed/
+    publisher: minutemirror.com.pk
+    enabled: true
+
+  - url: https://propakistani.pk/feed/
+    publisher: propakistani.pk
+    enabled: true
+
+  - url: https://en.dailypakistan.com.pk/feed/
+    publisher: en.dailypakistan.com.pk
+    enabled: true

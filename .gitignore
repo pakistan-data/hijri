@@ -1,0 +1,33 @@
+# Build output. Anchored to the repo root so cmd/hijri-watch/ etc. stay tracked.
+/bin/
+/dist/
+/hijri-api
+/hijri-watch
+/hijri-candidates
+/hijri-static
+/server
+
+# Static JSON copy and local Vercel state
+/_site/
+.vercel
+*.exe
+
+# Watcher output
+/run.json
+/pr-body.md
+
+# Go tooling
+*.test
+*.out
+coverage.*
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
