@@ -30,14 +30,14 @@ jobs:
       VERCEL_AUTHOR_NAME: ${{ secrets.VERCEL_AUTHOR_NAME }}
       VERCEL_AUTHOR_EMAIL: ${{ secrets.VERCEL_AUTHOR_EMAIL }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           check-latest: true # newest patch release, for security fixes
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Re-author HEAD as the Vercel account owner
