@@ -51,6 +51,7 @@ Every endpoint takes `GET` (and `HEAD`) and returns JSON with
 
 | Endpoint | Returns |
 | --- | --- |
+| `/` | A short index: what this is, and the endpoints |
 | `/v1/today?tz=Asia/Karachi` | Today's Hijri date in an IANA time zone (default `Asia/Karachi`) |
 | `/v1/convert?from=gregorian&date=YYYY-MM-DD` | A date converted to the other calendar; use `from=hijri` for the reverse |
 | `/v1/hijri/{yyyy}/{mm}/{dd}` | One Hijri day and its Gregorian date |

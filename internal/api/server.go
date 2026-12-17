@@ -41,6 +41,7 @@ func New(resolver *hijri.Resolver, opts ...Option) *Server {
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 
+	mux.HandleFunc("GET /{$}", s.handleIndex)
 	mux.HandleFunc("GET /v1/meta", s.handleMeta)
 	mux.HandleFunc("GET /v1/today", s.handleToday)
 	mux.HandleFunc("GET /v1/convert", s.handleConvert)
