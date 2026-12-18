@@ -84,13 +84,16 @@ func (s *Server) handleToday(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if !plausibleZoneName(tz) {
-		// Not echoed: the value is arbitrary client input, and no lookup is made.
-		writeError(w, http.StatusBadRequest, "bad_timezone", "tz is not a valid time zone name", "tz")
+		msg := "tz is not a valid time zone name"
+		if strings.Contains(tz, " ") {
+			msg += `; encode "+" as %2B, for example tz=Etc/GMT%2B5`
+		}
+		writeError(w, http.StatusBadRequest, "bad_timezone", msg, "tz")
 		return
 	}
 	loc, err := loadLocation(tz)
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "bad_timezone", "unknown timezone: "+tz, "tz")
+		writeError(w, http.StatusBadRequest, "bad_timezone", "unknown timezone", "tz")
 		return
 	}
 	now := s.now().In(loc)
