@@ -1,10 +1,8 @@
 # syntax=docker/dockerfile:1
 
-ARG GO_VERSION=1.27
-
 # Build on the host architecture and cross-compile, so multi-arch images
 # need no emulation.
-FROM --platform=$BUILDPLATFORM golang:${GO_VERSION} AS build
+FROM --platform=$BUILDPLATFORM golang:1.27 AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
