@@ -171,8 +171,9 @@ carries no sources:
   24 predicted months after the newest one. A date outside it is a 422
   `out_of_range`.
 - **Day 30.** A month's length is only certain once the next month has been
-  announced. Day 30 of the newest confirmed month is answered as `predicted`.
-  Day 30 of a predicted month that is expected to have 29 days is refused as
+  announced. Until then, day 30 of the newest confirmed month, or of any
+  predicted month, is answered (as `predicted`) only when the tabular calendar
+  gives that month 30 days. When it gives 29 days, day 30 is refused as
   `unconfirmed_day`, because it may exist once the next month is confirmed. A
   confirmed 29-day month has no day 30 (`day_not_in_month`).
 
