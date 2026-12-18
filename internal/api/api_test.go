@@ -357,7 +357,8 @@ func TestTodayBadTZIsNotEchoed(t *testing.T) {
 }
 
 // Positive control: every legal character class still works, and a
-// well-formed name that is not in the tz database keeps its own message.
+// well-formed name that is not in the tz database is refused with a fixed
+// message that does not echo the input.
 func TestTodayAcceptsZoneNameCharacters(t *testing.T) {
 	ts := newServerAt(t, fixedNow)
 	defer ts.Close()
@@ -371,8 +372,11 @@ func TestTodayAcceptsZoneNameCharacters(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if resp.StatusCode != http.StatusBadRequest || !strings.Contains(string(b), "unknown timezone: Not/AZone") {
+	if resp.StatusCode != http.StatusBadRequest || !strings.Contains(string(b), "unknown timezone") {
 		t.Errorf("status = %d, body = %s, want the unknown-timezone message", resp.StatusCode, b)
+	}
+	if strings.Contains(string(b), "Not/AZone") {
+		t.Errorf("error message reflects the input: %s", b)
 	}
 }
 

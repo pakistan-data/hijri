@@ -28,8 +28,7 @@ type payload struct {
 func (s *Server) writePayload(w http.ResponseWriter, r *http.Request, p payload) {
 	buf, err := json.Marshal(p.body)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "internal",
-			"failed to encode response: "+err.Error(), "")
+		internalError(w, r, err)
 		return
 	}
 	buf = append(buf, '\n')
