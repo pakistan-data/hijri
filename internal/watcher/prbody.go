@@ -54,11 +54,14 @@ func (r *RunResult) PRBody() string {
 
 	var b strings.Builder
 	fmt.Fprintf(&b, "## Proposed Hijri month start: %s %d\n\n", name, y)
-	fmt.Fprintf(&b, "Two independent publishers report that **1 %s %d** begins on **%s** (%s).\n\n",
-		name, y, agr.Date, weekdayLabel(agr.Date))
+	fmt.Fprintf(&b, "%d independent publishers report that **1 %s %d** begins on **%s** (%s).\n\n",
+		len(agr.Publishers), name, y, agr.Date, weekdayLabel(agr.Date))
 	if r.CatchUp {
 		b.WriteString("> **Catch-up run.** The announcement window for this month had already passed, " +
 			"so these articles come from a search of past news. Check when each one was published.\n\n")
+	}
+	if agr.NeedsSourceLinks {
+		b.WriteString("> **Draft.** Some sources are Google News links. Replace them with the publishers' own article URLs before merging.\n\n")
 	}
 
 	// Candidates are [29-day, 30-day]; the proposed one fixes the month length.
