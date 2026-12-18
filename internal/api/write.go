@@ -11,7 +11,7 @@ import (
 // Cache-Control policies.
 const (
 	// cacheStable is for answers that depend only on months that can no longer be corrected.
-	cacheStable = "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800"
+	cacheStable = "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400"
 	// cacheShort is for everything else, including /v1/overrides.
 	cacheShort = "public, max-age=300, s-maxage=300, stale-while-revalidate=60"
 )
