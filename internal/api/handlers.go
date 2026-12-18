@@ -105,7 +105,7 @@ func (s *Server) handleToday(w http.ResponseWriter, r *http.Request) {
 			fmt.Sprintf("%s is outside the coverage range", d), "")
 		return
 	} else if err != nil {
-		writeError(w, http.StatusInternalServerError, "internal", err.Error(), "")
+		internalError(w, r, err)
 		return
 	}
 
@@ -238,7 +238,7 @@ func (s *Server) handleConvert(w http.ResponseWriter, r *http.Request) {
 				fmt.Sprintf("%s is outside the coverage range", g), "")
 			return
 		} else if err != nil {
-			writeError(w, http.StatusInternalServerError, "internal", err.Error(), "")
+			internalError(w, r, err)
 			return
 		}
 		resp := convertResponse{
@@ -261,7 +261,7 @@ func (s *Server) handleConvert(w http.ResponseWriter, r *http.Request) {
 		}
 		g, res, err := hijriToGregorian(v, y, m, d)
 		if err != nil {
-			writeHijriLookupError(w, err, "date")
+			writeHijriLookupError(w, r, err, "date")
 			return
 		}
 		resp := convertResponse{
@@ -313,7 +313,7 @@ func hijriToGregorian(v *hijri.View, y, m, d int) (date.Date, hijri.Result, erro
 	return target, res, nil
 }
 
-func writeHijriLookupError(w http.ResponseWriter, err error, field string) {
+func writeHijriLookupError(w http.ResponseWriter, r *http.Request, err error, field string) {
 	switch {
 	case errors.Is(err, hijri.ErrOutOfRange):
 		writeError(w, http.StatusUnprocessableEntity, "out_of_range",
@@ -323,23 +323,22 @@ func writeHijriLookupError(w http.ResponseWriter, err error, field string) {
 	case errors.Is(err, errDayNotInMonth):
 		writeError(w, http.StatusUnprocessableEntity, "day_not_in_month", err.Error(), field)
 	default:
-		writeError(w, http.StatusInternalServerError, "internal", err.Error(), "")
+		internalError(w, r, err)
 	}
 }
+
+var errBadDate = errors.New("date must be YYYY-MM-DD")
 
 func parseYMD(s string) (y, m, d int, err error) {
 	parts := strings.Split(s, "-")
 	if len(parts) != 3 || len(parts[0]) != 4 || len(parts[1]) != 2 || len(parts[2]) != 2 {
-		return 0, 0, 0, fmt.Errorf("bad date %q, want YYYY-MM-DD", s)
+		return 0, 0, 0, errBadDate
 	}
 	var n [3]int
 	for i, p := range parts {
-		if p == "" {
-			return 0, 0, 0, fmt.Errorf("bad date %q, want YYYY-MM-DD", s)
-		}
 		for _, c := range p {
 			if c < '0' || c > '9' {
-				return 0, 0, 0, fmt.Errorf("bad date %q, want YYYY-MM-DD", s)
+				return 0, 0, 0, errBadDate
 			}
 			n[i] = n[i]*10 + int(c-'0')
 		}
@@ -425,7 +424,7 @@ func (s *Server) handleHijriDay(w http.ResponseWriter, r *http.Request) {
 	v := s.resolver.View()
 	g, res, err := hijriToGregorian(v, yyyy, mm, dd)
 	if err != nil {
-		writeHijriLookupError(w, err, "dd")
+		writeHijriLookupError(w, r, err, "dd")
 		return
 	}
 
