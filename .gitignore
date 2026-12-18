@@ -31,4 +31,3 @@ coverage.*
 .vscode/
 *.swp
 .DS_Store
-.env*
