@@ -28,6 +28,7 @@ func main() {
 	prBodyPath := flag.String("pr-body", "", "write the PR description here when a month start is proposed")
 	nowStr := flag.String("now", "", "override current time (RFC3339), for testing")
 	flag.Parse()
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))
 
 	now := time.Now()
 	if *nowStr != "" {

@@ -96,6 +96,7 @@ func main() {
 		usage()
 		os.Exit(2)
 	}
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))
 	addr := listenAddr(os.Getenv)
 	version = buildVersion(version, os.Getenv)
 
