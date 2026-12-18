@@ -119,6 +119,7 @@ func (w *Watcher) Run(ctx context.Context, set *overrides.Set, now time.Time) (*
 		items   []Item
 	)
 	g, gctx := errgroup.WithContext(ctx)
+	g.SetLimit(6) // Google News answers 429 to bursts
 	for _, f := range sources {
 		if !f.Enabled {
 			continue
