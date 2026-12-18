@@ -171,8 +171,9 @@ carries no sources:
   24 predicted months after the newest one. A date outside it is a 422
   `out_of_range`.
 - **Day 30.** A month's length is only certain once the next month has been
-  announced. Day 30 of the newest confirmed month is answered as `predicted`.
-  Day 30 of a predicted month that is expected to have 29 days is refused as
+  announced. Until then, day 30 of the newest confirmed month, or of any
+  predicted month, is answered (as `predicted`) only when the tabular calendar
+  gives that month 30 days. When it gives 29 days, day 30 is refused as
   `unconfirmed_day`, because it may exist once the next month is confirmed. A
   confirmed 29-day month has no day 30 (`day_not_in_month`).
 
@@ -241,6 +242,10 @@ A remote file is only applied when it is safe to:
   but the newest (replacing a source link is fine);
 - a bad file is ignored and the previous data stays in use.
 
+Embedded data that fails Audit is served with a startup warning, because CI blocks it before
+deploy. Data fetched from `OVERRIDES_URL` that fails Audit is rejected, and the static site
+refuses to build.
+
 Whoever can merge to the branch you point it at decides the dates you serve, so
 protect that branch.
 
@@ -261,10 +266,11 @@ first day of the Hijri month:
 }
 ```
 
-The file is embedded in the binary, validated by a
-[JSON schema](internal/data/overrides_schema.json), and checked by tests: at
-least two independent public sources per month, consecutive months 29 or 30 days
-apart, and source headlines that agree with the month length. How to add or
+The file is embedded in the binary and checked by tests: at least two
+independent public sources per month, consecutive months 29 or 30 days apart,
+and source headlines that agree with the month length.
+[overrides_schema.json](internal/data/overrides_schema.json) documents the format for
+editors and contributors; `overrides.Parse` and the tests are the authority. How to add or
 correct a month is in [CONTRIBUTING.md](CONTRIBUTING.md#adding-or-correcting-a-month-start).
 
 ### The watcher

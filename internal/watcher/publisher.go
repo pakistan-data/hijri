@@ -16,5 +16,6 @@ func isAggregator(pub string) bool {
 }
 
 // PublisherFamily resolves an outlet name to its ownership family: state media
-// (APP, Radio Pakistan, PTV) is one family; every other outlet is its own.
+// (APP, Radio Pakistan, PTV), the Jang group, the Express group and Business
+// Recorder/Aaj are one family each; every other outlet is its own.
 func PublisherFamily(name string) string { return publisher.Family(publisher.Canonical(name)) }

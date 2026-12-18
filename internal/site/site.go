@@ -3,7 +3,8 @@
 //
 // Each file is the body the API handler returns for the same path, plus
 // ".json", so the two cannot differ in shape or, given the same data, in dates.
-// /v1/today and /v1/convert depend on the request and have no static form.
+// /v1/today, /v1/convert and /v1/hijri/{yyyy}/{mm}/{dd} depend on the request
+// and have no static form.
 package site
 
 import (
