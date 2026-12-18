@@ -51,7 +51,9 @@ jobs:
           git commit --amend --no-edit --reset-author
       - name: Tests (a red commit is never deployed)
         run: go test -count=1 ./...
-      - run: npm install --global vercel@latest
+      # Pinned deliberately: Dependabot does not track the vercel CLI.
+      # Bump by hand after reading its release notes: npm view vercel version
+      - run: npm install --global vercel@69.5.0
       - run: vercel pull --yes --environment=production
       - name: Build
         run: |
