@@ -93,8 +93,8 @@ Open every source link and check that:
 - it gives the same date as the pull request;
 - there are at least two sources from independent outlets;
 - for a catch-up run, each article was published around that announcement;
-- CI is green. It runs `go test ./internal/data/...`, which checks the schema,
-  the month length and the ownership rules.
+- CI is green. It runs `go test ./internal/data/...`, which checks the month length, source
+  independence and the ownership rules.
 
 If CI fails because a source URL reads like a preview, or says "sighted" against
 the month length, open the article. If it confirms the date, add the URL and the

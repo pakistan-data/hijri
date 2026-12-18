@@ -73,8 +73,9 @@ the **Hijri** month:
 ```
 
 `date` is the Gregorian date of the first day of that month. The rules below are
-checked by `go test ./internal/data/...`, by the schema in
-`internal/data/overrides_schema.json` and by review:
+checked by `go test ./internal/data/...` and by review;
+`internal/data/overrides_schema.json` documents the format for editors and contributors,
+and `overrides.Parse` is the authority:
 
 - **Central committee only.** The date must be the one announced by the Central
   Ruet-e-Hilal Committee. Zonal and private committees (for example the
@@ -86,6 +87,8 @@ checked by `go test ./internal/data/...`, by the schema in
   Radio Pakistan, PTV), the Jang group (Jang, The News, Geo), Express and
   Tribune, and Business Recorder and Aaj. The list is in
   `internal/publisher/publisher.go`.
+  The schema asks for two sources and `Parse` accepts one; `Audit` requires two independent
+  ones. Tests and the static build enforce it, and the server only warns at boot.
 - **Continuous months.** Consecutive starts are 29 or 30 days apart, with no
   gaps.
 - **Headlines agree with the month length.** A month that starts 29 days after

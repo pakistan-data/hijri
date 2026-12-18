@@ -262,10 +262,11 @@ first day of the Hijri month:
 }
 ```
 
-The file is embedded in the binary, validated by a
-[JSON schema](internal/data/overrides_schema.json), and checked by tests: at
-least two independent public sources per month, consecutive months 29 or 30 days
-apart, and source headlines that agree with the month length. How to add or
+The file is embedded in the binary and checked by tests: at least two
+independent public sources per month, consecutive months 29 or 30 days apart,
+and source headlines that agree with the month length.
+[overrides_schema.json](internal/data/overrides_schema.json) documents the format for
+editors and contributors; `overrides.Parse` and the tests are the authority. How to add or
 correct a month is in [CONTRIBUTING.md](CONTRIBUTING.md#adding-or-correcting-a-month-start).
 
 ### The watcher
