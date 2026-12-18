@@ -129,6 +129,10 @@ Add the entry to `internal/data/overrides.json` in the same format as the others
 (see [CONTRIBUTING.md](../CONTRIBUTING.md#adding-or-correcting-a-month-start)),
 run `make check`, and open a pull request.
 
+After merging a correction to a month that is **not** the newest, redeploy and purge the
+Vercel CDN cache (`vercel cache purge`, or the dashboard) so clients stop seeing the cached
+answer; until the cache expires they may keep the old `Cache-Control` window.
+
 ### Trying the watcher
 
 ```sh
