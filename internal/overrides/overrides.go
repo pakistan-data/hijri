@@ -200,8 +200,11 @@ func validateSource(s string) error {
 	if u.Scheme != "https" {
 		return fmt.Errorf("must be https, got %q", u.Scheme)
 	}
-	if u.Host == "" {
+	if u.Hostname() == "" {
 		return fmt.Errorf("missing host")
+	}
+	if u.User != nil {
+		return fmt.Errorf("must not contain credentials")
 	}
 	return nil
 }
