@@ -299,9 +299,9 @@ func TestTodayCacheControl(t *testing.T) {
 	resp := get(t, ts, "/v1/today", nil)
 	defer closeBody(t, resp)
 	cc := resp.Header.Get("Cache-Control")
-	if cc != "public, no-cache" {
-		t.Errorf("Cache-Control = %q, want %q "+
-			"(otherwise browsers cache today's answer for a year)", cc, "public, no-cache")
+	if !strings.HasPrefix(cc, "public, max-age=0, s-maxage=") {
+		t.Errorf("Cache-Control = %q, want public, max-age=0, s-maxage=N "+
+			"(browsers revalidate; the CDN may serve for at most the rest of the local day)", cc)
 	}
 }
 

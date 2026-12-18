@@ -99,6 +99,9 @@ func (s *Server) handleToday(w http.ResponseWriter, r *http.Request) {
 	now := s.now().In(loc)
 	d := date.Date{Year: now.Year(), Month: int(now.Month()), Day: now.Day()}
 
+	next := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, loc)
+	ttl := min(60, int(next.Sub(now).Seconds()))
+
 	res, err := s.resolver.Resolve(d)
 	if errors.Is(err, hijri.ErrOutOfRange) {
 		writeError(w, http.StatusUnprocessableEntity, "out_of_range",
@@ -118,8 +121,7 @@ func (s *Server) handleToday(w http.ResponseWriter, r *http.Request) {
 	}
 	s.writePayload(w, r, payload{
 		body:         resp,
-		allConfirmed: res.Confidence == overrides.Confirmed,
-		cacheControl: "public, no-cache",
+		cacheControl: fmt.Sprintf("public, max-age=0, s-maxage=%d", ttl),
 	})
 }
 
