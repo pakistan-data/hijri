@@ -206,7 +206,7 @@ depends on how settled the answer is:
 | --- | --- |
 | Can only change if history is rewritten (the month and the two after it are all confirmed) | `public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800` |
 | Involves the newest confirmed month or a prediction, plus `/v1/meta` and `/v1/overrides` | `public, max-age=300, s-maxage=300, stale-while-revalidate=60` |
-| `/v1/today` | `public, no-cache` |
+| `/v1/today` | `public, max-age=0, s-maxage=<seconds to local midnight, at most 60>` |
 | Errors | `no-store` |
 
 ## Configuration
