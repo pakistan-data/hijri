@@ -95,6 +95,9 @@ func (r *Refresher) Run(ctx context.Context, every time.Duration) {
 // the first time the source answers, and again the first time it answers after
 // a failure, so a working refresh is visible at deploy time. Steady state
 // stays silent.
+//
+// Once mutates unsynchronized fields; call it before Run starts, never
+// concurrently with it.
 func (r *Refresher) Once(ctx context.Context) error {
 	if err := r.once(ctx); err != nil {
 		r.healthy = false
