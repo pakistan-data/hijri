@@ -196,7 +196,7 @@ refuses to build.
 - Dependabot opens weekly pull requests for Go modules, Actions and the base
   image. The CI checks are the gate; read release notes for Actions that change
   a major version.
-- When you raise the Go version, change `go` in `go.mod` and `GO_VERSION` in the
-  `Dockerfile` together.
+- When you raise the Go version, change `go` in `go.mod` and the `golang:` image tag in the
+  `Dockerfile` together; Dependabot's docker ecosystem proposes the bump.
 - Source links go stale as outlets reorganise their sites. A replaced link can
   be shipped through `OVERRIDES_URL` without a redeploy.
