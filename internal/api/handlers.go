@@ -150,10 +150,11 @@ func plausibleZoneName(s string) bool {
 // stored, so it is bounded by the size of the tz database.
 var tzCache sync.Map // string -> *time.Location
 
-// loadLocation is time.LoadLocation with a cache, rejecting "Local" so the
-// answer never depends on the server's own zone.
+// loadLocation is time.LoadLocation with a cache, rejecting names that load
+// from a host's zoneinfo directory but do not name a place, so the answer
+// never depends on the server's own zone.
 func loadLocation(name string) (*time.Location, error) {
-	if name == "Local" {
+	if !allowedZoneName(name) {
 		return nil, fmt.Errorf("unsupported timezone %q", name)
 	}
 	if v, ok := tzCache.Load(name); ok {
@@ -165,6 +166,17 @@ func loadLocation(name string) (*time.Location, error) {
 	}
 	tzCache.Store(name, loc)
 	return loc, nil
+}
+
+// allowedZoneName rejects names that load from a host's zoneinfo directory
+// but do not name a place: the host's own zone and internal aliases.
+func allowedZoneName(name string) bool {
+	l := strings.ToLower(name)
+	switch l {
+	case "local", "localtime", "posixrules", "factory":
+		return false
+	}
+	return !strings.HasPrefix(l, "posix/") && !strings.HasPrefix(l, "right/")
 }
 
 // pathInt parses a path segment that is exactly `width` ASCII digits. Width is
