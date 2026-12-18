@@ -242,6 +242,10 @@ A remote file is only applied when it is safe to:
   but the newest (replacing a source link is fine);
 - a bad file is ignored and the previous data stays in use.
 
+Embedded data that fails Audit is served with a startup warning, because CI blocks it before
+deploy. Data fetched from `OVERRIDES_URL` that fails Audit is rejected, and the static site
+refuses to build.
+
 Whoever can merge to the branch you point it at decides the dates you serve, so
 protect that branch.
 

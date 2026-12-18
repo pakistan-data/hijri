@@ -183,6 +183,10 @@ docker run -d --name hijri-api -p 8080:8080 \
   saying the overrides source is reachable. A warning that remote data was
   ignored, or that it rewrote an existing month, is worth a look.
 
+Embedded data that fails Audit is served with a startup warning, because CI blocks it before
+deploy. Data fetched from `OVERRIDES_URL` that fails Audit is rejected, and the static site
+refuses to build.
+
 ## Housekeeping
 
 - Dependabot opens weekly pull requests for Go modules, Actions and the base
