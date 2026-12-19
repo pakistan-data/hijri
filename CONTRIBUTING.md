@@ -29,7 +29,7 @@ make help      # every target
 | `internal/site` | What `cmd/hijri-static` renders, and where each file goes |
 | `cmd/hijri-watch` | The watcher that looks for new month announcements |
 | `cmd/hijri-candidates` | Prints the plausible dates for the next month, for manual research |
-| `internal/api` | Handlers, middleware, caching headers and the error envelope |
+| `internal/api` | Handlers, middleware, caching headers, the error envelope and `openapi.json` (update it with any change to a response; tests compare it with the handlers) |
 | `internal/data` | The embedded `overrides.json`, its JSON schema, reviewed source URLs and the data tests |
 | `internal/date` | Civil date type and Julian day conversion |
 | `internal/hijri` | The tabular calendar and the resolver that merges data with predictions |

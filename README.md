@@ -70,6 +70,10 @@ query parameters listed above are accepted; anything else is a 400. CORS is open
 A `+` in a query string decodes to a space, so encode it as `%2B`:
 `/v1/today?tz=Etc/GMT%2B5`.
 
+An [OpenAPI 3.1 description](internal/api/openapi.json) of every endpoint is
+published with the static copy at `/v1/openapi.json`. Tests check it against the
+handlers, so it matches what the server returns.
+
 ### Examples
 
 Responses are compact JSON; they are formatted here for reading.
@@ -143,6 +147,26 @@ carries no sources:
   "length_confidence": "predicted"
 }
 ```
+
+`GET /v1/gregorian/2025/01` lists every day of the month that is inside
+coverage. Coverage starts on 2 January 2025, so `coverage_from` is not the 1st.
+Only the first and last days are shown here; the real response has all 30:
+
+```json
+{
+  "schema": "hijri-api/v1",
+  "gregorian": { "year": 2025, "month": 1 },
+  "coverage_from": "2025-01-02",
+  "coverage_to": "2025-01-31",
+  "days": [
+    { "gregorian": "2025-01-02", "hijri": { "year": 1446, "month": 7, "day": 1 }, "confidence": "confirmed" },
+    { "gregorian": "2025-01-31", "hijri": { "year": 1446, "month": 8, "day": 1 }, "confidence": "confirmed" }
+  ]
+}
+```
+
+`GET /v1/gregorian/2025` has the same shape without `month`, with a day for
+every date of the year in coverage.
 
 `GET /v1/meta`
 
@@ -301,7 +325,9 @@ The server is stateless, so run as many copies as you like.
 ### Vercel
 
 The [Deploy workflow](.github/workflows/deploy.yml) tests, builds and deploys
-`cmd/server` on every push to `main`, using the Vercel CLI. One-time setup:
+`cmd/server` on every push to `main` that changes more than documentation (`*.md`,
+`docs/`, `LICENSE` and the issue and PR templates are skipped), using the Vercel CLI.
+One-time setup:
 
 1. Run `npx vercel link` in the repository to create the project. Do not connect
    it to Git; [`vercel.json`](vercel.json) switches Git deployments off.
@@ -321,7 +347,8 @@ requests. `/v1/meta` reports the deployed commit as `version`.
 The [Static copy workflow](.github/workflows/pages.yml) publishes the same data
 as plain files on GitHub Pages at `https://pakistan-data.github.io/hijri`, so
 there is something to read when the server is down. Turn it on once: Settings →
-Pages → Source: **GitHub Actions**. It runs on every push to `main`.
+Pages → Source: **GitHub Actions**. It runs on every push to `main` that changes more
+than documentation, like the deploy. Run it by hand from the Actions tab if needed.
 
 Each file is the body the API returns for that path, with `.json` added:
 
@@ -332,6 +359,7 @@ Each file is the body the API returns for that path, with `.json` added:
 | `/v1/hijri/{yyyy}.json`, `/v1/hijri/{yyyy}/{mm}.json` | A Hijri year or month |
 | `/v1/gregorian/{yyyy}.json`, `/v1/gregorian/{yyyy}/{mm}.json` | Every day of a Gregorian year or month |
 | `/v1/index.json` | The list of files and the years available |
+| `/v1/openapi.json` | The OpenAPI description of the API. The one file with no live route |
 
 Static files cannot answer `/v1/today`, `/v1/convert` or a single Hijri day.
 Look the date up in a Gregorian month file, or count from a Hijri month's
@@ -351,7 +379,10 @@ async function today() {
   const r = await fetch(`${STATIC}/v1/gregorian/${date.slice(0, 4)}/${date.slice(5, 7)}.json`);
   if (!r.ok) throw new Error(`no static copy of ${date}`);
   const month = await r.json();
-  return month.days.find((d) => d.gregorian === date);
+  const day = month.days.find((d) => d.gregorian === date);
+  if (!day) throw new Error(`no static copy of ${date}`);
+  // The same shape as /v1/today, so callers need not know which one answered.
+  return { schema: month.schema, tz: "Asia/Karachi", ...day };
 }
 ```
 

@@ -4,7 +4,8 @@
 // Each file is the body the API handler returns for the same path, plus
 // ".json", so the two cannot differ in shape or, given the same data, in dates.
 // /v1/today, /v1/convert and /v1/hijri/{yyyy}/{mm}/{dd} depend on the request
-// and have no static form.
+// and have no static form. The one file with no live counterpart is
+// v1/openapi.json, the description of the API, which is not listed in the index.
 package site
 
 import (
@@ -34,7 +35,8 @@ type index struct {
 const indexHTML = `<!doctype html>
 <meta charset="utf-8">
 <title>hijri static JSON</title>
-<p>Static copy of the hijri API. See <a href="v1/index.json">v1/index.json</a> for the files.</p>
+<p>Static copy of the hijri API. See <a href="v1/index.json">v1/index.json</a> for the files
+and <a href="v1/openapi.json">v1/openapi.json</a> for the OpenAPI description.</p>
 `
 
 // Build writes the static copy of set into dir. It replaces dir/v1 and
@@ -107,6 +109,9 @@ func Build(set *overrides.Set, dir, version string) error {
 		return err
 	}
 	if err := w.write("v1/index.json", append(body, '\n')); err != nil {
+		return err
+	}
+	if err := w.write("v1/openapi.json", api.OpenAPI()); err != nil {
 		return err
 	}
 	return w.write("index.html", []byte(indexHTML))
