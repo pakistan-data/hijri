@@ -112,7 +112,7 @@ links. Replace each with the publisher's own article URL, then mark it ready.
 | `proposed` | Independent publishers agree | Review the pull request |
 | `conflict` | Independent publishers disagree | An issue is opened. Find the committee's announcement and add the month by hand |
 | `overdue` | The window has passed without an agreed date | An issue is opened, once per month. The watcher keeps trying; you can also add the month by hand |
-| `degraded` | Fewer than two publishers could be read, so the two-source rule could not be met and a quiet night proves nothing | The job fails and GitHub emails you. Check the feeds and the run log |
+| `degraded` | Fewer than two publishers could be read, so the two-source rule could not be met and a quiet night proves nothing | The job fails and GitHub emails you. Check the feeds and the run log. **Exception:** when the month is already `overdue`, a feed failure is reported as `overdue` instead — the issue is the louder signal, and `fetch_errors` in `run.json` records why |
 
 Each run uploads `run.json` (and the pull request text, when there is one) as
 the `watcher-run` artifact for 30 days. It holds every item read, the items that

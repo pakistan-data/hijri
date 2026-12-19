@@ -118,8 +118,17 @@ func Extract(items []Item, cands []Candidate, month overrides.HijriMonth) []Sigh
 
 		// The headline states the outcome; a summary often quotes other
 		// announcements ("not sighted in Saudi Arabia"), so it is only a
-		// fallback for the direction.
+		// fallback for the direction. A summary that names another country is
+		// quoting that country's outcome, which is never evidence about
+		// Pakistan's month start — so then the headline alone sets the
+		// direction (screen has already guaranteed the headline itself names
+		// no foreign country). Without this, two foreign quotes could satisfy
+		// the two-source rule's direction requirement, and a foreign "not
+		// sighted" could suppress a date the domestic headline states.
 		dir := itemDirection(title, text)
+		if foreignRe.MatchString(text) {
+			dir = sightingDirection(title)
+		}
 
 		// A summary that mentions another country may quote that country's
 		// dates, which can equal a candidate. Then only the headline may name
@@ -170,11 +179,19 @@ func Extract(items []Item, cands []Candidate, month overrides.HijriMonth) []Sigh
 	return out
 }
 
+// clauseRe splits a headline into clauses on the punctuation that separates
+// them. Hyphens are word-internal ("Ruet-e-Hilal") and never split.
+var clauseRe = regexp.MustCompile(`[,.;:!?—–\n]+`)
+
 // relativeMatch resolves "Friday" / "tomorrow" / "day after tomorrow" against
 // the item's publish date (in PKT). It only fires when the target is 0-2 days
-// after publication and the text has a start cue ("begins", "first", ...).
+// after publication and one clause holds both a start cue ("begins", "first",
+// ...) and the weekday. The cue must share the clause with the weekday: in
+// "…committee meets Friday, first Rajab expected on Saturday" the Friday names
+// the meeting, and matching it would report a month start the headline never
+// states (it could also feed both candidates from one item).
 func relativeMatch(text string, published time.Time, target date.Date) string {
-	if published.IsZero() || !startCueRe.MatchString(text) {
+	if published.IsZero() {
 		return ""
 	}
 	p := published.In(pktLoc)
@@ -185,18 +202,23 @@ func relativeMatch(text string, published time.Time, target date.Date) string {
 
 	wd := strings.ToLower(time.Date(target.Year, time.Month(target.Month), target.Day,
 		0, 0, 0, 0, time.UTC).Weekday().String())
-	for _, m := range weekdayRe.FindAllString(text, -1) {
-		if strings.ToLower(m) == wd {
-			return m
+	for _, clause := range clauseRe.Split(text, -1) {
+		if !startCueRe.MatchString(clause) {
+			continue
 		}
-	}
-	for _, m := range tomorrowRe.FindAllStringSubmatch(text, -1) {
-		n := 1
-		if m[1] != "" {
-			n = 2
+		for _, m := range weekdayRe.FindAllString(clause, -1) {
+			if strings.ToLower(m) == wd {
+				return m
+			}
 		}
-		if pubDay.AddDays(n) == target {
-			return m[0]
+		for _, m := range tomorrowRe.FindAllStringSubmatch(clause, -1) {
+			n := 1
+			if m[1] != "" {
+				n = 2
+			}
+			if pubDay.AddDays(n) == target {
+				return m[0]
+			}
 		}
 	}
 	return ""
