@@ -65,22 +65,24 @@ jobs:
       - name: Read the result
         id: result
         run: |
-          status=none month="" needs_links=false
+          status=none month="" draft=false
           if [ -s run.json ]; then
             status=$(jq -r '.status // "none"' run.json)
             month=$(jq -r '.watched_month // ""' run.json)
-            needs_links=$(jq -r '.agreement.needs_source_links // false' run.json)
+            # A proposal stays a draft while its sources are Google News links
+            # or two of them look like one wire story.
+            draft=$(jq -r '(.agreement.needs_source_links // false) or ((.agreement.wire_copy_suspects // []) | length > 0)' run.json)
           fi
           case "$status" in
             not-due|proposed|conflict|no-announcement|overdue|degraded) ;;
             *) status=none ;;
           esac
           [[ "$month" =~ ^[0-9]{4}-[0-9]{2}-01$ ]] || month=""
-          [ "$needs_links" = true ] || needs_links=false
+          [ "$draft" = true ] || draft=false
           {
             echo "status=$status"
             echo "month=$month"
-            echo "needs_links=$needs_links"
+            echo "draft=$draft"
           } >> "$GITHUB_OUTPUT"
 
       - name: Summary
@@ -112,16 +114,29 @@ jobs:
         if: steps.result.outputs.status == 'proposed'
         env:
           MONTH: ${{ steps.result.outputs.month }}
-          NEEDS_LINKS: ${{ steps.result.outputs.needs_links }}
+          DRAFT: ${{ steps.result.outputs.draft }}
         run: |
           branch="watch/$MONTH"
-          # One proposal per month: an existing branch or pull request (open,
-          # merged or closed) means a person has already seen this one.
-          if [ -n "$(git ls-remote --heads origin "$branch")" ] \
-             || [ "$(gh pr list --state all --head "$branch" --json number --jq length)" != "0" ]; then
-            echo "A proposal for $MONTH already exists. Delete branch $branch and its pull request to let the watcher propose again."
-            exit 0
-          fi
+          # One proposal per month, so a rejected one is not proposed again
+          # every hour. But a proposal nobody acted on must not stall the month
+          # quietly either: if it was closed without data, or its branch has no
+          # pull request, open an issue (once) instead of saying nothing.
+          state=$(bash scripts/proposal-state.sh "$branch")
+          case "$state" in
+            none) ;;
+            open | merged)
+              echo "A proposal for $MONTH already exists ($state)."
+              exit 0
+              ;;
+            *)
+              echo "The proposal for $MONTH is $state and the month is still not in the data."
+              body=$(printf '%s\n\n%s\n' \
+                "The watcher found an agreed date for \`$MONTH\`, but its earlier proposal (branch \`$branch\`) was closed without being merged or has no pull request (state: \`$state\`), and the month is still missing from \`internal/data/overrides.json\`." \
+                "The watcher will not propose this month again by itself. Either reopen or replace the pull request, or add the month by hand (see docs/maintaining.md, *Adding a month by hand*). Until then the API serves a prediction for this month.")
+              bash scripts/open-watcher-issue.sh "Watcher: proposal for $MONTH needs attention" "$body"
+              exit 0
+              ;;
+          esac
           base=$(gh repo view --json defaultBranchRef --jq .defaultBranchRef.name)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -131,16 +146,17 @@ jobs:
           git commit -m "data: add $MONTH start (proposed by the watcher)"
           git push origin "$branch"
           draft=()
-          # Sources that are still Google News links must be replaced by the
-          # publishers' own article URLs before this can merge.
-          if [ "$NEEDS_LINKS" = true ]; then draft=(--draft); fi
+          # Google News links must be replaced by the publishers' own article
+          # URLs, and a suspected wire copy needs a person to check it, so
+          # neither can merge until someone marks the pull request ready.
+          if [ "$DRAFT" = true ]; then draft=(--draft); fi
           if ! gh pr create --base "$base" --head "$branch" \
             --title "data: add $MONTH start" \
             --body-file pr-body.md "${draft[@]}"; then
             # A branch with no pull request behind it means nobody has seen
-            # this proposal, so the "already exists" guard above would skip
-            # this month forever. Drop the branch and fail this run loudly so
-            # the next hourly run proposes again.
+            # this proposal, and the guard above would report it as an orphan
+            # branch rather than propose it again. Drop the branch and fail
+            # this run loudly so the next hourly run proposes again.
             git push origin --delete "$branch" || true
             exit 1
           fi
@@ -158,15 +174,6 @@ jobs:
             echo "A proposal for $MONTH is waiting for review."
             exit 0
           fi
-          gh label create watcher --description "Reports from the month-start watcher" --color BFD4F2 2>/dev/null || true
-          # Closed issues count too: a missed month stays overdue until it is
-          # added, and closing its issue must not open a new one every hour.
-          existing=$(gh issue list --state all --limit 200 --label watcher --json number,title \
-            | jq -r --arg t "$title" '.[] | select(.title == $t) | .number' | head -n 1)
-          if [ -n "$existing" ]; then
-            echo "Issue #$existing already covers this."
-            exit 0
-          fi
           if [ "$STATUS" = conflict ]; then
             what="Independent publishers disagree about the date."
           else
@@ -180,7 +187,7 @@ jobs:
             + "The full `run.json` is attached to [this run](\($url)).\n\n"
             + "To resolve it, find the committee announcement and open a pull request that adds the month to `internal/data/overrides.json` (see CONTRIBUTING.md)."
           ' run.json)
-          gh issue create --title "$title" --label watcher --body "$body"
+          bash scripts/open-watcher-issue.sh "$title" "$body"
 
       - name: Fail if the watcher itself failed
         if: steps.run.outputs.exit_code != '0'

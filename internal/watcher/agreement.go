@@ -8,19 +8,44 @@ import (
 	"github.com/pakistan-data/hijri/internal/overrides"
 )
 
+// Agreement is the date that independent sources agree on.
 type Agreement struct {
-	Date             date.Date            `json:"date"`
-	Sources          []string             `json:"sources"`
-	Publishers       []string             `json:"publishers"`
-	NeedsSourceLinks bool                 `json:"needs_source_links"`
+	Date    date.Date `json:"date"`
+	Sources []string  `json:"sources"`
+	// Families are the ownership groups that were counted, one per source
+	// (for example "state-media" or "jang"). It is the number of these, not
+	// of outlets, that the two-source rule applies to.
+	Families []string `json:"families"`
+	// Outlets are the outlets behind the chosen sources, in the same order
+	// as Families.
+	Outlets          []string `json:"outlets"`
+	NeedsSourceLinks bool     `json:"needs_source_links"`
+	// WireCopySuspects lists pairs of counted sources whose articles read
+	// like one story. Such a pair may be one wire report carried twice, which
+	// the family rules cannot see, so a person has to check it.
+	WireCopySuspects []WireCopy           `json:"wire_copy_suspects,omitempty"`
 	Sightings        []Sighting           `json:"sightings"`
 	Confidence       overrides.Confidence `json:"confidence"`
 }
 
+// NeedsReview reports whether the proposal must stay a draft until a person
+// has dealt with what the watcher could not settle itself.
+func (a *Agreement) NeedsReview() bool {
+	return a.NeedsSourceLinks || len(a.WireCopySuspects) > 0
+}
+
+// minDirections is how many counted sources must each state a direction
+// (sighted or not sighted). A source that only names the date can corroborate
+// the others, but cannot be one of the two the rule asks for.
+const minDirections = 2
+
 func isGoogleLink(link string) bool { return strings.Contains(link, "news.google.com") }
 
 // ResolveAgreement returns (agreement, conflictDates).
-// If multiple dates have >=2 publishers, it returns (nil, dates) requiring human intervention.
+// A date is eligible when at least two ownership families report it, at least
+// minDirections of them state a direction and the stated directions agree.
+// If more than one date is eligible it returns (nil, dates), which needs a
+// person.
 func ResolveAgreement(sightings []Sighting) (*Agreement, []date.Date) {
 	byDate := make(map[date.Date]map[string]Sighting)
 	for _, s := range sightings {
@@ -41,7 +66,7 @@ func ResolveAgreement(sightings []Sighting) (*Agreement, []date.Date) {
 
 	var eligible []date.Date
 	for d, pubs := range byDate {
-		if len(pubs) >= 2 && statesDirection(pubs) {
+		if len(pubs) >= 2 && directionsAgree(pubs) {
 			eligible = append(eligible, d)
 		}
 	}
@@ -62,15 +87,17 @@ func ResolveAgreement(sightings []Sighting) (*Agreement, []date.Date) {
 	}
 	sort.Strings(keys)
 
-	agr := &Agreement{Date: d, Publishers: keys, Confidence: overrides.Confirmed}
+	agr := &Agreement{Date: d, Families: keys, Confidence: overrides.Confirmed}
 	for _, k := range keys {
 		s := pubs[k]
 		agr.Sources = append(agr.Sources, s.Item.Link)
+		agr.Outlets = append(agr.Outlets, outletName(s))
 		agr.Sightings = append(agr.Sightings, s)
 		if isGoogleLink(s.Item.Link) {
 			agr.NeedsSourceLinks = true
 		}
 	}
+	agr.WireCopySuspects = findWireCopies(keys, agr.Sightings)
 	return agr, nil
 }
 
@@ -88,11 +115,26 @@ func betterSighting(s, cur Sighting) bool {
 	return isGoogleLink(cur.Item.Link) && !isGoogleLink(s.Item.Link)
 }
 
-func statesDirection(pubs map[string]Sighting) bool {
+// outletName is the canonical outlet behind a sighting, falling back to the
+// publisher as written when it has no canonical form.
+func outletName(s Sighting) string {
+	if c := CanonicalPublisher(s.Item.Publisher); c != "" {
+		return c
+	}
+	return s.Item.Publisher
+}
+
+// directionsAgree reports whether at least minDirections of the sources state
+// a direction and all the stated directions are the same. Two sources that
+// disagree on sighted versus not sighted never agree, whatever date they name.
+func directionsAgree(pubs map[string]Sighting) bool {
+	stated := make(map[string]bool)
+	n := 0
 	for _, s := range pubs {
 		if hasDirection(s) {
-			return true
+			stated[s.Direction] = true
+			n++
 		}
 	}
-	return false
+	return n >= minDirections && len(stated) == 1
 }
