@@ -45,11 +45,12 @@ jobs:
         with:
           go-version-file: go.mod
           check-latest: true # newest patch release, for security fixes
-      # "latest" because the linter must be built with a Go release at least
-      # as new as the one in go.mod.
+      # Pinned for reproducible lint results, but it must be built with a Go
+      # release at least as new as the one in go.mod; bump it when raising
+      # the Go version.
       - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
-          version: latest
+          version: v2.16.0
 
   vulncheck:
     name: govulncheck
@@ -60,7 +61,7 @@ jobs:
         with:
           go-version-file: go.mod
           check-latest: true # newest patch release, for security fixes
-      - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+      - run: go tool govulncheck ./...
 
   snapshot:
     name: GoReleaser snapshot

@@ -47,7 +47,7 @@ tidy: ## Tidy go.mod and go.sum
 	$(GO) mod tidy
 
 vuln: ## Scan for known vulnerabilities
-	$(GO) run golang.org/x/vuln/cmd/govulncheck@latest ./...
+	$(GO) tool govulncheck ./...
 
 check: fmt-check vet race ## What CI runs, minus lint and vuln
 
