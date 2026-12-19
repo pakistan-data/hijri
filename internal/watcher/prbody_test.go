@@ -68,6 +68,30 @@ func TestPRBodySanitizesFeedText(t *testing.T) {
 	}
 }
 
+func TestPRBodyNamesOutletsAndWireCopySuspects(t *testing.T) {
+	res := &RunResult{
+		WatchedMonth: "1448-07-01",
+		Candidates:   []string{"2026-12-11", "2026-12-12"},
+		Agreement: &Agreement{
+			Date:     d11,
+			Families: []string{"dawn.com", "state-media"},
+			Outlets:  []string{"dawn.com", "app.com.pk"},
+			WireCopySuspects: []WireCopy{
+				{A: "dawn.com", B: "state-media", Similarity: 0.82},
+			},
+		},
+	}
+	body := res.PRBody()
+	for _, want := range []string{
+		"2 independent sources report", "`dawn.com`, `app.com.pk`", "Outlets with one owner count once",
+		"possible wire copy", "82% of the words match",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("PR body missing %q:\n%s", want, body)
+		}
+	}
+}
+
 // Only http(s) URLs become links; "<word>" would be read as HTML.
 func TestLinkTo(t *testing.T) {
 	for in, want := range map[string]string{

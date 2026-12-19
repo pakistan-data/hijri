@@ -56,7 +56,10 @@ that notice, re-enable it (Actions → Watch → Enable workflow).
 2. It reads the feeds in `feeds.yaml` plus Google News searches and extracts
    what each headline says about the next month.
 3. When at least two publishers that are not owned by the same group agree on
-   the date, the status is `proposed`. The workflow creates the branch
+   the date, and each of those two states the direction (moon sighted or not
+   sighted) with the same answer, the status is `proposed`. A source that only
+   names the date can back the others up but does not count as one of the two.
+   The workflow creates the branch
    `watch/<hijri-month>`, adds the entry with `scripts/apply-proposal.sh` and
    opens a pull request with the evidence in its description.
 4. A maintainer reviews and merges.
@@ -68,9 +71,15 @@ Headlines are not read alone: a summary that reads like a preview, or names a
 private committee, rejects the item even if the headline announces a sighting.
 This is deliberate; look for such items under `rejected` in `run.json`.
 
-The workflow makes one proposal per month. While branch `watch/<month>` or any
-pull request from it exists, even a closed one, the watcher leaves the month
-alone. Delete both to let it propose again.
+The workflow makes one proposal per month, so a pull request you reject is not
+proposed again every hour. What happens next depends on the pull request:
+
+- **Open or merged**: the watcher leaves the month alone.
+- **Closed without merging, or a `watch/<month>` branch with no pull request**:
+  the month is still missing from the data, so the watcher opens one issue,
+  "proposal for <month> needs attention", and then stays quiet. Reopen the pull
+  request, or add the month by hand. Closing the issue does not make the
+  watcher propose again.
 
 ### When a month is missed
 
@@ -100,8 +109,18 @@ If CI fails because a source URL reads like a preview, or says "sighted" against
 the month length, open the article. If it confirms the date, add the URL and the
 reason to `internal/data/source_reviews.json`.
 
-A pull request that opens as a **draft** has sources that are still Google News
-links. Replace each with the publisher's own article URL, then mark it ready.
+A pull request opens as a **draft** for one of two reasons, and its description
+says which:
+
+- Some sources are still Google News links. Replace each with the publisher's
+  own article URL.
+- Two of the counted sources read like one story ("possible wire copy"). Open
+  both. If they are one report carried twice (for example APP copy on another
+  outlet), find a genuinely independent source or add the month by hand.
+  The ownership rules cannot see this, and the check is a similarity guess, so
+  it can also flag two independent reports with near-identical headlines.
+
+Mark the pull request ready once you have dealt with it.
 
 ### Statuses
 
@@ -109,7 +128,7 @@ links. Replace each with the publisher's own article URL, then mark it ready.
 | --- | --- | --- |
 | `not-due` | The window for the next month has not opened yet | Nothing |
 | `no-announcement` | Inside the window and nothing agreed yet | Nothing; the next hourly run tries again |
-| `proposed` | Independent publishers agree | Review the pull request |
+| `proposed` | Independent publishers agree | Review the pull request. If an earlier one was closed without merging, an issue says so; add the month by hand |
 | `conflict` | Independent publishers disagree | An issue is opened. Find the committee's announcement and add the month by hand |
 | `overdue` | The window has passed without an agreed date | An issue is opened, once per month. The watcher keeps trying; you can also add the month by hand |
 | `degraded` | Fewer than two publishers could be read, so the two-source rule could not be met and a quiet night proves nothing | The job fails and GitHub emails you. Check the feeds and the run log. **Exception:** when the month is already `overdue`, a feed failure is reported as `overdue` instead — the issue is the louder signal, and `fetch_errors` in `run.json` records why |

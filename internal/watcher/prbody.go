@@ -54,14 +54,30 @@ func (r *RunResult) PRBody() string {
 
 	var b strings.Builder
 	fmt.Fprintf(&b, "## Proposed Hijri month start: %s %d\n\n", name, y)
-	fmt.Fprintf(&b, "%d independent publishers report that **1 %s %d** begins on **%s** (%s).\n\n",
-		len(agr.Publishers), name, y, agr.Date, weekdayLabel(agr.Date))
+	fmt.Fprintf(&b, "%d independent sources report that **1 %s %d** begins on **%s** (%s).\n\n",
+		len(agr.Families), name, y, agr.Date, weekdayLabel(agr.Date))
+	// Sources are counted by ownership family, so two outlets of one group
+	// would be one source. Say which outlets stand behind the count.
+	outlets := make([]string, len(agr.Outlets))
+	for i, o := range agr.Outlets {
+		outlets[i] = inline(o)
+	}
+	fmt.Fprintf(&b, "Counted from: %s. Outlets with one owner count once.\n\n", strings.Join(outlets, ", "))
 	if r.CatchUp {
 		b.WriteString("> **Catch-up run.** The announcement window for this month had already passed, " +
 			"so these articles come from a search of past news. Check when each one was published.\n\n")
 	}
 	if agr.NeedsSourceLinks {
 		b.WriteString("> **Draft.** Some sources are Google News links. Replace them with the publishers' own article URLs before merging.\n\n")
+	}
+	if len(agr.WireCopySuspects) > 0 {
+		b.WriteString("> **Draft: possible wire copy.** These sources read like one story, so they may be a single " +
+			"report carried twice rather than two independent ones. Open both and, if they are one report, " +
+			"find another independent source or add the month by hand. Mark the pull request ready once checked:\n")
+		for _, w := range agr.WireCopySuspects {
+			fmt.Fprintf(&b, "> - %s and %s (%.0f%% of the words match)\n", inline(w.A), inline(w.B), w.Similarity*100)
+		}
+		b.WriteString("\n")
 	}
 
 	// Candidates are [29-day, 30-day]; the proposed one fixes the month length.

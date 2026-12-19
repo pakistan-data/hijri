@@ -223,8 +223,27 @@ func TestResolveAgreementNeedsAStatedDirection(t *testing.T) {
 		t.Fatal("two sources with no stated direction must not agree")
 	}
 	b.Direction = "sighted"
+	if agr, _ := ResolveAgreement([]Sighting{a, b}); agr != nil {
+		t.Fatal("one stated direction is not enough: two sources must each state one")
+	}
+	a.Direction = "sighted"
 	if agr, _ := ResolveAgreement([]Sighting{a, b}); agr == nil {
-		t.Fatal("one stated direction is enough")
+		t.Fatal("two sources that each state the same direction must agree")
+	}
+	// A third source that only names the date may corroborate, but cannot
+	// stand in for a missing direction.
+	c := Sighting{Item: Item{Publisher: "c.example", Link: "https://c/1"}, Candidate: d11, Direction: "unknown"}
+	b.Direction = "unknown"
+	if agr, _ := ResolveAgreement([]Sighting{a, b, c}); agr != nil {
+		t.Fatal("one direction among three sources must not agree")
+	}
+}
+
+func TestResolveAgreementRejectsContradictoryDirections(t *testing.T) {
+	a := Sighting{Item: Item{Publisher: "a.example", Link: "https://a/1"}, Candidate: d11, Direction: "sighted"}
+	b := Sighting{Item: Item{Publisher: "b.example", Link: "https://b/1"}, Candidate: d11, Direction: "not-sighted"}
+	if agr, _ := ResolveAgreement([]Sighting{a, b}); agr != nil {
+		t.Fatal("sighted and not-sighted must not agree on one date")
 	}
 }
 
@@ -232,7 +251,7 @@ func TestResolveAgreementKeepsStatedDirectionPerPublisher(t *testing.T) {
 	s := []Sighting{
 		{Item: Item{Publisher: "a.example", Link: "https://a/1"}, Candidate: d11, Direction: "unknown"},
 		{Item: Item{Publisher: "a.example", Link: "https://a/2"}, Candidate: d11, Direction: "sighted"},
-		{Item: Item{Publisher: "b.example", Link: "https://b/1"}, Candidate: d11, Direction: "unknown"},
+		{Item: Item{Publisher: "b.example", Link: "https://b/1"}, Candidate: d11, Direction: "sighted"},
 	}
 	agr, _ := ResolveAgreement(s)
 	if agr == nil || agr.Sources[0] != "https://a/2" {
@@ -457,8 +476,8 @@ func TestResolveAgreementBusinessRecorderAndAajAreOneFamily(t *testing.T) {
 	if agr == nil {
 		t.Fatal("the family plus an independent outlet must agree")
 	}
-	if len(agr.Publishers) != 2 {
-		t.Errorf("publishers = %v, want the family once plus dawn.com", agr.Publishers)
+	if len(agr.Families) != 2 || len(agr.Outlets) != 2 {
+		t.Errorf("families = %v, outlets = %v, want the family once plus dawn.com", agr.Families, agr.Outlets)
 	}
 }
 
