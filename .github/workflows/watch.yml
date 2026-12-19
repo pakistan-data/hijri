@@ -25,6 +25,9 @@ concurrency:
 
 jobs:
   watch:
+    # Forks that enable Actions would otherwise run an hourly watcher and open
+    # pull requests and issues of their own.
+    if: github.repository == 'pakistan-data/hijri'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

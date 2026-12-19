@@ -76,7 +76,8 @@ handlers, so it matches what the server returns.
 
 ### Examples
 
-Responses are compact JSON; they are formatted here for reading.
+Responses are compact JSON; they are formatted here for reading. The values are a
+snapshot from December 2026 and change as months are announced.
 
 `GET /v1/convert?from=gregorian&date=2026-11-12`
 
@@ -174,7 +175,7 @@ every date of the year in coverage.
 {
   "schema": "hijri-api/v1",
   "version": "dev",
-  "data_hash": "sha256:57f3f445ed85678eda0961e64768d2bcabc3853b3a043498a1b0602d5150f99f",
+  "data_hash": "sha256:fc6d1ccbbfa92e3679adf301f066db339648f87bfa6b8417f2b75fe4e10232a4",
   "latest_confirmed": { "hijri": { "year": 1448, "month": 7 }, "gregorian": "2026-12-11" },
   "coverage": { "from": "2025-01-02", "to": "2028-12-17" },
   "prediction_hops_max": 24
