@@ -67,3 +67,25 @@ jobs:
           export GO_BUILD_FLAGS="-ldflags '-s -w -X main.version=${GITHUB_SHA::7}'"
           vercel build --prod
       - run: vercel deploy --prebuilt --prod
+      # The public alias, not the deployment's own URL: that one sits behind
+      # Vercel's deployment protection. Checks that the new build is live and
+      # that the version stamp (GO_BUILD_FLAGS) reached the binary.
+      - name: Smoke test
+        env:
+          SITE: https://hijri.vercel.app
+        run: |
+          want="${GITHUB_SHA::7}"
+          got=""
+          for attempt in $(seq 1 12); do
+            if curl -fsS --max-time 10 "$SITE/readyz" >/dev/null 2>&1; then
+              got=$(curl -fsS --max-time 10 -H 'Cache-Control: no-cache' "$SITE/v1/meta" 2>/dev/null | jq -r '.version // ""') || got=""
+              if [ "$got" = "$want" ]; then
+                echo "$SITE is live and serves version $got"
+                exit 0
+              fi
+            fi
+            echo "attempt $attempt: not ready yet (version: ${got:-none})"
+            sleep 10
+          done
+          echo "::error::$SITE did not report version $want within 2 minutes (last seen: ${got:-none}). Check the deployment, that Vercel supports the Go version in go.mod, and that GO_BUILD_FLAGS reached the build."
+          exit 1
