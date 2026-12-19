@@ -1,0 +1,1291 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Hijri API",
+    "version": "1.0.0",
+    "summary": "Hijri dates as Pakistan observes them (unofficial).",
+    "description": "Month starts follow the announcements of the Central Ruet-e-Hilal Committee, confirmed by at least two independent publishers. Months nobody has announced yet are predicted with the tabular Islamic calendar and labelled `predicted`. Read-only: GET, HEAD and OPTIONS. CORS is open. Every JSON response carries `schema: \"hijri-api/v1\"`.",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    },
+    "contact": {
+      "name": "Hijri API on GitHub",
+      "url": "https://github.com/pakistan-data/hijri"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://hijri.vercel.app",
+      "description": "Live"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Dates"
+    },
+    {
+      "name": "Hijri calendar"
+    },
+    {
+      "name": "Gregorian calendar"
+    },
+    {
+      "name": "Data"
+    },
+    {
+      "name": "Service"
+    }
+  ],
+  "paths": {
+    "/": {
+      "get": {
+        "summary": "Index",
+        "description": "The schema version, a link to the docs and the list of endpoints.",
+        "tags": [
+          "Service"
+        ],
+        "responses": {
+          "200": {
+            "description": "The index",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Index"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      }
+    },
+    "/v1/today": {
+      "get": {
+        "summary": "Today",
+        "description": "Today's Hijri date. The day changes at midnight in the zone given.",
+        "tags": [
+          "Dates"
+        ],
+        "parameters": [
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "Asia/Karachi"
+            },
+            "example": "Asia/Karachi",
+            "description": "An IANA zone name. Encode a literal `+` as `%2B`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Today",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Today"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      }
+    },
+    "/v1/convert": {
+      "get": {
+        "summary": "Convert a date",
+        "description": "Gregorian to Hijri, or Hijri to Gregorian.",
+        "tags": [
+          "Dates"
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "gregorian",
+                "hijri"
+              ]
+            },
+            "example": "gregorian",
+            "description": "The calendar of `date`."
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "example": "2026-11-12",
+            "description": "`YYYY-MM-DD` in the calendar named by `from`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The converted date",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Convert"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      }
+    },
+    "/v1/hijri/{yyyy}": {
+      "get": {
+        "summary": "A Hijri year",
+        "description": "Every month of the year that is inside coverage.",
+        "tags": [
+          "Hijri calendar"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/yyyy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The year",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HijriYear"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      }
+    },
+    "/v1/hijri/{yyyy}/{mm}": {
+      "get": {
+        "summary": "A Hijri month",
+        "description": "Start, length and sources of one month.",
+        "tags": [
+          "Hijri calendar"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/yyyy"
+          },
+          {
+            "$ref": "#/components/parameters/mm"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The month",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Month"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      }
+    },
+    "/v1/hijri/{yyyy}/{mm}/{dd}": {
+      "get": {
+        "summary": "A Hijri day",
+        "description": "One Hijri day and its Gregorian date.",
+        "tags": [
+          "Hijri calendar"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/yyyy"
+          },
+          {
+            "$ref": "#/components/parameters/mm"
+          },
+          {
+            "$ref": "#/components/parameters/dd"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The day",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HijriDay"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      }
+    },
+    "/v1/gregorian/{yyyy}": {
+      "get": {
+        "summary": "A Gregorian year",
+        "description": "Every day of the year that is inside coverage.",
+        "tags": [
+          "Gregorian calendar"
+        ],
+        "parameters": [
+          {
+            "name": "yyyy",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}$"
+            },
+            "example": "2026",
+            "description": "Four-digit year."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The year",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GregorianYear"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      }
+    },
+    "/v1/gregorian/{yyyy}/{mm}": {
+      "get": {
+        "summary": "A Gregorian month",
+        "description": "Every day of the month that is inside coverage.",
+        "tags": [
+          "Gregorian calendar"
+        ],
+        "parameters": [
+          {
+            "name": "yyyy",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}$"
+            },
+            "example": "2026",
+            "description": "Four-digit year."
+          },
+          {
+            "name": "mm",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(0[1-9]|1[0-2])$"
+            },
+            "example": "12",
+            "description": "Two-digit month, 01 to 12."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The month",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GregorianMonth"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      }
+    },
+    "/v1/overrides": {
+      "get": {
+        "summary": "Confirmed data",
+        "description": "The confirmed month starts, as stored in the repository.",
+        "tags": [
+          "Data"
+        ],
+        "responses": {
+          "200": {
+            "description": "The data",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overrides"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      }
+    },
+    "/v1/meta": {
+      "get": {
+        "summary": "Metadata",
+        "description": "Data hash, newest confirmed month, coverage and build version.",
+        "tags": [
+          "Data"
+        ],
+        "responses": {
+          "200": {
+            "description": "The metadata",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meta"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      }
+    },
+    "/healthz": {
+      "get": {
+        "summary": "Liveness",
+        "description": "Always `ok` while the process runs. Ignores query strings.",
+        "tags": [
+          "Service"
+        ],
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "summary": "Readiness",
+        "description": "`ok` once the data is loaded. Ignores query strings.",
+        "tags": [
+          "Service"
+        ],
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The data is not loaded (`not_ready`).",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Confidence": {
+        "type": "string",
+        "enum": [
+          "confirmed",
+          "predicted"
+        ],
+        "description": "`confirmed`: the answer follows from announcements stored in the data. `predicted`: it extends the newest confirmed month with the tabular Islamic calendar and may change."
+      },
+      "Date": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+      },
+      "HijriMonthRef": {
+        "type": "object",
+        "required": [
+          "year",
+          "month"
+        ],
+        "properties": {
+          "year": {
+            "type": "integer"
+          },
+          "month": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          }
+        }
+      },
+      "HijriPoint": {
+        "type": "object",
+        "required": [
+          "year",
+          "month",
+          "day"
+        ],
+        "properties": {
+          "year": {
+            "type": "integer"
+          },
+          "month": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "day": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          }
+        }
+      },
+      "Anchor": {
+        "type": "object",
+        "required": [
+          "hijri",
+          "gregorian"
+        ],
+        "description": "A confirmed month start.",
+        "properties": {
+          "hijri": {
+            "$ref": "#/components/schemas/HijriMonthRef"
+          },
+          "gregorian": {
+            "$ref": "#/components/schemas/Date"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "bad_calendar",
+                  "bad_date",
+                  "bad_day",
+                  "bad_month",
+                  "bad_param",
+                  "bad_path",
+                  "bad_timezone",
+                  "bad_year",
+                  "day_not_in_month",
+                  "internal",
+                  "method_not_allowed",
+                  "missing_param",
+                  "not_found",
+                  "not_ready",
+                  "out_of_range",
+                  "unconfirmed_day"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "field": {
+                "type": "string",
+                "description": "The parameter at fault, when there is one."
+              }
+            }
+          }
+        }
+      },
+      "Index": {
+        "type": "object",
+        "required": [
+          "schema",
+          "name",
+          "docs",
+          "endpoints"
+        ],
+        "properties": {
+          "schema": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "docs": {
+            "type": "string",
+            "format": "uri"
+          },
+          "endpoints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Meta": {
+        "type": "object",
+        "required": [
+          "schema",
+          "data_hash",
+          "latest_confirmed",
+          "coverage",
+          "prediction_hops_max"
+        ],
+        "properties": {
+          "schema": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string",
+            "description": "The build: a release tag or a short commit. Absent when unknown."
+          },
+          "data_hash": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "latest_confirmed": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Anchor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coverage": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "$ref": "#/components/schemas/Date"
+              },
+              "to": {
+                "$ref": "#/components/schemas/Date"
+              }
+            }
+          },
+          "prediction_hops_max": {
+            "type": "integer"
+          }
+        }
+      },
+      "Today": {
+        "type": "object",
+        "required": [
+          "schema",
+          "tz",
+          "gregorian",
+          "hijri",
+          "confidence"
+        ],
+        "properties": {
+          "schema": {
+            "type": "string"
+          },
+          "tz": {
+            "type": "string"
+          },
+          "gregorian": {
+            "$ref": "#/components/schemas/Date"
+          },
+          "hijri": {
+            "$ref": "#/components/schemas/HijriPoint"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/Confidence"
+          }
+        }
+      },
+      "MonthEntry": {
+        "type": "object",
+        "required": [
+          "hijri",
+          "start",
+          "start_confidence",
+          "length",
+          "length_confidence"
+        ],
+        "properties": {
+          "hijri": {
+            "$ref": "#/components/schemas/HijriMonthRef"
+          },
+          "start": {
+            "$ref": "#/components/schemas/Date",
+            "description": "Gregorian date of the first day of the month."
+          },
+          "start_confidence": {
+            "$ref": "#/components/schemas/Confidence"
+          },
+          "length": {
+            "type": "integer",
+            "enum": [
+              29,
+              30
+            ]
+          },
+          "length_confidence": {
+            "$ref": "#/components/schemas/Confidence"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            },
+            "description": "Announcements the start date rests on. Absent for predicted months."
+          }
+        }
+      },
+      "Month": {
+        "allOf": [
+          {
+            "type": "object",
+            "required": [
+              "schema"
+            ],
+            "properties": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "$ref": "#/components/schemas/MonthEntry"
+          }
+        ]
+      },
+      "HijriYear": {
+        "type": "object",
+        "required": [
+          "schema",
+          "hijri",
+          "months"
+        ],
+        "properties": {
+          "schema": {
+            "type": "string"
+          },
+          "hijri": {
+            "type": "object",
+            "required": [
+              "year"
+            ],
+            "properties": {
+              "year": {
+                "type": "integer"
+              }
+            }
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthEntry"
+            }
+          }
+        }
+      },
+      "HijriDay": {
+        "type": "object",
+        "required": [
+          "schema",
+          "gregorian",
+          "hijri",
+          "confidence",
+          "prediction_hops",
+          "bounding_anchors"
+        ],
+        "properties": {
+          "schema": {
+            "type": "string"
+          },
+          "gregorian": {
+            "$ref": "#/components/schemas/Date"
+          },
+          "hijri": {
+            "$ref": "#/components/schemas/HijriPoint"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/Confidence"
+          },
+          "prediction_hops": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Predicted months between the newest confirmed month and this day. 0 when confirmed."
+          },
+          "bounding_anchors": {
+            "type": "object",
+            "required": [
+              "before",
+              "after"
+            ],
+            "description": "The confirmed month starts either side of the day. `after` is null past the newest confirmed month.",
+            "properties": {
+              "before": {
+                "$ref": "#/components/schemas/Anchor"
+              },
+              "after": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Anchor"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "Convert": {
+        "type": "object",
+        "required": [
+          "schema",
+          "input",
+          "output",
+          "confidence"
+        ],
+        "properties": {
+          "schema": {
+            "type": "string"
+          },
+          "input": {
+            "type": "object",
+            "required": [
+              "calendar",
+              "date"
+            ],
+            "properties": {
+              "calendar": {
+                "type": "string",
+                "enum": [
+                  "gregorian",
+                  "hijri"
+                ]
+              },
+              "date": {
+                "type": "string"
+              }
+            }
+          },
+          "output": {
+            "type": "object",
+            "required": [
+              "calendar"
+            ],
+            "description": "From a Gregorian date: `year`, `month` and `day` of the Hijri date. From a Hijri date: `date`, the Gregorian date.",
+            "properties": {
+              "calendar": {
+                "type": "string",
+                "enum": [
+                  "gregorian",
+                  "hijri"
+                ]
+              },
+              "date": {
+                "$ref": "#/components/schemas/Date"
+              },
+              "year": {
+                "type": "integer"
+              },
+              "month": {
+                "type": "integer"
+              },
+              "day": {
+                "type": "integer"
+              }
+            }
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/Confidence"
+          }
+        }
+      },
+      "GregorianDay": {
+        "type": "object",
+        "required": [
+          "gregorian",
+          "hijri",
+          "confidence"
+        ],
+        "properties": {
+          "gregorian": {
+            "$ref": "#/components/schemas/Date"
+          },
+          "hijri": {
+            "$ref": "#/components/schemas/HijriPoint"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/Confidence"
+          }
+        }
+      },
+      "GregorianMonth": {
+        "type": "object",
+        "required": [
+          "schema",
+          "gregorian",
+          "coverage_from",
+          "coverage_to",
+          "days"
+        ],
+        "properties": {
+          "schema": {
+            "type": "string"
+          },
+          "gregorian": {
+            "type": "object",
+            "required": [
+              "year",
+              "month"
+            ],
+            "properties": {
+              "year": {
+                "type": "integer"
+              },
+              "month": {
+                "type": "integer"
+              }
+            }
+          },
+          "coverage_from": {
+            "$ref": "#/components/schemas/Date",
+            "description": "First day of the month that is inside coverage."
+          },
+          "coverage_to": {
+            "$ref": "#/components/schemas/Date",
+            "description": "Last day of the month that is inside coverage."
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GregorianDay"
+            }
+          }
+        }
+      },
+      "GregorianYear": {
+        "type": "object",
+        "required": [
+          "schema",
+          "gregorian",
+          "coverage_from",
+          "coverage_to",
+          "days"
+        ],
+        "properties": {
+          "schema": {
+            "type": "string"
+          },
+          "gregorian": {
+            "type": "object",
+            "required": [
+              "year"
+            ],
+            "properties": {
+              "year": {
+                "type": "integer"
+              }
+            }
+          },
+          "coverage_from": {
+            "$ref": "#/components/schemas/Date"
+          },
+          "coverage_to": {
+            "$ref": "#/components/schemas/Date"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GregorianDay"
+            }
+          }
+        }
+      },
+      "Overrides": {
+        "type": "object",
+        "description": "Confirmed month starts, keyed by the Hijri date of the first day (`YYYY-MM-01`).",
+        "additionalProperties": {
+          "type": "object",
+          "required": [
+            "date",
+            "sources"
+          ],
+          "properties": {
+            "date": {
+              "$ref": "#/components/schemas/Date"
+            },
+            "sources": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "string",
+                "format": "uri"
+              }
+            }
+          }
+        }
+      }
+    },
+    "parameters": {
+      "yyyy": {
+        "name": "yyyy",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9]{4}$"
+        },
+        "example": "1448",
+        "description": "Four-digit year."
+      },
+      "mm": {
+        "name": "mm",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^(0[1-9]|1[0-2])$"
+        },
+        "example": "06",
+        "description": "Two-digit month, 01 to 12."
+      },
+      "dd": {
+        "name": "dd",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^(0[1-9]|[12][0-9]|30)$"
+        },
+        "example": "01",
+        "description": "Two-digit day, 01 to 30."
+      }
+    },
+    "headers": {
+      "ETag": {
+        "description": "A hash of the body. Send it back in `If-None-Match` to get a 304.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "CacheControl": {
+        "description": "How long the answer may be cached. Answers that cannot change are cached for a day; others for minutes.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "responses": {
+      "NotModified": {
+        "description": "The `If-None-Match` value matches the current body."
+      },
+      "BadRequest": {
+        "description": "A malformed path, parameter or date. `error.code` names which.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/CacheControl"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unprocessable": {
+        "description": "Well formed, but outside coverage or not answerable: `out_of_range`, `unconfirmed_day` (day 30 of a month that may have 29 days) or `day_not_in_month`.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/CacheControl"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "No such path (`not_found`).",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/CacheControl"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "MethodNotAllowed": {
+        "description": "Only GET, HEAD and OPTIONS are supported (`method_not_allowed`).",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/CacheControl"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  }
+}

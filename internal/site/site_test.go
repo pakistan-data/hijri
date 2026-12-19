@@ -87,3 +87,30 @@ func TestBuildCoversEveryGregorianMonth(t *testing.T) {
 		}
 	}
 }
+
+// The OpenAPI description is published beside the data but is not an API route,
+// so it stays out of the index that TestBuildMatchesTheAPI compares with the API.
+func TestBuildWritesOpenAPI(t *testing.T) {
+	set, err := overrides.Parse(data.OverridesJSON())
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if err := Build(set, dir, "test"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "v1", "openapi.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, api.OpenAPI()) || !json.Valid(got) {
+		t.Error("v1/openapi.json is not the API's OpenAPI description")
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "v1", "index.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(raw), "openapi") {
+		t.Error("openapi.json must not be listed in index.json files")
+	}
+}

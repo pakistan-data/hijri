@@ -39,7 +39,7 @@ the *Static copy* workflow once or push to `main`.
 
 **Vercel**: set up the project and the `production` environment secrets; see
 *Deploying* in the README. The *Deploy* workflow runs the tests and then deploys
-every push to `main`. `VERCEL_TOKEN` expires if you gave it an expiry date; a
+every push to `main` except documentation-only ones (use *Run workflow* to deploy one anyway). `VERCEL_TOKEN` expires if you gave it an expiry date; a
 failing *Deploy* run is the sign.
 
 **Scheduled workflows** are switched off by GitHub after 60 days without
