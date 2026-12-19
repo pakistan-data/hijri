@@ -66,5 +66,5 @@ func (s *Server) Handler() http.Handler {
 		writeError(w, http.StatusNotFound, "not_found", "no such route", "")
 	})
 
-	return chain(mux, loggingMiddleware, recoverMiddleware, corsMiddleware, canonicalURL)
+	return chain(mux, loggingMiddleware, recoverMiddleware, securityHeaders, corsMiddleware, canonicalURL)
 }

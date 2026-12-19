@@ -531,6 +531,9 @@ func TestCORS(t *testing.T) {
 		"Access-Control-Expose-Headers": "ETag",
 		"Access-Control-Max-Age":        "86400",
 		"X-Content-Type-Options":        "nosniff",
+		"Content-Security-Policy":       "default-src 'none'; frame-ancestors 'none'",
+		"Referrer-Policy":               "no-referrer",
+		"X-Frame-Options":               "DENY",
 	} {
 		if got := resp.Header.Get(h); got != want {
 			t.Errorf("%s = %q, want %q", h, got, want)
@@ -785,6 +788,15 @@ func TestCORSPreflight(t *testing.T) {
 	}
 	if got := resp.Header.Get("Access-Control-Max-Age"); got != "86400" {
 		t.Errorf("Max-Age = %q, want 86400", got)
+	}
+	for h, want := range map[string]string{
+		"Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+		"Referrer-Policy":         "no-referrer",
+		"X-Frame-Options":         "DENY",
+	} {
+		if got := resp.Header.Get(h); got != want {
+			t.Errorf("%s = %q, want %q", h, got, want)
+		}
 	}
 }
 

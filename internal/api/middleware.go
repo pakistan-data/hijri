@@ -84,6 +84,20 @@ func corsMiddleware(next http.Handler) http.Handler {
 	})
 }
 
+// securityHeaders marks every response as a JSON-only resource: nothing on it
+// may be framed, scripted or loaded, and no Referer is sent onward. HSTS is
+// left to the TLS terminator (Vercel or the CDN), which knows whether the
+// deployment is HTTPS-only.
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("X-Frame-Options", "DENY")
+		next.ServeHTTP(w, r)
+	})
+}
+
 // statusWriter records the status code for logging.
 //
 // Unwrap lets http.ResponseController reach the underlying writer, which is
