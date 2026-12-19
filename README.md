@@ -243,7 +243,9 @@ depends on how settled the answer is:
 | `OVERRIDES_URL` | unset | `https://` URL of an `overrides.json` to follow. Unset means the embedded data only |
 | `OVERRIDES_TOKEN` | unset | Bearer token, sent **only** to `api.github.com` |
 
-Surrounding whitespace in these values is ignored.
+Surrounding whitespace in these values is ignored. `.env.example` is a
+template for local runs: copy it to `.env` and source it yourself (the server
+does not read `.env`).
 
 ### Following the data without redeploying
 

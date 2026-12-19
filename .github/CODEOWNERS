@@ -1,0 +1,18 @@
+# Code owners are asked to review every pull request that touches these paths.
+# Everything is owned by the @pakistan-data/hijri-maintainers team. The last
+# matching pattern wins, so to give a path a different owner, add a more
+# specific rule below the `*` line.
+
+*                              @pakistan-data/hijri-maintainers
+
+# The data the API serves, and the schema that guards it.
+/internal/data/                @pakistan-data/hijri-maintainers
+
+# Anything that can deploy, release or hold secrets.
+/.github/                      @pakistan-data/hijri-maintainers
+/scripts/                      @pakistan-data/hijri-maintainers
+/Dockerfile                    @pakistan-data/hijri-maintainers
+/.goreleaser.yml               @pakistan-data/hijri-maintainers
+/vercel.json                   @pakistan-data/hijri-maintainers
+/feeds.yaml                    @pakistan-data/hijri-maintainers
+/SECURITY.md                   @pakistan-data/hijri-maintainers
