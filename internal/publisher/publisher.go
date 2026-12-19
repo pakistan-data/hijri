@@ -95,11 +95,15 @@ func registrableDomain(host string) string {
 }
 
 // Canonical returns the canonical identity of an outlet name or hostname:
-// lower-cased, without a leading "www.", with known aliases resolved, and
-// with any subdomain of a known canonical outlet (en., urdu., m., ...)
-// collapsed onto that outlet.
+// lower-cased, without a trailing dot or a leading "www.", with known aliases
+// resolved, and with any subdomain of a known canonical outlet (en., urdu.,
+// m., ...) collapsed onto that outlet.
 func Canonical(name string) string {
 	n := strings.ToLower(strings.TrimSpace(name))
+	// A trailing dot is a root-label artifact ("dawn.com."); without this it
+	// survives every branch below, so one outlet would canonicalize as two
+	// identities and overrides.Audit would count it as independent sources.
+	n = strings.TrimRight(n, ".")
 	n = strings.TrimPrefix(n, "www.")
 	if c, ok := aliases[n]; ok {
 		return c

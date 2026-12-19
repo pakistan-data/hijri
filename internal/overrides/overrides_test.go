@@ -225,6 +225,21 @@ func TestAuditNeedsTwoSources(t *testing.T) {
 	}
 }
 
+// A trailing dot in one URL ("dawn.com.") must not make one outlet look like
+// two independent sources, nor hide it from the Google-redirect check.
+func TestAuditTrailingDotIsSameOutlet(t *testing.T) {
+	s, err := Parse([]byte(`{"1448-05-01": {"date": "2026-10-13", "sources": [
+		"https://www.dawn.com/a",
+		"https://www.dawn.com./b"
+	]}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if errs := s.Audit(); len(errs) == 0 {
+		t.Error("Audit() = no problems, want a duplicate-host error for the trailing-dot URL")
+	}
+}
+
 // Outlets with one owner republish each other's copy, so two of them are not
 // two independent sources.
 func TestAuditNeedsIndependentOwners(t *testing.T) {

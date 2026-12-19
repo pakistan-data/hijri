@@ -35,11 +35,13 @@ func TestOverridesParse(t *testing.T) {
 	}
 	t.Logf("complete months (start and successor confirmed): %d", complete)
 
-	// The backfill starts at 1446-07 (2025-01-02) and reaches 1448-06 (24
+	// The backfill starts at 1446-07 (2025-01-02) and reaches 1448-07 (25
 	// months). Data only grows (the runtime refresh refuses to drop a month),
 	// so a shorter file, or one that starts later, is a truncation. Later
-	// backfills may start earlier; this floor then stays true.
-	const minEntries = 24
+	// backfills may start earlier; this floor then stays true. Bump this
+	// floor whenever a month is added, or the check below goes stale and a
+	// truncation to the old floor passes.
+	const minEntries = 25
 	if s.Len() < minEntries {
 		t.Errorf("expected at least %d entries, got %d", minEntries, s.Len())
 	}

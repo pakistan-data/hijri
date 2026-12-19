@@ -1,5 +1,11 @@
 .git
 .github
+# Local environment and secrets, mirroring .gitignore: the build stage
+# copies the whole tree (COPY . .), so these must never enter the context.
+.env
+.env.*
+!.env.example
+.vercel
 bin
 dist
 _site

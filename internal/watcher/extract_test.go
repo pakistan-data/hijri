@@ -171,6 +171,19 @@ func TestExtractRelativeDates(t *testing.T) {
 	}
 }
 
+// The start cue and the weekday must share a clause: a weekday that refers to
+// a meeting is not the month's start date, and one headline must never feed
+// both candidates (a phantom second source for either date).
+func TestExtractWeekdayMustShareClauseWithCue(t *testing.T) {
+	pub := time.Date(2026, 12, 10, 21, 0, 0, 0, pktLoc) // Thursday evening PKT
+	items := []Item{{Publisher: "a", Link: "https://a/1", Published: pub,
+		Title: "Rajab moon: Ruet-e-Hilal committee meets Friday, first Rajab expected on Saturday"}}
+	got := Extract(items, decCands, rajab)
+	if len(got) != 1 || got[0].Candidate != d12 || got[0].MatchedStr != "Saturday" {
+		t.Fatalf("got %+v, want exactly the Saturday (%s) sighting the headline states", got, d12)
+	}
+}
+
 func TestExtractIgnoresGoogleSummary(t *testing.T) {
 	it := Item{
 		Publisher: "Dawn", Title: "Pakistan news roundup",
@@ -503,6 +516,33 @@ func TestExtractForeignSummaryDoesNotSupplyDate(t *testing.T) {
 		Summary: "Saudi Arabia started Rajab a day earlier."}
 	if got := Extract([]Item{titled}, decCands, rajab); len(got) != 1 || got[0].Candidate != d11 {
 		t.Fatalf("headline date: got %+v, want one sighting for %s", got, d11)
+	}
+}
+
+// A foreign summary's direction is not evidence either: it must not supply
+// the direction the two-source rule requires, and "not sighted" from abroad
+// must not suppress a date the domestic headline states.
+func TestExtractForeignSummaryDirectionIsNotEvidence(t *testing.T) {
+	title := "Rajab moon decision announced, first Rajab on December 11"
+
+	sighted := Item{Publisher: "a", Link: "https://a/1", Title: title,
+		Summary: "The hilal was sighted in Saudi Arabia on Thursday."}
+	got := Extract([]Item{sighted}, decCands, rajab)
+	if len(got) != 1 || got[0].Candidate != d11 {
+		t.Fatalf("got %+v, want the headline date %s", got, d11)
+	}
+	if got[0].Direction != "unknown" {
+		t.Fatalf("direction %q came from a Saudi summary; foreign announcements are never evidence", got[0].Direction)
+	}
+
+	notSighted := Item{Publisher: "a", Link: "https://a/2", Title: title,
+		Summary: "The hilal was not sighted in Saudi Arabia on Thursday."}
+	got = Extract([]Item{notSighted}, decCands, rajab)
+	if len(got) != 1 || got[0].Candidate != d11 {
+		t.Fatalf("foreign not-sighted summary suppressed the headline date: got %+v", got)
+	}
+	if got[0].Direction != "unknown" {
+		t.Fatalf("direction %q came from a Saudi summary; foreign announcements are never evidence", got[0].Direction)
 	}
 }
 
