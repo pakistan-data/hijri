@@ -310,6 +310,189 @@ func TestNearMisses(t *testing.T) {
 	}
 }
 
+func TestHedgedPreview(t *testing.T) {
+	cases := []struct {
+		name, title, text string
+		want              bool
+	}{
+		{
+			"no hedge",
+			"Rajab moon sighted in Pakistan",
+			"Rajab moon sighted in Pakistan",
+			false,
+		},
+		{
+			"outcome before hedge",
+			"Shaban moon sighted, Ramadan expected to start March 1",
+			"Shaban moon sighted, Ramadan expected to start March 1",
+			false,
+		},
+		{
+			"not-sighted before hedge",
+			"Rajab moon not sighted, month expected to start Saturday",
+			"Rajab moon not sighted, month expected to start Saturday",
+			false,
+		},
+		{
+			"hedge before sighted",
+			"Rajab moon expected to be sighted tonight",
+			"Rajab moon expected to be sighted tonight",
+			true,
+		},
+		{
+			"likely to without outcome",
+			"Rajab moon likely to be sighted in Pakistan",
+			"Rajab moon likely to be sighted in Pakistan",
+			true,
+		},
+		{
+			"hedge with no outcome",
+			"Committee expected to announce Rajab moon",
+			"Committee expected to announce Rajab moon",
+			true,
+		},
+		{
+			"hedge in summary after title outcome",
+			"Rajab moon sighted in Pakistan",
+			"Rajab moon sighted in Pakistan First Rajab expected to begin on Friday",
+			false,
+		},
+		{
+			"outcome only in summary does not rescue hedge",
+			"Rajab moon expected to appear tonight",
+			"Rajab moon expected to appear tonight Rajab moon sighted in Pakistan",
+			true,
+		},
+		{
+			"not-sighted spans hedge",
+			"Rajab moon not expected to be visible",
+			"Rajab moon not expected to be visible",
+			true,
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := hedgedPreview(c.title, c.text); got != c.want {
+				t.Errorf("hedgedPreview(%q, %q) = %v, want %v", c.title, c.text, got, c.want)
+			}
+		})
+	}
+}
+
+func TestScreen(t *testing.T) {
+	monthRe := monthRegexp(rajab.Month)
+	cases := []struct {
+		name       string
+		item       Item
+		wantTitle  string
+		wantMonth  bool
+		wantReason string
+	}{
+		{
+			name:       "foreign in title",
+			item:       Item{Title: "Rajab moon sighted in Saudi Arabia", Link: "https://a/1"},
+			wantTitle:  "Rajab moon sighted in Saudi Arabia",
+			wantReason: reasonForeign,
+		},
+		{
+			name: "private committee in summary",
+			item: Item{
+				Title:   "Rajab moon sighted in Pakistan",
+				Summary: "Popalzai committee announces the sighting.",
+				Link:    "https://a/1",
+			},
+			wantTitle:  "Rajab moon sighted in Pakistan",
+			wantReason: reasonPrivate,
+		},
+		{
+			name:       "if in title",
+			item:       Item{Title: "Rajab moon sighted in Pakistan if committee meets", Link: "https://a/1"},
+			wantTitle:  "Rajab moon sighted in Pakistan if committee meets",
+			wantReason: reasonPreview,
+		},
+		{
+			name:       "question mark in title",
+			item:       Item{Title: "Rajab moon sighted in Pakistan?", Link: "https://a/1"},
+			wantTitle:  "Rajab moon sighted in Pakistan?",
+			wantReason: reasonPreview,
+		},
+		{
+			name: "future tense in summary",
+			item: Item{
+				Title:   "Ruet-e-Hilal Committee update",
+				Summary: "The Rajab moon will be sighted tonight.",
+				Link:    "https://a/1",
+			},
+			wantTitle:  "Ruet-e-Hilal Committee update",
+			wantReason: reasonPreview,
+		},
+		{
+			name:       "hedge in title",
+			item:       Item{Title: "Ruet-e-Hilal Committee expected to announce Rajab moon", Link: "https://a/1"},
+			wantTitle:  "Ruet-e-Hilal Committee expected to announce Rajab moon",
+			wantReason: reasonPreview,
+		},
+		{
+			name:       "no keyword",
+			item:       Item{Title: "Rajab committee update", Link: "https://a/1"},
+			wantTitle:  "Rajab committee update",
+			wantReason: reasonNoKeyword,
+		},
+		{
+			name:       "no month or hilal context",
+			item:       Item{Title: "Moon sighted in Pakistan tonight", Link: "https://a/1"},
+			wantTitle:  "Moon sighted in Pakistan tonight",
+			wantReason: reasonNoContext,
+		},
+		{
+			name:      "month context passes",
+			item:      Item{Title: "Rajab moon sighted in Pakistan", Link: "https://a/1"},
+			wantTitle: "Rajab moon sighted in Pakistan",
+			wantMonth: true,
+		},
+		{
+			name:      "Ruet context passes without month",
+			item:      Item{Title: "Moon sighted, Ruet-e-Hilal Committee announces", Link: "https://a/1"},
+			wantTitle: "Moon sighted, Ruet-e-Hilal Committee announces",
+		},
+		{
+			name: "summary supplies month for direct link",
+			item: Item{
+				Title:   "Moon sighted in Pakistan",
+				Summary: "Rajab moon sighted, first day December 11.",
+				Link:    "https://a/1",
+			},
+			wantTitle: "Moon sighted in Pakistan",
+			wantMonth: true,
+		},
+		{
+			name:      "Google News outlet suffix is stripped",
+			item:      Item{Title: "Rajab moon sighted in Pakistan, first day December 11 - India Today", Link: "https://news.google.com/rss/articles/x"},
+			wantTitle: "Rajab moon sighted in Pakistan, first day December 11",
+			wantMonth: true,
+		},
+		{
+			name: "Google News summary is ignored",
+			item: Item{
+				Title:   "Moon sighted in Pakistan",
+				Summary: "Rajab moon sighted, first day December 11.",
+				Link:    "https://news.google.com/rss/articles/x",
+			},
+			wantTitle:  "Moon sighted in Pakistan",
+			wantReason: reasonNoContext,
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			title, _, month, reason := screen(c.item, monthRe)
+			if title != c.wantTitle || month != c.wantMonth || reason != c.wantReason {
+				t.Errorf("screen() = title %q, month %v, reason %q; want %q, %v, %q",
+					title, month, reason, c.wantTitle, c.wantMonth, c.wantReason)
+			}
+		})
+	}
+}
+
 func TestSightingDirectionNo(t *testing.T) {
 	for text, want := range map[string]direction{
 		"Rajab moon not sighted":                          dirNotSighted,

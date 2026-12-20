@@ -1,0 +1,54 @@
+package watcher
+
+import (
+	"testing"
+	"time"
+
+	"github.com/pakistan-data/hijri/internal/date"
+)
+
+// lastOverdueDay must stay aligned with the overdue window and catch-up
+// boundary: the watcher stays overdue through day 30 plus the three overdue
+// days, then treats the month as missed.
+func TestLastOverdueDayMatchesOverdueWindow(t *testing.T) {
+	if want := day30Offset + overdueDays; lastOverdueDay != want || lastOverdueDay != 32 {
+		t.Fatalf("lastOverdueDay = %d, want day30Offset (%d) + overdueDays (%d) = %d",
+			lastOverdueDay, day30Offset, overdueDays, want)
+	}
+	set := testSet(t) // anchor starts 2026-11-12
+	last, ok := set.Latest()
+	if !ok {
+		t.Fatal("test set has no anchor")
+	}
+	midnight := func(offset int) time.Time {
+		d := last.Start.AddDays(offset)
+		return time.Date(d.Year, time.Month(d.Month), d.Day, 0, 0, 0, 0, pktLoc)
+	}
+	if got, want := last.Start.AddDays(lastOverdueDay), (date.Date{Year: 2026, Month: 12, Day: 14}); got != want {
+		t.Errorf("last overdue date = %s, want %s", got, want)
+	}
+
+	lastNoon := midnight(lastOverdueDay).Add(12 * time.Hour)
+	if !isOverdue(set, lastNoon) {
+		t.Errorf("isOverdue(%s) = false, want true on the last overdue day", lastNoon)
+	}
+	if isMissed(set, lastNoon) {
+		t.Errorf("isMissed(%s) = true, want false on the last overdue day", lastNoon)
+	}
+
+	next := midnight(lastOverdueDay + 1)
+	if isOverdue(set, next) {
+		t.Errorf("isOverdue(%s) = true, want false once overdue ends", next)
+	}
+	if !isMissed(set, next) {
+		t.Errorf("isMissed(%s) = false, want true after the last overdue day", next)
+	}
+
+	from, to := catchUpWindow(last.Start)
+	if want := midnight(day29Offset); !from.Equal(want) {
+		t.Errorf("catchUpWindow from = %s, want %s", from, want)
+	}
+	if !to.Equal(next) {
+		t.Errorf("catchUpWindow to = %s, want %s", to, next)
+	}
+}

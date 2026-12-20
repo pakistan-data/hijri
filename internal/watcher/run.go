@@ -281,16 +281,29 @@ func civil(t time.Time) date.Date {
 // reports can still be read.
 const windowEndHour = 12
 
+// Offsets in days from the start of the newest confirmed month (day 1 is
+// offset 0). The watch opens on its 29th day and closes at noon on its 30th;
+// three full civil days after that stay overdue before a still-missing month
+// is treated as missed and past news is searched.
+const (
+	day29Offset = 28
+	day30Offset = 29
+	overdueDays = 3
+	// lastOverdueDay is the last day offset on which isOverdue holds: day 30
+	// plus the three overdue days.
+	lastOverdueDay = day30Offset + overdueDays
+)
+
 func isDue(set *overrides.Set, now time.Time) bool {
 	last, ok := set.Latest()
 	if !ok {
 		return false
 	}
-	day29 := last.Start.AddDays(28)
+	day29 := last.Start.AddDays(day29Offset)
 	switch civil(now) {
 	case day29:
 		return now.Hour() >= 17
-	case day29.AddDays(1):
+	case day29.AddDays(day30Offset - day29Offset):
 		return now.Hour() < windowEndHour
 	}
 	return false
@@ -301,20 +314,16 @@ func isOverdue(set *overrides.Set, now time.Time) bool {
 	if !ok {
 		return false
 	}
-	day30 := last.Start.AddDays(29)
+	day30 := last.Start.AddDays(day30Offset)
 	today := civil(now)
 	switch {
 	case today == day30:
 		return now.Hour() >= windowEndHour
-	case !today.Less(day30.AddDays(1)) && !day30.AddDays(3).Less(today):
+	case !today.Less(day30.AddDays(1)) && !day30.AddDays(overdueDays).Less(today):
 		return true
 	}
 	return false
 }
-
-// lastOverdueDay is the last civil day, counted from the newest confirmed
-// month's start, on which isOverdue holds.
-const lastOverdueDay = 32
 
 // isMissed reports whether the watch window for the next month is over and the
 // month is still not in the data. Without a catch-up the watcher would then stay
@@ -331,11 +340,14 @@ func catchUpWindow(lastStart date.Date) (from, to time.Time) {
 	midnight := func(d date.Date) time.Time {
 		return time.Date(d.Year, time.Month(d.Month), d.Day, 0, 0, 0, 0, pktLoc)
 	}
-	return midnight(lastStart.AddDays(28)), midnight(lastStart.AddDays(lastOverdueDay + 1))
+	return midnight(lastStart.AddDays(day29Offset)), midnight(lastStart.AddDays(lastOverdueDay + 1))
 }
 
 func extractPublisher(item *gofeed.Item, feedPublisher string) string {
-	if !isGoogleLink(item.Link) {
+	// A Google News feed normally links through news.google.com, but an item
+	// may carry the publisher's direct URL; the feed label still identifies
+	// it as Google News, so the outlet suffix in the title is used.
+	if !isGoogleLink(item.Link) && !isAggregator(CanonicalPublisher(feedPublisher)) {
 		return feedPublisher
 	}
 	if _, outlet := splitGoogleTitle(stripTags(item.Title)); outlet != "" {

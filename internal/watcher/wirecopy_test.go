@@ -66,6 +66,74 @@ func TestWireCopyIgnoresGoogleSummaries(t *testing.T) {
 	}
 }
 
+func TestWireSimilarityCases(t *testing.T) {
+	googleSummary := wireSighting("a.example", "Rajab on December 11", wireBody)
+	googleSummary.Item.Link = "https://news.google.com/rss/articles/a"
+	otherSummary := "The Karachi meteorological office expects cloudy skies over Sindh and Balochistan " +
+		"through the weekend while coastal winds remain mild and humidity stays high."
+
+	cases := []struct {
+		name string
+		a, b Sighting
+		want bool
+	}{
+		{
+			"identical headlines",
+			wireSighting("a.example", "Rajab moon sighted in Pakistan, first Rajab on Friday", ""),
+			wireSighting("b.example", "Rajab moon sighted in Pakistan, first Rajab on Friday", ""),
+			true,
+		},
+		{
+			"near-identical headlines below threshold",
+			wireSighting("a.example", "Rajab moon sighted in Pakistan on Friday December 11", ""),
+			wireSighting("b.example", "Rajab moon sighted in Pakistan on Friday morning", ""),
+			false,
+		},
+		{
+			"short identical headlines ignored",
+			wireSighting("a.example", "Rajab moon sighted", ""),
+			wireSighting("b.example", "Rajab moon sighted", ""),
+			false,
+		},
+		{
+			"identical summaries",
+			wireSighting("a.example", "Rajab on December 11", wireBody),
+			wireSighting("b.example", "First of Rajab is Friday", wireBody),
+			true,
+		},
+		{
+			"different summaries",
+			wireSighting("a.example", "Rajab on December 11", wireBody),
+			wireSighting("b.example", "First of Rajab is Friday", otherSummary),
+			false,
+		},
+		{
+			"Google News summaries ignored",
+			googleSummary,
+			wireSighting("b.example", "First of Rajab is Friday", wireBody),
+			false,
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			sim, flagged := wireSimilarity(c.a, c.b)
+			if flagged != c.want {
+				t.Fatalf("wireSimilarity flagged = %v (similarity %.3f), want %v", flagged, sim, c.want)
+			}
+			copies := findWireCopies([]string{"a", "b"}, []Sighting{c.a, c.b})
+			if !c.want {
+				if len(copies) != 0 {
+					t.Fatalf("findWireCopies = %+v, want no suspects", copies)
+				}
+				return
+			}
+			if len(copies) != 1 || copies[0].A != "a" || copies[0].B != "b" || copies[0].Similarity != sim {
+				t.Fatalf("findWireCopies = %+v, want one a-b pair with similarity %.3f", copies, sim)
+			}
+		})
+	}
+}
+
 func TestAgreementOutletsAreNamedAndFamiliesAreKept(t *testing.T) {
 	s := []Sighting{
 		sight("Radio Pakistan", "https://radio.gov.pk/1", d11),
