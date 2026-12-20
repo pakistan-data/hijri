@@ -579,19 +579,7 @@ func collectGregorianMonth(v *hijri.View, yyyy, mm int) (days []gregorianDay, co
 // ---- Overrides --------------------------------------------------------------
 
 func (s *Server) handleOverrides(w http.ResponseWriter, r *http.Request) {
-	body := s.resolver.Raw()
-	etag := computeBodyETag(body)
-
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Header().Set("Cache-Control", cacheShort)
-	w.Header().Set("ETag", etag)
-
-	if match := r.Header.Get("If-None-Match"); match != "" && etagMatches(match, etag) {
-		w.WriteHeader(http.StatusNotModified)
-		return
-	}
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(body)
+	writeJSONBytes(w, r, s.resolver.Raw(), cacheShort)
 }
 
 // ---- Helpers ----------------------------------------------------------------

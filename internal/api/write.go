@@ -33,20 +33,28 @@ func (s *Server) writePayload(w http.ResponseWriter, r *http.Request, p payload)
 	}
 	buf = append(buf, '\n')
 
-	etag := computeBodyETag(buf)
+	cacheControl := p.cacheControl
+	if cacheControl == "" {
+		if p.allConfirmed {
+			// Confirmed data is human-sourced; keep it correctable.
+			cacheControl = cacheStable
+		} else {
+			cacheControl = cacheShort
+		}
+	}
+	writeJSONBytes(w, r, buf, cacheControl)
+}
+
+// writeJSONBytes writes a JSON response with an ETag, the given Cache-Control
+// and the shared 304 handling. Raw JSON bodies and marshalled payloads use it
+// so their caching behaviour cannot drift apart.
+func writeJSONBytes(w http.ResponseWriter, r *http.Request, body []byte, cacheControl string) {
+	etag := computeBodyETag(body)
 	w.Header().Set("ETag", etag)
 
 	// Cache-Control is set before the 304 check. RFC 7232 §4.1 requires the
 	// same cache headers on 304 as on 200.
-	switch {
-	case p.cacheControl != "":
-		w.Header().Set("Cache-Control", p.cacheControl)
-	case p.allConfirmed:
-		// Confirmed data is human-sourced; keep it correctable.
-		w.Header().Set("Cache-Control", cacheStable)
-	default:
-		w.Header().Set("Cache-Control", cacheShort)
-	}
+	w.Header().Set("Cache-Control", cacheControl)
 
 	if match := r.Header.Get("If-None-Match"); match != "" && etagMatches(match, etag) {
 		w.WriteHeader(http.StatusNotModified)
@@ -55,7 +63,7 @@ func (s *Server) writePayload(w http.ResponseWriter, r *http.Request, p payload)
 
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(buf)
+	_, _ = w.Write(body)
 }
 
 func computeBodyETag(body []byte) string {
