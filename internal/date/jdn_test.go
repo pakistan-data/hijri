@@ -57,6 +57,7 @@ func TestValid(t *testing.T) {
 		{Date{2026, 13, 1}, false},
 		{Date{2026, 4, 31}, false},
 		{Date{2026, 4, 30}, true},
+		{Date{0, 1, 1}, false},
 		{Date{}, false},
 	}
 	for _, c := range cases {

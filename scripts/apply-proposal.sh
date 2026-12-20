@@ -19,7 +19,7 @@ if [ "$status" != "proposed" ]; then
 fi
 
 jq -e '
-  (.watched_month | test("^[0-9]{4}-[0-9]{2}-01$"))
+  (.watched_month | test("^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])-01$"))
   and (.agreement.date | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$"))
   and ((.agreement.sources | length) >= 2)
   and (.agreement.sources | all(startswith("https://")))
