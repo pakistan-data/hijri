@@ -3,8 +3,11 @@
 package publisher
 
 import (
+	"net"
 	"regexp"
 	"strings"
+
+	"golang.org/x/net/publicsuffix"
 )
 
 // aliases maps lower-case outlet names and hostnames to one canonical domain.
@@ -75,23 +78,18 @@ var canonicalSet = func() map[string]struct{} {
 
 var hostRe = regexp.MustCompile(`^[a-z0-9-]+(?:\.[a-z0-9-]+)+$`)
 
-// multiLabelSuffixes are public suffixes with two labels, so en.example.com.pk
-// reduces to example.com.pk rather than com.pk.
-var multiLabelSuffixes = map[string]bool{
-	"com.pk": true, "org.pk": true, "net.pk": true, "gov.pk": true, "edu.pk": true,
-	"co.uk": true, "com.au": true, "co.in": true,
-}
-
-// registrableDomain reduces a hostname to its registrable domain.
+// registrableDomain reduces a hostname to its registrable domain using the
+// public suffix list. IP literals are returned unchanged so different
+// addresses never collapse into one outlet.
 func registrableDomain(host string) string {
-	parts := strings.Split(host, ".")
-	if len(parts) <= 2 {
+	if net.ParseIP(host) != nil {
 		return host
 	}
-	if multiLabelSuffixes[strings.Join(parts[len(parts)-2:], ".")] {
-		return strings.Join(parts[len(parts)-3:], ".")
+	domain, err := publicsuffix.EffectiveTLDPlusOne(host)
+	if err != nil {
+		return host
 	}
-	return strings.Join(parts[len(parts)-2:], ".")
+	return domain
 }
 
 // Canonical returns the canonical identity of an outlet name or hostname:
