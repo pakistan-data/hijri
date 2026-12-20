@@ -136,10 +136,36 @@ var allowedQuery = map[string][]string{
 	"/v1/today":   {"tz"},
 }
 
+// knownRoute reports whether path names one of the API's routes (allowing any
+// fixed-width value in the path parameters). Unknown paths are left to the mux
+// so they get its 404/405 JSON envelope even when they carry a query string.
+func knownRoute(path string) bool {
+	switch path {
+	case "/", "/v1/meta", "/v1/today", "/v1/convert", "/v1/overrides", "/healthz", "/readyz":
+		return true
+	}
+	parts := strings.Split(strings.TrimPrefix(path, "/"), "/")
+	if len(parts) < 2 || parts[0] != "v1" {
+		return false
+	}
+	for _, p := range parts[2:] {
+		if p == "" {
+			return false
+		}
+	}
+	switch parts[1] {
+	case "hijri":
+		return len(parts) >= 3 && len(parts) <= 5
+	case "gregorian":
+		return len(parts) >= 3 && len(parts) <= 4
+	}
+	return false
+}
+
 // canonicalURL rejects URL spellings that would be a second cache entry for
 // an existing value: percent-encoded paths, "//" and "/." segments (which
-// ServeMux would otherwise 301 with an HTML body), and unknown or repeated
-// query keys.
+// ServeMux would otherwise 301 with an HTML body), unknown or repeated query
+// keys, and non-canonical query order or escaping.
 func canonicalURL(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// RawPath is set only when the encoded path differs from the default
@@ -149,6 +175,10 @@ func canonicalURL(next http.Handler) http.Handler {
 			return
 		}
 		if (r.URL.RawQuery != "" || r.URL.ForceQuery) && r.URL.Path != "/healthz" && r.URL.Path != "/readyz" {
+			if !knownRoute(r.URL.Path) {
+				next.ServeHTTP(w, r)
+				return
+			}
 			// ParseQuery skips empty segments, so "?&", "a=b&" and a bare "?"
 			// would each be one more spelling of the same query.
 			rq := r.URL.RawQuery
@@ -169,7 +199,62 @@ func canonicalURL(next http.Handler) http.Handler {
 					return
 				}
 			}
+			// A request that fails input validation gets a no-store error from
+			// the handler, so it cannot occupy a cache entry; let the handler
+			// report its specific error instead of rewriting it as bad_param.
+			if maySucceed(r.URL.Path, q) && rq != canonicalQuery(allowed, q) {
+				writeError(w, http.StatusBadRequest, "bad_param",
+					"query parameters are not in canonical form", "")
+				return
+			}
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// maySucceed reports whether the query values on path are syntactically valid
+// enough to reach a cacheable response. It mirrors the handlers' cheap input
+// checks and is only used to decide whether the query spelling matters.
+func maySucceed(path string, q url.Values) bool {
+	switch path {
+	case "/v1/convert":
+		from, dateStr := q.Get("from"), q.Get("date")
+		if from != "gregorian" && from != "hijri" {
+			return false
+		}
+		_, _, _, err := parseYMD(dateStr)
+		return err == nil
+	case "/v1/today":
+		if !q.Has("tz") {
+			return false
+		}
+		return plausibleZoneName(q.Get("tz"))
+	default:
+		return false
+	}
+}
+
+// canonicalQuery spells a query with the route's keys in their declared order
+// and values in one canonical escaping, so equivalent spellings share one URL.
+func canonicalQuery(keys []string, q url.Values) string {
+	var b strings.Builder
+	for _, k := range keys {
+		v, ok := q[k]
+		if !ok {
+			continue
+		}
+		if b.Len() > 0 {
+			b.WriteByte('&')
+		}
+		b.WriteString(k)
+		b.WriteByte('=')
+		b.WriteString(canonicalQueryValue(v[0]))
+	}
+	return b.String()
+}
+
+// canonicalQueryValue leaves "/" literal, matching documented zone names such
+// as Asia/Karachi; url.QueryEscape would spell it %2F.
+func canonicalQueryValue(v string) string {
+	return strings.ReplaceAll(url.QueryEscape(v), "%2F", "/")
 }

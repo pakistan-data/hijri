@@ -380,6 +380,33 @@ func TestTodayAcceptsZoneNameCharacters(t *testing.T) {
 	}
 }
 
+// Validation order: an unsupported calendar is reported before a malformed
+// date, and year 0000 is not a date in either calendar.
+func TestConvertValidationOrder(t *testing.T) {
+	ts := newServer(t)
+	defer ts.Close()
+	for path, code := range map[string]string{
+		"/v1/convert?from=bogus&date=notadate":       "bad_calendar",
+		"/v1/convert?from=gregorian&date=0000-01-01": "bad_date",
+		"/v1/convert?from=hijri&date=0000-01-01":     "bad_date",
+	} {
+		resp := get(t, ts, path, nil)
+		var body struct {
+			Error struct {
+				Code string `json:"code"`
+			} `json:"error"`
+		}
+		if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+			closeBody(t, resp)
+			t.Fatalf("%s: decode: %v", path, err)
+		}
+		closeBody(t, resp)
+		if resp.StatusCode != http.StatusBadRequest || body.Error.Code != code {
+			t.Errorf("%s: status = %d code = %q, want 400 %q", path, resp.StatusCode, body.Error.Code, code)
+		}
+	}
+}
+
 func TestConvertGregorianToHijri(t *testing.T) {
 	ts := newServer(t)
 	defer ts.Close()
@@ -622,12 +649,21 @@ func TestBadInput(t *testing.T) {
 		{"/v1/convert?from=gregorian&&date=2026-11-12", 400},
 		{"/v1/convert?from=gregorian&date=2026-11-12&x=1", 400},
 		{"/v1/convert?from=gregorian&from=hijri&date=2026-11-12", 400},
+		{"/v1/convert?date=2026-11-12&from=gregorian", 400}, // canonical parameter order
+		{"/v1/convert?from=gregorian&date=2026-11-12&date=2026-11-12", 400},
+		{"/v1/convert?from=gr%65gorian&date=2026-11-12", 400}, // percent-encoded value
+		{"/v1/convert?from=gregorian&date=0000-01-01", 400},
+		{"/v1/convert?from=hijri&date=0000-01-01", 400},
+		{"/v1/convert?from=bogus&date=notadate", 400},
+		{"/v1/today?tz=Asia%2FDubai", 400}, // canonical tz spelling uses "/"
 		{"/v1/today?tz=", 400},
 		{"/v1/today?tz=" + strings.Repeat("A", 65), 400}, // longer than any zone name
 		{"/v1/today?tz=Asia/Karachi%00", 400},            // control character
 		{"/v1/today?tz=..%2F..%2Fetc%2Fpasswd", 400},     // path-shaped
 		{"/v1/today?tz=Asia%20Karachi", 400},             // space
 		{"/v1/nope", 404},
+		{"/v1/nope?x=1", 404},
+		{"/v1/nope?", 404},
 	}
 	for _, c := range cases {
 		t.Run(c.path, func(t *testing.T) {
