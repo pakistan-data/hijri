@@ -67,9 +67,22 @@ that notice, re-enable it (Actions → Watch → Enable workflow).
    the binary. Vercel and the static copy redeploy on the merge; an instance with
    `OVERRIDES_URL` picks it up within 15 minutes.
 
-Headlines are not read alone: a summary that reads like a preview, or names a
-private committee, rejects the item even if the headline announces a sighting.
-This is deliberate; look for such items under `rejected` in `run.json`.
+Headlines are read first for the direction (moon sighted or not sighted); the
+summary supplies a direction only when the headline states none, and its dates
+are ignored when it names another country. Items are rejected as previews when
+the headline asks a question or uses "if"/"whether", or when "expected to" or
+"likely to" appears before any stated outcome. A summary that reads like a
+preview, or names a private committee, rejects the item even if the headline
+announces a sighting. This is deliberate; look for such items under `rejected`
+in `run.json`.
+
+Google News is recognised by host (`news.google.com`), not by a substring in
+the URL. Its titles are stripped of the " - Outlet" suffix before reading and
+its summaries are never searched; an item in a Google News feed uses the outlet
+suffix as its publisher even when the link is a direct publisher URL. Two known
+parser limits: a positive headline that says only "visible" without "sighted"
+states no direction, and an intensifier such as "no doubt moon sighted" is read
+as not-sighted.
 
 The workflow makes one proposal per month, so a pull request you reject is not
 proposed again every hour. What happens next depends on the pull request:
@@ -118,7 +131,10 @@ says which:
   both. If they are one report carried twice (for example APP copy on another
   outlet), find a genuinely independent source or add the month by hand.
   The ownership rules cannot see this, and the check is a similarity guess, so
-  it can also flag two independent reports with near-identical headlines.
+  it can also flag two independent reports with near-identical headlines. It
+  compares word sets: overlap of at least 0.75 for headlines of 6+ words and
+  at least 0.6 for summaries of 20+ words on direct links; Google News
+  summaries are not compared.
 
 Mark the pull request ready once you have dealt with it.
 
