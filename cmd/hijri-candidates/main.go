@@ -16,8 +16,14 @@ func main() {
 		log.Fatalf("parse overrides: %v", err)
 	}
 
-	first, _ := s.First()
-	last, _ := s.Latest()
+	first, ok := s.First()
+	if !ok {
+		log.Fatal("overrides contain no entries")
+	}
+	last, ok := s.Latest()
+	if !ok {
+		log.Fatal("overrides contain no entries")
+	}
 
 	fmt.Printf("coverage: %d entries, %s (%s) → %s (%s)\n\n",
 		s.Len(), first.Hijri, first.Start, last.Hijri, last.Start)

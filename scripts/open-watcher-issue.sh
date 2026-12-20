@@ -12,8 +12,14 @@ body=${2:?usage: open-watcher-issue.sh <title> <body>}
 
 gh label create watcher --description "Reports from the month-start watcher" --color BFD4F2 2>/dev/null || true
 
-existing=$(gh issue list --state all --limit 200 --label watcher --json number,title \
-  | jq -r --arg t "$title" '.[] | select(.title == $t) | .number' | head -n 1)
+existing=$(
+  gh api --paginate "repos/{owner}/{repo}/issues?state=all&labels=watcher&per_page=100" \
+    | jq -s -r --arg t "$title" '
+        (add // [])
+        | map(select(.pull_request == null and .title == $t))
+        | (.[0].number // "" | tostring)
+      '
+)
 if [ -n "$existing" ]; then
   echo "Issue #$existing already covers this."
   exit 0
