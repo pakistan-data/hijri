@@ -37,6 +37,8 @@ func TestLoadConfig(t *testing.T) {
 		"no url":        "feeds:\n  - publisher: a\n",
 		"no publisher":  "feeds:\n  - url: https://a.example/f\n",
 		"http":          "feeds:\n  - url: http://a.example/f\n    publisher: a\n",
+		"no host":       "feeds:\n  - url: https://\n    publisher: a\n",
+		"credentials":   "feeds:\n  - url: https://user:pass@a.example/f\n    publisher: a\n",
 		"unknown field": "feeds:\n  - url: https://a.example/f\n    publisher: a\n    enable: false\n",
 	} {
 		if _, err := LoadConfig(write(body)); err == nil {

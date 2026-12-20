@@ -7,9 +7,10 @@ import (
 	"io"
 	"log/slog"
 	"os"
-	"strings"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/pakistan-data/hijri/internal/httpsurl"
 )
 
 // Feed is one configured news source.
@@ -82,8 +83,8 @@ func LoadConfig(path string) (*Config, error) {
 		if f.URL == "" {
 			return nil, fmt.Errorf("config: feed[%d]: missing url", i)
 		}
-		if !strings.HasPrefix(f.URL, "https://") {
-			return nil, fmt.Errorf("config: feed[%d]: url must be https", i)
+		if err := httpsurl.Validate(f.URL); err != nil {
+			return nil, fmt.Errorf("config: feed[%d]: %w", i, err)
 		}
 		if f.Publisher == "" {
 			return nil, fmt.Errorf("config: feed[%d]: missing publisher", i)

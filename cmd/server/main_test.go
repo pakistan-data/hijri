@@ -24,15 +24,21 @@ func TestOverridesFromEnvTrims(t *testing.T) {
 	}
 }
 
-// A non-https URL is fatal, and the error never carries the query
+// A non-https or malformed URL is fatal, and the error never carries the query
 // (it may hold a credential).
-func TestOverridesFromEnvRejectsPlainHTTP(t *testing.T) {
-	_, err := overridesFromEnv(envOf(map[string]string{"OVERRIDES_URL": "http://example.test/x?token=SECRET"}))
-	if err == nil || !strings.Contains(err.Error(), "must be https") {
-		t.Fatalf("err = %v, want an https error", err)
-	}
-	if strings.Contains(err.Error(), "SECRET") {
-		t.Errorf("error leaks the query string: %v", err)
+func TestOverridesFromEnvRejectsBadURL(t *testing.T) {
+	for _, u := range []string{
+		"http://example.test/x?token=SECRET",
+		"https:///x?token=SECRET",
+		"https://user:pass@example.test/x?token=SECRET",
+	} {
+		_, err := overridesFromEnv(envOf(map[string]string{"OVERRIDES_URL": u}))
+		if err == nil || !strings.Contains(err.Error(), "https") {
+			t.Fatalf("OVERRIDES_URL=%q: err = %v, want an https error", u, err)
+		}
+		if strings.Contains(err.Error(), "SECRET") || strings.Contains(err.Error(), "pass") {
+			t.Errorf("OVERRIDES_URL=%q: error leaks the URL: %v", u, err)
+		}
 	}
 }
 
