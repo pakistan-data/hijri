@@ -10,10 +10,10 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
-	"strings"
 	"time"
 
 	"github.com/pakistan-data/hijri/internal/hijri"
+	"github.com/pakistan-data/hijri/internal/httpsurl"
 	"github.com/pakistan-data/hijri/internal/overrides"
 )
 
@@ -35,21 +35,28 @@ type Refresher struct {
 
 // New constructs a Refresher for the given HTTPS URL.
 func New(rawURL string, resolver *hijri.Resolver) *Refresher {
-	return &Refresher{
-		url: rawURL, resolver: resolver, retryFirst: time.Minute,
-		client: &http.Client{
-			Timeout: 15 * time.Second,
-			CheckRedirect: func(req *http.Request, via []*http.Request) error {
-				if req.URL.Scheme != "https" {
-					return fmt.Errorf("refusing non-https redirect to %s", Redact(req.URL.String()))
-				}
-				if len(via) >= 5 {
-					return fmt.Errorf("stopped after 5 redirects")
-				}
-				return nil
-			},
+	r := &Refresher{url: rawURL, resolver: resolver, retryFirst: time.Minute}
+	r.client = &http.Client{
+		Timeout: 15 * time.Second,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if req.URL.Scheme != "https" {
+				return fmt.Errorf("refusing non-https redirect to %s", Redact(req.URL.String()))
+			}
+			if len(via) >= 5 {
+				return fmt.Errorf("stopped after 5 redirects")
+			}
+			if r.bearer != "" && !r.bearerHostAllowed(req.URL.Host) {
+				return fmt.Errorf("refusing redirect to %s: OVERRIDES_TOKEN is only sent to %s",
+					req.URL.Host, githubAPIHost)
+			}
+			return nil
 		},
 	}
+	return r
+}
+
+func (r *Refresher) bearerHostAllowed(host string) bool {
+	return host == githubAPIHost || host == r.bearerHost
 }
 
 // WithBearer sends "Authorization: Bearer <token>". The token never appears in
@@ -114,8 +121,8 @@ func (r *Refresher) Once(ctx context.Context) error {
 // once fetches the remote file and swaps it in only if it validates and does
 // not move backwards. Any failure leaves the current data untouched.
 func (r *Refresher) once(ctx context.Context) error {
-	if !strings.HasPrefix(r.url, "https://") {
-		return fmt.Errorf("OVERRIDES_URL must be https")
+	if err := httpsurl.Validate(r.url); err != nil {
+		return fmt.Errorf("OVERRIDES_URL: %w", err)
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, r.url, nil)
 	if err != nil {
@@ -127,7 +134,7 @@ func (r *Refresher) once(ctx context.Context) error {
 	if r.bearer != "" {
 		// The token goes only to GitHub's API: a mistyped OVERRIDES_URL
 		// must not hand it to another host. Fail before any request is made.
-		if req.URL.Host != githubAPIHost && req.URL.Host != r.bearerHost {
+		if !r.bearerHostAllowed(req.URL.Host) {
 			return fmt.Errorf("refusing to send OVERRIDES_TOKEN to %s: it is only sent to %s (check OVERRIDES_URL, or unset OVERRIDES_TOKEN for a public file)",
 				req.URL.Host, githubAPIHost)
 		}
@@ -164,7 +171,9 @@ func (r *Refresher) once(ctx context.Context) error {
 	}
 	v := r.resolver.View() // one snapshot for the whole attempt
 	if bytes.Equal(body, v.Raw()) {
-		r.etag = resp.Header.Get("ETag")
+		if etag := resp.Header.Get("ETag"); etag != "" {
+			r.etag = etag
+		}
 		return nil
 	}
 
@@ -202,7 +211,9 @@ func (r *Refresher) once(ctx context.Context) error {
 	}
 
 	r.resolver.Replace(set)
-	r.etag = resp.Header.Get("ETag")
+	if etag := resp.Header.Get("ETag"); etag != "" {
+		r.etag = etag
+	}
 	slog.Info("overrides refreshed", "latest", next.Hijri.String(), "hash", set.Hash())
 	return nil
 }
