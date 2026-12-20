@@ -221,7 +221,7 @@ func jsonTypeIs(v any, want string) bool {
 func (d specDoc) exampleURL(t *testing.T, tmpl string, op map[string]any) string {
 	t.Helper()
 	path := tmpl
-	q := url.Values{}
+	var query []string
 	params, _ := op["parameters"].([]any)
 	for _, p := range params {
 		p := d.resolve(t, p.(map[string]any))
@@ -234,14 +234,16 @@ func (d specDoc) exampleURL(t *testing.T, tmpl string, op map[string]any) string
 		case "path":
 			path = strings.ReplaceAll(path, "{"+name+"}", ex)
 		case "query":
-			q.Set(name, ex)
+			// Use the API's canonical query spelling: parameters in the
+			// order the spec lists them, and "/" left literal.
+			query = append(query, name+"="+strings.ReplaceAll(url.QueryEscape(ex), "%2F", "/"))
 		}
 	}
 	if strings.Contains(path, "{") {
 		t.Fatalf("%s: path parameter without a definition: %s", tmpl, path)
 	}
-	if len(q) > 0 {
-		path += "?" + q.Encode()
+	if len(query) > 0 {
+		path += "?" + strings.Join(query, "&")
 	}
 	return path
 }

@@ -219,6 +219,10 @@ func (s *Server) handleConvert(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "missing_param", "from and date are required", "")
 		return
 	}
+	if from != "gregorian" && from != "hijri" {
+		writeError(w, http.StatusBadRequest, "bad_calendar", `from must be "gregorian" or "hijri"`, "from")
+		return
+	}
 
 	y, m, d, err := parseYMD(dateStr)
 	if err != nil {
@@ -257,7 +261,7 @@ func (s *Server) handleConvert(w http.ResponseWriter, r *http.Request) {
 		}
 		s.writePayload(w, r, payload{body: resp, allConfirmed: v.Stable(res.Hijri)})
 	case "hijri":
-		if m < 1 || m > 12 || d < 1 || d > 30 {
+		if y < 1 || m < 1 || m > 12 || d < 1 || d > 30 {
 			writeError(w, http.StatusBadRequest, "bad_date", "not a valid Hijri date", "date")
 			return
 		}
@@ -273,8 +277,6 @@ func (s *Server) handleConvert(w http.ResponseWriter, r *http.Request) {
 			Confidence: res.Confidence,
 		}
 		s.writePayload(w, r, payload{body: resp, allConfirmed: v.Stable(overrides.HijriMonth{Year: y, Month: m})})
-	default:
-		writeError(w, http.StatusBadRequest, "bad_calendar", `from must be "gregorian" or "hijri"`, "from")
 	}
 }
 
