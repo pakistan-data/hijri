@@ -25,7 +25,7 @@ func (d Date) IsZero() bool {
 
 // Valid reports whether d is a real Gregorian date.
 func (d Date) Valid() bool {
-	if d.Month < 1 || d.Month > 12 {
+	if d.Year < 1 || d.Month < 1 || d.Month > 12 {
 		return false
 	}
 	if d.Day < 1 || d.Day > DaysInMonth(d.Year, d.Month) {
