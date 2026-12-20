@@ -183,6 +183,32 @@ func TestDays(t *testing.T) {
 	}
 }
 
+// Days must agree with Resolve for every day, including when it crosses
+// confirmed anchors and predicted months in one pass.
+func TestDaysMatchesResolve(t *testing.T) {
+	r := newResolver(t)
+	from := date.Date{Year: 2026, Month: 11, Day: 10} // before the 1448-06 anchor
+	to := date.Date{Year: 2026, Month: 12, Day: 20}   // into the predicted 1448-07 month
+	count := 0
+	for d, got := range r.Days(from, to) {
+		want, err := r.Resolve(d)
+		if err != nil {
+			t.Fatalf("Resolve(%s): %v", d, err)
+		}
+		if got.Hijri != want.Hijri || got.HijriDay != want.HijriDay ||
+			got.Confidence != want.Confidence || got.PredictionHops != want.PredictionHops ||
+			got.Before.Hijri != want.Before.Hijri || got.Before.Start != want.Before.Start ||
+			(got.After == nil) != (want.After == nil) ||
+			(got.After != nil && (got.After.Hijri != want.After.Hijri || got.After.Start != want.After.Start)) {
+			t.Fatalf("Days[%s] = %+v, want Resolve %+v", d, got, want)
+		}
+		count++
+	}
+	if want := to.ToJDN() - from.ToJDN() + 1; count != want {
+		t.Fatalf("yielded %d days, want %d", count, want)
+	}
+}
+
 func TestDaysClampsToCoverage(t *testing.T) {
 	r := newResolver(t)
 	from := date.Date{Year: 2025, Month: 6, Day: 20}

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"iter"
+	"sort"
 	"sync/atomic"
 
 	"github.com/pakistan-data/hijri/internal/date"
@@ -189,94 +190,127 @@ func (v *View) Stable(hm overrides.HijriMonth) bool {
 	return true
 }
 
-// Resolve maps a Gregorian civil date to a Hijri date with confidence.
-func (v *View) Resolve(d date.Date) (Result, error) {
+// resolveCursor walks Hijri months forward from the anchor that precedes a
+// date. Resolve builds one for a single date; Days keeps one across the range
+// so it neither re-searches the anchors nor re-predicts a month for each day.
+type resolveCursor struct {
+	v             *View
+	entries       []overrides.Override
+	anchorBefore  overrides.Override
+	anchorAfter   *overrides.Override
+	cur           overrides.HijriMonth
+	start         date.Date
+	confirmed     bool
+	hops          int
+	nextIdx       int
+	nextStart     date.Date
+	nextConfirmed bool
+}
+
+// cursorAt returns a cursor positioned on the anchor that covers d.
+func (v *View) cursorAt(d date.Date) (*resolveCursor, error) {
 	st := v.st
 	entries := st.entries
 	if len(entries) == 0 {
-		return Result{}, ErrOutOfRange
+		return nil, ErrOutOfRange
+	}
+	idx := sort.Search(len(entries), func(i int) bool { return d.Less(entries[i].Start) }) - 1
+	if idx < 0 || st.last.Less(d) {
+		return nil, ErrOutOfRange
 	}
 
-	idx := -1
-	for i := range entries {
-		if !d.Less(entries[i].Start) {
-			idx = i
-		} else {
-			break
-		}
+	c := &resolveCursor{
+		v: v, entries: entries,
+		anchorBefore: entries[idx],
+		cur:          entries[idx].Hijri,
+		start:        entries[idx].Start,
+		confirmed:    true,
+		nextIdx:      idx + 1,
 	}
-	if idx == -1 || st.last.Less(d) {
-		return Result{}, ErrOutOfRange
-	}
-
-	anchorBefore := entries[idx]
-	var anchorAfter *overrides.Override
 	if idx+1 < len(entries) {
 		a := entries[idx+1] // copy, so callers cannot mutate shared state
-		anchorAfter = &a
+		c.anchorAfter = &a
+	}
+	var err error
+	c.nextStart, c.nextConfirmed, err = c.next()
+	if err != nil {
+		return nil, err
+	}
+	return c, nil
+}
+
+func (c *resolveCursor) next() (date.Date, bool, error) {
+	if c.nextIdx < len(c.entries) && c.entries[c.nextIdx].Hijri == c.cur.Next() {
+		return c.entries[c.nextIdx].Start, true, nil
+	}
+	nextStart := c.v.predictor.PredictNext(c.cur, c.start)
+	if !c.start.Less(nextStart) {
+		return date.Date{}, false, fmt.Errorf("predictor returned %s for the month after %s starting %s; it must be later",
+			nextStart, c.cur, c.start)
+	}
+	return nextStart, false, nil
+}
+
+func (c *resolveCursor) resolve(d date.Date) (Result, error) {
+	for !d.Less(c.nextStart) {
+		if c.nextConfirmed {
+			c.anchorBefore = c.entries[c.nextIdx]
+			c.cur = c.anchorBefore.Hijri
+			c.start = c.anchorBefore.Start
+			c.nextIdx++
+			if c.nextIdx < len(c.entries) {
+				a := c.entries[c.nextIdx]
+				c.anchorAfter = &a
+			} else {
+				c.anchorAfter = nil
+			}
+			c.confirmed = true
+			c.hops = 0
+		} else {
+			c.cur = c.cur.Next()
+			c.start = c.nextStart
+			c.confirmed = false
+			c.hops++
+		}
+		nextStart, nextConfirmed, err := c.next()
+		if err != nil {
+			return Result{}, err
+		}
+		c.nextStart, c.nextConfirmed = nextStart, nextConfirmed
 	}
 
-	cur := anchorBefore.Hijri
-	start := anchorBefore.Start
-	confirmed := true
-	hops := 0
-	nextIdx := idx + 1
-
-	for {
-		var nextStart date.Date
-		var nextConfirmed bool
-
-		if nextIdx < len(entries) && entries[nextIdx].Hijri == cur.Next() {
-			nextStart = entries[nextIdx].Start
-			nextConfirmed = true
-		} else {
-			nextStart = v.predictor.PredictNext(cur, start)
-			nextConfirmed = false
-			if !start.Less(nextStart) {
-				return Result{}, fmt.Errorf("predictor returned %s for the month after %s starting %s; it must be later",
-					nextStart, cur, start)
-			}
-		}
-
-		if !d.Less(nextStart) {
-			cur = cur.Next()
-			start = nextStart
-			if nextConfirmed {
-				confirmed = true
-				hops = 0
-				nextIdx++
-			} else {
-				confirmed = false
-				hops++
-			}
-			continue
-		}
-
-		dayInMonth := d.ToJDN() - start.ToJDN() + 1
-
-		var conf overrides.Confidence
-		if confirmed {
-			switch {
-			case dayInMonth <= 29:
-				conf = overrides.Confirmed
-			case nextConfirmed:
-				conf = overrides.Confirmed
-			default:
-				conf = overrides.Predicted
-			}
-		} else {
+	dayInMonth := d.ToJDN() - c.start.ToJDN() + 1
+	var conf overrides.Confidence
+	if c.confirmed {
+		switch {
+		case dayInMonth <= 29:
+			conf = overrides.Confirmed
+		case c.nextConfirmed:
+			conf = overrides.Confirmed
+		default:
 			conf = overrides.Predicted
 		}
-
-		return Result{
-			Hijri:          cur,
-			HijriDay:       dayInMonth,
-			Confidence:     conf,
-			PredictionHops: hops,
-			Before:         anchorBefore,
-			After:          anchorAfter,
-		}, nil
+	} else {
+		conf = overrides.Predicted
 	}
+
+	return Result{
+		Hijri:          c.cur,
+		HijriDay:       dayInMonth,
+		Confidence:     conf,
+		PredictionHops: c.hops,
+		Before:         c.anchorBefore,
+		After:          c.anchorAfter,
+	}, nil
+}
+
+// Resolve maps a Gregorian civil date to a Hijri date with confidence.
+func (v *View) Resolve(d date.Date) (Result, error) {
+	c, err := v.cursorAt(d)
+	if err != nil {
+		return Result{}, err
+	}
+	return c.resolve(d)
 }
 
 // Days yields each day in [from, to] inside coverage, in order. All days come
@@ -297,8 +331,12 @@ func (v *View) Days(from, to date.Date) iter.Seq2[date.Date, Result] {
 	}
 
 	return func(yield func(date.Date, Result) bool) {
+		c, err := v.cursorAt(from)
+		if err != nil {
+			return
+		}
 		for d := from; !to.Less(d); d = d.AddDays(1) {
-			res, err := v.Resolve(d)
+			res, err := c.resolve(d)
 			if err != nil {
 				return
 			}
