@@ -321,9 +321,35 @@ func TestSightingDirectionNo(t *testing.T) {
 		"no Shaban crescent seen anywhere":      dirNotSighted,
 		"No moon sighted":                       dirNotSighted,
 		"Rajab moon sighted, no dispute at all": dirSighted,
+		// Two words between "no" and the moon word are not a denial.
+		"No dispute as Rajab moon sighted": dirSighted,
+		"No doubt Rajab moon sighted":      dirSighted,
+		// Auxiliaries between the moon word and the outcome.
+		"No moon was sighted in Pakistan":   dirNotSighted,
+		"No crescent was seen in Pakistan":  dirNotSighted,
+		"No crescent has been sighted here": dirNotSighted,
+		// Contracted negation, straight and curly apostrophes.
+		"Rajab moon wasn't sighted in Pakistan":    dirNotSighted,
+		"Rajab moon wasn’t sighted in Pakistan":    dirNotSighted,
+		"Rajab moon couldn't be sighted in Lahore": dirNotSighted,
+		"Rajab moon cannot be sighted in Lahore":   dirNotSighted,
 	} {
 		if got := sightingDirection(text); got != want {
 			t.Errorf("sightingDirection(%q) = %v, want %v", text, got, want)
+		}
+	}
+}
+
+// A contracted denial must pick the 30-day candidate, not the 29-day one the
+// leftover word "sighted" would select.
+func TestExtractContractedNotSighted(t *testing.T) {
+	for _, title := range []string{
+		"Rajab moon wasn't sighted in Pakistan",
+		"No Rajab moon was sighted in Pakistan",
+	} {
+		got := Extract([]Item{art("a", title, "https://a/1")}, decCands, rajab)
+		if len(got) != 1 || got[0].Candidate != d12 || got[0].Direction != "not-sighted" {
+			t.Errorf("%q: got %+v, want one not-sighted sighting for %s", title, got, d12)
 		}
 	}
 }

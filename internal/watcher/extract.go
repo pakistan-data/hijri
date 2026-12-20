@@ -45,11 +45,18 @@ var (
 	tagRe     = regexp.MustCompile(`<[^>]*>`)
 	hilalRe   = regexp.MustCompile(`(?i)\b(?:ruet|hilal)\b`)
 	sightedRe = regexp.MustCompile(`(?i)\bsighted\b`)
-	// "no moon sighted" and "no Rajab moon sighted": one word may sit between
-	// "no" and the moon word, or the headline reads as a sighting.
+	// "no moon sighted", "no Rajab moon sighted" and "no moon was sighted":
+	// one adjective may sit between "no" and the moon word, and auxiliaries
+	// may sit between the moon word and the outcome.
 	// Known limit: "no doubt moon sighted" reads as not sighted.
 	notSightedRe = regexp.MustCompile(`(?i)\b(?:not|nowhere)\b(?:\W+\w+){0,3}?\W+(?:sighted|sighting|seen|visible)\b` +
-		`|\bno\W+(?:(?:\w+\W+)?(?:moon|crescent|hilal)\W+)?(?:sighted|sighting|seen|visible)\b`)
+		`|\bno\W+(?:sighted|sighting|seen|visible)\b` +
+		`|\bno\b(?:\W+\w+){0,1}?\W+(?:moon|crescent|hilal)\b(?:\W+\w+){0,3}?\W+(?:sighted|sighting|seen|visible)\b`)
+	// Contractions hide "not" from notSightedRe: "wasn't sighted" and
+	// "couldn't be seen" must read as not-sighted, not as sighted by the
+	// leftover "sighted"/"seen".
+	contractionRe = regexp.MustCompile(`(?i)\b([a-z]+)n['’]t\b`)
+	cannotRe      = regexp.MustCompile(`(?i)\bcannot\b`)
 	// "if"/"whether" mark a preview in a headline but are common in body text.
 	tentativeTitleRe = regexp.MustCompile(`(?i)\b(?:if|whether)\b`)
 
@@ -234,6 +241,7 @@ func itemDirection(title, text string) direction {
 }
 
 func sightingDirection(text string) direction {
+	text = normalizeNegations(text)
 	switch {
 	case notSightedRe.MatchString(text):
 		return dirNotSighted
@@ -241,6 +249,13 @@ func sightingDirection(text string) direction {
 		return dirSighted
 	}
 	return dirUnknown
+}
+
+// normalizeNegations expands the negative contractions that carry "not"
+// without a separate word, so the direction regexes see it.
+func normalizeNegations(text string) string {
+	text = cannotRe.ReplaceAllString(text, "can not")
+	return contractionRe.ReplaceAllString(text, "$1 not")
 }
 
 func datePatterns(d date.Date) []*regexp.Regexp {
