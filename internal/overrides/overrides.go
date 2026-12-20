@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/pakistan-data/hijri/internal/date"
+	"github.com/pakistan-data/hijri/internal/httpsurl"
 	"github.com/pakistan-data/hijri/internal/publisher"
 )
 
@@ -65,7 +66,8 @@ func (e *ValidationError) Error() string {
 //
 // The expected schema is a JSON object keyed by "YYYY-MM-01" (Hijri, canonical
 // zero-padded month, always day 01), each value carrying the Gregorian start
-// date and one or more HTTPS sources:
+// date and one or more HTTPS sources. Parse accepts one source; Audit requires
+// at least two independent publishers before data is served:
 //
 //	{
 //	  "1448-06-01": {
@@ -193,20 +195,7 @@ func parsePositiveInt(s string) (int, error) {
 }
 
 func validateSource(s string) error {
-	u, err := url.Parse(s)
-	if err != nil {
-		return fmt.Errorf("unparseable URL: %w", err)
-	}
-	if u.Scheme != "https" {
-		return fmt.Errorf("must be https, got %q", u.Scheme)
-	}
-	if u.Hostname() == "" {
-		return fmt.Errorf("missing host")
-	}
-	if u.User != nil {
-		return fmt.Errorf("must not contain credentials")
-	}
-	return nil
+	return httpsurl.Validate(s)
 }
 
 // validateContinuity ensures that consecutive entries (in Gregorian order)

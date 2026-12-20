@@ -20,6 +20,7 @@ import (
 	"github.com/pakistan-data/hijri/internal/api"
 	"github.com/pakistan-data/hijri/internal/data"
 	"github.com/pakistan-data/hijri/internal/hijri"
+	"github.com/pakistan-data/hijri/internal/httpsurl"
 	"github.com/pakistan-data/hijri/internal/overrides"
 	"github.com/pakistan-data/hijri/internal/refresh"
 )
@@ -41,7 +42,7 @@ type overridesEnv struct {
 
 // overridesFromEnv reads OVERRIDES_URL and OVERRIDES_TOKEN. Both are trimmed
 // of surrounding whitespace: a leading space once failed the https check and
-// put the container in a crash loop. A URL that is not https is an
+// put the container in a crash loop. A URL that is not a valid https URL is an
 // error; a token without a URL is ignored with a warning, because it would
 // otherwise look like a working setup that never refreshes.
 func overridesFromEnv(get func(string) string) (overridesEnv, error) {
@@ -54,8 +55,8 @@ func overridesFromEnv(get func(string) string) (overridesEnv, error) {
 		}
 		return e, nil
 	}
-	if !strings.HasPrefix(u, "https://") {
-		return overridesEnv{}, fmt.Errorf("OVERRIDES_URL must be https (got %s)", refresh.Redact(u))
+	if err := httpsurl.Validate(u); err != nil {
+		return overridesEnv{}, fmt.Errorf("OVERRIDES_URL must be a valid https URL: %w", err)
 	}
 	return overridesEnv{URL: u, Token: tok}, nil
 }

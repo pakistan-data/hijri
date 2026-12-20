@@ -33,6 +33,7 @@ make help      # every target
 | `internal/data` | The embedded `overrides.json`, its JSON schema, reviewed source URLs and the data tests |
 | `internal/date` | Civil date type and Julian day conversion |
 | `internal/hijri` | The tabular calendar and the resolver that merges data with predictions |
+| `internal/httpsurl` | Shared validation for HTTPS URLs used by config and feeds |
 | `internal/overrides` | Parsing, validation and audit of the data file |
 | `internal/publisher` | Outlet names and ownership families |
 | `internal/refresh` | Optional runtime refresh from `OVERRIDES_URL` |
