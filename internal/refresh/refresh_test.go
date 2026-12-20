@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -199,6 +200,30 @@ func TestOnceLeavesDataUntouched(t *testing.T) {
 		}
 	})
 
+	t.Run("redirect with bearer to another host", func(t *testing.T) {
+		target := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusNotModified)
+		}))
+		defer target.Close()
+		r, res, done := serve(func(w http.ResponseWriter, req *http.Request) {
+			http.Redirect(w, req, target.URL, http.StatusFound)
+		})
+		defer done()
+		r = r.WithBearer("s3cr3t-value")
+		r.bearerHost = strings.TrimPrefix(r.url, "https://")
+		before := res.Raw()
+		err := r.Once(context.Background())
+		if err == nil || !strings.Contains(err.Error(), "refusing redirect") {
+			t.Errorf("err = %v, want a refusal for a redirect away from the bearer host", err)
+		}
+		if strings.Contains(err.Error(), "s3cr3t-value") {
+			t.Errorf("error leaks the token: %v", err)
+		}
+		if string(res.Raw()) != string(before) {
+			t.Error("data changed after a refused redirect")
+		}
+	})
+
 	t.Run("redirect to http", func(t *testing.T) {
 		plain := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			_, _ = w.Write([]byte(baseFixture))
@@ -293,6 +318,38 @@ func TestOnceRefusesToSendBearerToOtherHosts(t *testing.T) {
 	case <-hit:
 		t.Error("a request was sent even though the token must not go to this host")
 	default:
+	}
+}
+
+// A 200 without an ETag must not clear the validator already known.
+func TestOncePreservesETagWhenHeaderMissing(t *testing.T) {
+	base, err := overrides.Parse([]byte(baseFixture))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var gotIfNoneMatch string
+	calls := 0
+	r := New("https://overrides.invalid/overrides.json", hijri.NewResolver(base, nil))
+	r.client.Transport = roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		calls++
+		gotIfNoneMatch = req.Header.Get("If-None-Match")
+		h := http.Header{}
+		if calls == 1 {
+			h.Set("ETag", `"v1"`)
+		}
+		return &http.Response{
+			StatusCode: http.StatusOK, Header: h, Body: io.NopCloser(strings.NewReader(baseFixture)),
+		}, nil
+	})
+	ctx := context.Background()
+	if err := r.Once(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Once(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if gotIfNoneMatch != `"v1"` {
+		t.Errorf("second request If-None-Match = %q, want %q", gotIfNoneMatch, `"v1"`)
 	}
 }
 
