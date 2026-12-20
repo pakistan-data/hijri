@@ -2,7 +2,6 @@ package watcher
 
 import (
 	"sort"
-	"strings"
 
 	"github.com/pakistan-data/hijri/internal/date"
 	"github.com/pakistan-data/hijri/internal/overrides"
@@ -38,8 +37,6 @@ func (a *Agreement) NeedsReview() bool {
 // (sighted or not sighted). A source that only names the date can corroborate
 // the others, but cannot be one of the two the rule asks for.
 const minDirections = 2
-
-func isGoogleLink(link string) bool { return strings.Contains(link, "news.google.com") }
 
 // ResolveAgreement returns (agreement, conflictDates).
 // A date is eligible when at least two ownership families report it, at least

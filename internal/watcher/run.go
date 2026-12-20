@@ -13,7 +13,6 @@ import (
 	"fmt"
 	"slices"
 	"sort"
-	"strings"
 	"sync"
 	"time"
 
@@ -336,7 +335,7 @@ func catchUpWindow(lastStart date.Date) (from, to time.Time) {
 }
 
 func extractPublisher(item *gofeed.Item, feedPublisher string) string {
-	if !strings.Contains(item.Link, "news.google.com") {
+	if !isGoogleLink(item.Link) {
 		return feedPublisher
 	}
 	if _, outlet := splitGoogleTitle(stripTags(item.Title)); outlet != "" {
