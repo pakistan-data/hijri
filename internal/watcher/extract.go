@@ -456,12 +456,12 @@ const maxNearMisses = 25
 func NearMisses(items []Item, sightings []Sighting, month overrides.HijriMonth, limit int) []NearMiss {
 	matched := make(map[string]bool, len(sightings))
 	for _, s := range sightings {
-		matched[s.Item.Link] = true
+		matched[itemKey(s.Item)] = true
 	}
 	monthRe := monthRegexp(month.Month)
 	var out []NearMiss
 	for _, it := range items {
-		if matched[it.Link] {
+		if matched[itemKey(it)] {
 			continue
 		}
 		if _, _, _, ok := considered(it, monthRe); !ok {
@@ -473,4 +473,13 @@ func NearMisses(items []Item, sightings []Sighting, month overrides.HijriMonth, 
 		}
 	}
 	return out
+}
+
+// itemKey identifies an item without treating every item that lacks a link as
+// the same item.
+func itemKey(it Item) string {
+	if it.Link != "" {
+		return it.Publisher + "\x00" + it.Link
+	}
+	return it.Publisher + "\x00" + it.Title
 }
