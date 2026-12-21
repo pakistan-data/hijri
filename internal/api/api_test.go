@@ -660,7 +660,11 @@ func TestBadInput(t *testing.T) {
 		{"/v1/gregorian/0000/01", 400},
 		{"/v1/hijri/%31448/06", 400}, // percent-encoded digit
 		{"/v1//meta", 400},
-		{"/v1/./meta", 400},
+		{"/v1/./meta", 404},
+		{"/.env", 404},
+		{"/.env?x=1", 404},
+		{"/.well-known/security.txt", 404},
+		{"/v1/.hidden", 404},
 		{"/v1/meta?x=1", 400},
 		{"/v1/meta?", 400},
 		{"/v1/meta?&", 400},
