@@ -164,9 +164,11 @@ func knownRoute(path string) bool {
 }
 
 // canonicalURL rejects URL spellings that would be a second cache entry for
-// an existing value: percent-encoded paths, "//" and "/." segments (which
-// ServeMux would otherwise 301 with an HTML body), unknown or repeated query
-// keys, and non-canonical query order or escaping.
+// an existing value: percent-encoded paths, "//" segments, unknown or repeated
+// query keys, and non-canonical query order or escaping. Dot-prefixed paths
+// ("/.env", "/v1/./meta", "/.well-known/...") are not routes: they answer 404
+// like any unknown path, before ServeMux can clean a "/." segment with a 301
+// and an HTML body.
 func canonicalURL(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// A wrong method is a 405 from the mux even when the query is invalid;
@@ -177,8 +179,12 @@ func canonicalURL(next http.Handler) http.Handler {
 		}
 		// RawPath is set only when the encoded path differs from the default
 		// encoding of Path, so every canonical route has RawPath == "".
-		if r.URL.RawPath != "" || strings.Contains(r.URL.Path, "//") || strings.Contains(r.URL.Path, "/.") {
+		if r.URL.RawPath != "" || strings.Contains(r.URL.Path, "//") {
 			writeError(w, http.StatusBadRequest, "bad_path", "path is not in canonical form", "")
+			return
+		}
+		if strings.Contains(r.URL.Path, "/.") {
+			writeError(w, http.StatusNotFound, "not_found", "no such route", "")
 			return
 		}
 		if (r.URL.RawQuery != "" || r.URL.ForceQuery) && r.URL.Path != "/healthz" && r.URL.Path != "/readyz" {
