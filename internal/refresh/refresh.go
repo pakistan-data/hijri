@@ -77,8 +77,8 @@ func (r *Refresher) Run(ctx context.Context, every time.Duration) {
 	slog.Info("overrides refresh enabled", "url", Redact(r.url), "every", every.String())
 	retry := r.retryFirst
 	wait := every
-	if !r.healthy { // the boot refresh failed: do not wait a full period
-		wait = min(every, retry)
+	if !r.healthy { // the boot refresh failed: consume the first backoff step
+		wait, retry = nextRetry(retry, every)
 	}
 	for {
 		t := time.NewTimer(wait)
@@ -90,12 +90,17 @@ func (r *Refresher) Run(ctx context.Context, every time.Duration) {
 		}
 		if err := r.Once(ctx); err != nil {
 			slog.Warn("overrides refresh failed", "err", err)
-			wait = min(every, retry)
-			retry = min(every, retry*2)
+			wait, retry = nextRetry(retry, every)
 			continue
 		}
 		retry, wait = r.retryFirst, every
 	}
+}
+
+// nextRetry returns the wait before the next attempt and the delay after that
+// attempt fails, doubling the delay up to every.
+func nextRetry(retry, every time.Duration) (wait, next time.Duration) {
+	return min(every, retry), min(every, retry*2)
 }
 
 // Once runs one refresh attempt. It logs one "overrides source reachable" line
