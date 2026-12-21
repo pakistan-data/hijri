@@ -15,7 +15,7 @@ and says so: every answer carries a `confidence` of `confirmed` or `predicted`.
 - Convert in both directions, or list a whole Hijri month or year, or a Gregorian month or year.
 - Every confirmed month cites public sources, and the data itself is served at `/v1/overrides`.
 - Predictions are labelled and bounded: up to 24 months past the newest confirmed month.
-- One small binary. The server uses only the Go standard library, embeds its data and the time-zone database, and keeps no state.
+- One small binary. The server uses the Go standard library plus one small dependency (the public suffix list), embeds its data and the time-zone database, and keeps no state.
 - A watcher proposes each new month by pull request once independent news outlets report the announcement.
 
 > **Not an official source.** This project is not affiliated with any
@@ -358,8 +358,11 @@ The server is stateless, so run as many copies as you like.
 ### Vercel
 
 The [Deploy workflow](.github/workflows/deploy.yml) tests, builds and deploys
-`cmd/server` on every push to `main` that changes more than documentation (`*.md`,
-`docs/`, `LICENSE` and the issue and PR templates are skipped), using the Vercel CLI.
+`cmd/server` on every push to `main` that changes more than documentation or
+repository tooling (`**.md`, `docs/`, `LICENSE`, `feeds.yaml`, `scripts/`,
+`.github/workflows/`, `.github/ISSUE_TEMPLATE/`,
+`.github/PULL_REQUEST_TEMPLATE.md`, `.github/CODEOWNERS`,
+`.github/dependabot.yml` and `.golangci.yml` are skipped), using the Vercel CLI.
 One-time setup:
 
 1. Run `npx vercel link` in the repository to create the project. Do not connect
@@ -380,8 +383,9 @@ requests. `/v1/meta` reports the deployed commit as `version`.
 The [Static copy workflow](.github/workflows/pages.yml) publishes the same data
 as plain files on GitHub Pages at `https://pakistan-data.github.io/hijri`, so
 there is something to read when the server is down. Turn it on once: Settings →
-Pages → Source: **GitHub Actions**. It runs on every push to `main` that changes more
-than documentation, like the deploy. Run it by hand from the Actions tab if needed.
+Pages → Source: **GitHub Actions**. It runs on every push to `main` that changes
+more than documentation or repository tooling, like the deploy. Run it by hand
+from the Actions tab if needed.
 
 Each file is the body the API returns for that path, with `.json` added:
 
