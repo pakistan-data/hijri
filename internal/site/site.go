@@ -33,16 +33,9 @@ type index struct {
 	Files          []string `json:"files"`
 }
 
-const indexHTML = `<!doctype html>
-<meta charset="utf-8">
-<title>hijri static JSON</title>
-<p>Static copy of the hijri API. See <a href="v1/index.json">v1/index.json</a> for the files
-and <a href="v1/openapi.json">v1/openapi.json</a> for the OpenAPI description.</p>
-`
-
-// Build writes the static copy of set into dir. It replaces dir/v1 and
-// dir/index.html and leaves anything else in dir alone. Data that fails the
-// audit is not published.
+// Build writes the static copy of set into dir. It replaces dir/v1, index.html,
+// 404.html and the icons, and leaves anything else in dir alone.
+// Data that fails the audit is not published.
 func Build(set *overrides.Set, dir, version string) error {
 	if errs := audit.Check(set); len(errs) > 0 {
 		return fmt.Errorf("overrides fail audit: %v", errs)
@@ -115,7 +108,7 @@ func Build(set *overrides.Set, dir, version string) error {
 	if err := w.write("v1/openapi.json", api.OpenAPI()); err != nil {
 		return err
 	}
-	return w.write("index.html", []byte(indexHTML))
+	return writePages(&w, idx)
 }
 
 type writer struct {

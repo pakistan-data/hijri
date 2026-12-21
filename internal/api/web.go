@@ -52,6 +52,20 @@ var appleTouchIcon []byte
 // which there are thousands. API clients are not crawlers and are unaffected.
 const robotsTXT = "User-agent: *\nDisallow: /v1/\n"
 
+// BrowserAssets returns the icons the live API serves at its root, keyed by
+// file name, so the static copy (internal/site) ships the same ones.
+func BrowserAssets() map[string][]byte {
+	return map[string][]byte{
+		"favicon.svg":          bytes.Clone(faviconSVG),
+		"favicon.ico":          bytes.Clone(faviconICO),
+		"apple-touch-icon.png": bytes.Clone(appleTouchIcon),
+	}
+}
+
+// LandingCSS is the landing page's stylesheet, shared with the static copy so
+// the two look alike.
+const LandingCSS = landingCSS
+
 // assetHandler serves one embedded file with an ETag and the asset cache policy.
 func assetHandler(contentType string, body []byte) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
