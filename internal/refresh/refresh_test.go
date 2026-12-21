@@ -537,3 +537,22 @@ func TestRunRetriesSoonAfterFailure(t *testing.T) {
 	r.retryFirst = 20 * time.Millisecond
 	waitForHits(t, r, hits, time.Hour, 2)
 }
+
+// The retry delay doubles after every failure up to the poll period; the
+// first failure after boot starts at retryFirst and the next waits twice that.
+func TestNextRetryDoubles(t *testing.T) {
+	const every = 15 * time.Minute
+	retry := time.Minute
+	var waits []time.Duration
+	for range 6 {
+		var wait time.Duration
+		wait, retry = nextRetry(retry, every)
+		waits = append(waits, wait)
+	}
+	want := []time.Duration{time.Minute, 2 * time.Minute, 4 * time.Minute, 8 * time.Minute, every, every}
+	for i := range want {
+		if waits[i] != want[i] {
+			t.Fatalf("waits = %v, want %v", waits, want)
+		}
+	}
+}
