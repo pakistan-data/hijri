@@ -36,6 +36,21 @@ func TestParseValid(t *testing.T) {
 	}
 }
 
+func TestEntriesReturnsDeepCopy(t *testing.T) {
+	s, err := Parse([]byte(validThree))
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := s.Entries()
+	entries[1].Sources[0] = "https://evil.example/"
+	entries[1].Start = date.Date{Year: 2030, Month: 1, Day: 1}
+
+	got, ok := s.Lookup(1448, 5)
+	if !ok || got.Sources[0] != "https://b.example/2" || got.Start.String() != "2026-10-13" {
+		t.Errorf("Lookup after mutating Entries = %+v, want the set unchanged", got)
+	}
+}
+
 func TestParseRejects(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -196,90 +211,6 @@ func TestParseStrict(t *testing.T) {
 	}
 }
 
-func TestAudit(t *testing.T) {
-	s, err := Parse([]byte(`{
-		"1448-05-01": {"date": "2026-10-13", "sources": ["https://news.google.com/rss/articles/x", "https://b.example/2"]},
-		"1448-06-01": {"date": "2026-11-12", "sources": ["https://www.a.example/1", "https://a.example/2"]}
-	}`))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	errs := s.Audit()
-	if len(errs) != 2 {
-		t.Fatalf("Audit() = %v, want 2 problems", errs)
-	}
-	if !strings.Contains(errs[0].Error(), "Google News redirect") ||
-		!strings.Contains(errs[1].Error(), "duplicates host") {
-		t.Errorf("Audit() = %v, want a Google redirect problem then a duplicate-host problem", errs)
-	}
-}
-
-func TestAuditNeedsTwoSources(t *testing.T) {
-	s, err := Parse([]byte(`{"1448-05-01": {"date": "2026-10-13", "sources": ["https://a.example/1"]}}`))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if errs := s.Audit(); len(errs) != 1 || !strings.Contains(errs[0].Error(), "at least 2") {
-		t.Errorf("Audit() = %v, want one 'at least 2' problem", errs)
-	}
-}
-
-// A trailing dot in one URL ("dawn.com.") must not make one outlet look like
-// two independent sources, nor hide it from the Google-redirect check.
-func TestAuditTrailingDotIsSameOutlet(t *testing.T) {
-	s, err := Parse([]byte(`{"1448-05-01": {"date": "2026-10-13", "sources": [
-		"https://www.dawn.com/a",
-		"https://www.dawn.com./b"
-	]}}`))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if errs := s.Audit(); len(errs) == 0 {
-		t.Error("Audit() = no problems, want a duplicate-host error for the trailing-dot URL")
-	}
-}
-
-// Outlets with one owner republish each other's copy, so two of them are not
-// two independent sources.
-func TestAuditNeedsIndependentOwners(t *testing.T) {
-	for name, tc := range map[string]struct {
-		sources string
-		want    int
-	}{
-		"state media":             {`"https://www.app.com.pk/a", "https://www.radio.gov.pk/b"`, 1},
-		"Jang group":              {`"https://www.geo.tv/a", "https://www.thenews.com.pk/b", "https://jang.com.pk/c"`, 1},
-		"Express group":           {`"https://tribune.com.pk/a", "https://www.expressnews.tv/b"`, 1},
-		"one family plus another": {`"https://www.app.com.pk/a", "https://www.radio.gov.pk/b", "https://www.dawn.com/c"`, 0},
-		"two unrelated outlets":   {`"https://www.dawn.com/a", "https://www.nation.com.pk/b"`, 0},
-	} {
-		s, err := Parse([]byte(`{"1448-05-01": {"date": "2026-10-13", "sources": [` + tc.sources + `]}}`))
-		if err != nil {
-			t.Fatalf("%s: %v", name, err)
-		}
-		errs := s.Audit()
-		if len(errs) != tc.want {
-			t.Errorf("%s: Audit() = %v, want %d problem(s)", name, errs, tc.want)
-			continue
-		}
-		if tc.want == 1 && !strings.Contains(errs[0].Error(), "share one owner") {
-			t.Errorf("%s: Audit() = %v, want a shared-owner problem", name, errs)
-		}
-	}
-}
-
-// thenews.pk and thenews.com.pk are the same outlet.
-func TestAuditResolvesHostAliases(t *testing.T) {
-	s, err := Parse([]byte(`{"1448-05-01": {"date": "2026-10-13",
-		"sources": ["https://www.thenews.pk/story/1", "https://www.thenews.com.pk/latest/2"]}}`))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if errs := s.Audit(); len(errs) != 1 || !strings.Contains(errs[0].Error(), "duplicates host") {
-		t.Errorf("Audit() = %v, want one duplicate-host problem", errs)
-	}
-}
-
 func TestSetRawAndHash(t *testing.T) {
 	s, err := Parse([]byte(validThree))
 	if err != nil {
@@ -290,29 +221,5 @@ func TestSetRawAndHash(t *testing.T) {
 	}
 	if h := s.Hash(); !strings.HasPrefix(h, "sha256:") || len(h) != len("sha256:")+64 {
 		t.Errorf("Hash() = %q", h)
-	}
-}
-
-// Subdomains of a known outlet are the same outlet.
-func TestAuditResolvesSubdomains(t *testing.T) {
-	s, err := Parse([]byte(`{"1448-05-01": {"date": "2026-10-13",
-		"sources": ["https://en.dailypakistan.com.pk/1", "https://dailypakistan.com.pk/2"]}}`))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if errs := s.Audit(); len(errs) != 1 || !strings.Contains(errs[0].Error(), "duplicates host") {
-		t.Errorf("Audit() = %v, want one duplicate-host problem", errs)
-	}
-}
-
-// Subdomains of an outlet that is not in the alias map are still one outlet.
-func TestAuditResolvesUnknownSubdomains(t *testing.T) {
-	s, err := Parse([]byte(`{"1448-05-01": {"date": "2026-10-13",
-		"sources": ["https://en.newoutlet.com.pk/1", "https://newoutlet.com.pk/2"]}}`))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if errs := s.Audit(); len(errs) != 1 || !strings.Contains(errs[0].Error(), "duplicates host") {
-		t.Errorf("Audit() = %v, want one duplicate-host problem", errs)
 	}
 }

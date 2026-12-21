@@ -30,11 +30,12 @@ make help      # every target
 | `cmd/hijri-watch` | The watcher that looks for new month announcements |
 | `cmd/hijri-candidates` | Prints the plausible dates for the next month, for manual research |
 | `internal/api` | Handlers, middleware, caching headers, the error envelope and `openapi.json` (update it with any change to a response; tests compare it with the handlers) |
+| `internal/audit` | Checks that every month has two independent, non-redirect sources |
 | `internal/data` | The embedded `overrides.json`, its JSON schema, reviewed source URLs and the data tests |
 | `internal/date` | Civil date type and Julian day conversion |
 | `internal/hijri` | The tabular calendar and the resolver that merges data with predictions |
 | `internal/httpsurl` | Shared validation for HTTPS URLs used by config and feeds |
-| `internal/overrides` | Parsing, validation and audit of the data file |
+| `internal/overrides` | Parsing and validation of the data file |
 | `internal/publisher` | Outlet names and ownership families |
 | `internal/refresh` | Optional runtime refresh from `OVERRIDES_URL` |
 | `internal/watcher` | Feed reading, extraction and agreement |
@@ -88,8 +89,9 @@ and `overrides.Parse` is the authority:
   Radio Pakistan, PTV), the Jang group (Jang, The News, Geo), Express and
   Tribune, and Business Recorder and Aaj. The list is in
   `internal/publisher/publisher.go`.
-  The schema asks for two sources and `Parse` accepts one; `Audit` requires two independent
-  ones. Tests and the static build enforce it, and the server only warns at boot.
+  The schema asks for two sources and `Parse` accepts one; `internal/audit`
+  requires two independent ones. Tests and the static build enforce it, and the
+  server only warns at boot.
 - **Continuous months.** Consecutive starts are 29 or 30 days apart, with no
   gaps.
 - **Headlines agree with the month length.** A month that starts 29 days after
