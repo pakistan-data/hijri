@@ -45,8 +45,8 @@ make help      # every target
 
 ## Making a change
 
-1. Open an issue first for anything bigger than a small fix, so we can agree on
-   the approach before you spend time on it.
+1. Open a *Question or idea* issue first for anything bigger than a small fix,
+   so we can agree on the approach before you spend time on it.
 2. Keep each pull request to one logical change, with tests. Behaviour that is
    documented in the README is part of the contract; if you change it, update
    the README in the same pull request.
