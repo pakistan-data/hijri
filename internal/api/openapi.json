@@ -4,7 +4,7 @@
     "title": "Hijri API",
     "version": "1.0.0",
     "summary": "Hijri dates as Pakistan observes them (unofficial).",
-    "description": "Month starts follow the announcements of the Central Ruet-e-Hilal Committee, confirmed by at least two independent publishers. Months nobody has announced yet are predicted with the tabular Islamic calendar and labelled `predicted`. Read-only: GET, HEAD and OPTIONS. CORS is open. Every JSON response carries `schema: \"hijri-api/v1\"`.",
+    "description": "Month starts follow the announcements of the Central Ruet-e-Hilal Committee, confirmed by at least two independent publishers. Months nobody has announced yet are predicted with the tabular Islamic calendar and labelled `predicted`. Read-only: GET, HEAD and OPTIONS. CORS is open. API responses carry `schema: \"hijri-api/v1\"`; `/v1/overrides` serves the raw data file, the health probes return plain `ok`, and errors use the `Error` schema.",
     "license": {
       "name": "MIT",
       "identifier": "MIT"
@@ -41,7 +41,7 @@
     "/": {
       "get": {
         "summary": "Index",
-        "description": "The schema version, a link to the docs and the list of endpoints.",
+        "description": "The schema version, a link to the docs and the list of endpoints. A client that asks for `text/html`, such as a browser, gets an HTML landing page instead; the answer varies on `Accept`.",
         "tags": [
           "Service"
         ],

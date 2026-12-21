@@ -15,25 +15,36 @@ import (
 
 // ---- Index ------------------------------------------------------------------
 
+// handleIndex answers "/". It is the one route with two representations: a
+// browser (Accept: text/html) gets the landing page, everything else gets the
+// JSON index. The answer depends on Accept, so both carry Vary: Accept and
+// must be revalidated by caches (see cacheNegotiated).
 func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
-	s.writePayload(w, r, payload{body: indexResponse{
-		Schema: schemaVersion,
-		Name:   "Hijri dates as Pakistan observes them (unofficial)",
-		Docs:   "https://github.com/pakistan-data/hijri#readme",
-		Endpoints: []string{
-			"/v1/today",
-			"/v1/convert",
-			"/v1/hijri/{yyyy}",
-			"/v1/hijri/{yyyy}/{mm}",
-			"/v1/hijri/{yyyy}/{mm}/{dd}",
-			"/v1/gregorian/{yyyy}",
-			"/v1/gregorian/{yyyy}/{mm}",
-			"/v1/overrides",
-			"/v1/meta",
-			"/healthz",
-			"/readyz",
-		},
-	}})
+	w.Header().Add("Vary", "Accept")
+	if prefersHTML(strings.Join(r.Header.Values("Accept"), ",")) {
+		s.writeLanding(w, r)
+		return
+	}
+	s.writePayload(w, r, payload{
+		cacheControl: cacheNegotiated,
+		body: indexResponse{
+			Schema: schemaVersion,
+			Name:   "Hijri dates as Pakistan observes them (unofficial)",
+			Docs:   "https://github.com/pakistan-data/hijri#readme",
+			Endpoints: []string{
+				"/v1/today",
+				"/v1/convert",
+				"/v1/hijri/{yyyy}",
+				"/v1/hijri/{yyyy}/{mm}",
+				"/v1/hijri/{yyyy}/{mm}/{dd}",
+				"/v1/gregorian/{yyyy}",
+				"/v1/gregorian/{yyyy}/{mm}",
+				"/v1/overrides",
+				"/v1/meta",
+				"/healthz",
+				"/readyz",
+			},
+		}})
 }
 
 // ---- Meta / health ----------------------------------------------------------

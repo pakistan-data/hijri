@@ -49,6 +49,12 @@ func (s *Server) writePayload(w http.ResponseWriter, r *http.Request, p payload)
 // and the shared 304 handling. Raw JSON bodies and marshalled payloads use it
 // so their caching behaviour cannot drift apart.
 func writeJSONBytes(w http.ResponseWriter, r *http.Request, body []byte, cacheControl string) {
+	writeBytes(w, r, body, "application/json; charset=utf-8", cacheControl)
+}
+
+// writeBytes is writeJSONBytes for any content type: the landing page and the
+// icons share the ETag and 304 handling of the JSON answers.
+func writeBytes(w http.ResponseWriter, r *http.Request, body []byte, contentType, cacheControl string) {
 	etag := computeBodyETag(body)
 	w.Header().Set("ETag", etag)
 
@@ -61,7 +67,7 @@ func writeJSONBytes(w http.ResponseWriter, r *http.Request, body []byte, cacheCo
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Content-Type", contentType)
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(body)
 }

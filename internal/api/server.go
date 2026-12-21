@@ -54,6 +54,13 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /healthz", s.handleHealthz)
 	mux.HandleFunc("GET /readyz", s.handleReadyz)
 
+	// Files a browser asks for on its own. They are not part of the API: not
+	// in the index, not in openapi.json.
+	mux.HandleFunc("GET /favicon.ico", assetHandler("image/x-icon", faviconICO))
+	mux.HandleFunc("GET /favicon.svg", assetHandler("image/svg+xml", faviconSVG))
+	mux.HandleFunc("GET /apple-touch-icon.png", assetHandler("image/png", appleTouchIcon))
+	mux.HandleFunc("GET /robots.txt", assetHandler("text/plain; charset=utf-8", []byte(robotsTXT)))
+
 	// Catch-all: JSON envelope for unknown routes, 405 for non-GET methods.
 	// (OPTIONS is answered earlier by corsMiddleware.)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
