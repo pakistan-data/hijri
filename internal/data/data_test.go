@@ -88,14 +88,14 @@ func loadReviews(t *testing.T) sourceReviews {
 	return r
 }
 
-func TestOverridesIntegrity(t *testing.T) {
+// TestOverridesContinuity is separate from TestOverridesIntegrity because the
+// watcher's draft pull requests must pass it before the source audit can pass.
+func TestOverridesContinuity(t *testing.T) {
 	s, err := overrides.Parse(OverridesJSON())
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
 	entries := s.Entries()
-	reviews := loadReviews(t)
-
 	for i := 1; i < len(entries); i++ {
 		days := entries[i].Start.ToJDN() - entries[i-1].Start.ToJDN()
 		if days < 29 || days > 30 {
@@ -103,6 +103,15 @@ func TestOverridesIntegrity(t *testing.T) {
 				entries[i-1].Hijri, entries[i].Hijri, days)
 		}
 	}
+}
+
+func TestOverridesIntegrity(t *testing.T) {
+	s, err := overrides.Parse(OverridesJSON())
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	entries := s.Entries()
+	reviews := loadReviews(t)
 
 	for _, err := range audit.Check(s) {
 		t.Error(err)
