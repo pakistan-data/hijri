@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/pakistan-data/hijri/internal/audit"
 	"github.com/pakistan-data/hijri/internal/date"
 	"github.com/pakistan-data/hijri/internal/overrides"
 )
@@ -103,7 +104,7 @@ func TestOverridesIntegrity(t *testing.T) {
 		}
 	}
 
-	for _, err := range s.Audit() {
+	for _, err := range audit.Check(s) {
 		t.Error(err)
 	}
 
