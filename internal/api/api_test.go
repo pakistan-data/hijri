@@ -212,17 +212,19 @@ func TestMetaVersion(t *testing.T) {
 func TestMethodNotAllowed(t *testing.T) {
 	ts := newServer(t)
 	defer ts.Close()
-	req, err := http.NewRequest(http.MethodPost, ts.URL+"/v1/meta", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer closeBody(t, resp)
-	if resp.StatusCode != http.StatusMethodNotAllowed || resp.Header.Get("Allow") == "" {
-		t.Errorf("status = %d, Allow = %q, want 405 with Allow", resp.StatusCode, resp.Header.Get("Allow"))
+	for _, path := range []string{"/v1/meta", "/v1/meta?x=1"} {
+		req, err := http.NewRequest(http.MethodPost, ts.URL+path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if resp.StatusCode != http.StatusMethodNotAllowed || resp.Header.Get("Allow") == "" {
+			t.Errorf("%s: status = %d, Allow = %q, want 405 with Allow", path, resp.StatusCode, resp.Header.Get("Allow"))
+		}
+		closeBody(t, resp)
 	}
 }
 
@@ -353,6 +355,24 @@ func TestTodayBadTZIsNotEchoed(t *testing.T) {
 	}
 	if strings.Contains(string(b), "script") {
 		t.Errorf("error message reflects the input: %s", b)
+	}
+}
+
+// Empty path segments are rejected before a lookup, so they cannot become
+// separate cache entries for the same zone.
+func TestTodayEmptyZoneSegmentsRejected(t *testing.T) {
+	ts := newServerAt(t, fixedNow)
+	defer ts.Close()
+	for _, path := range []string{"/v1/today?tz=Asia//Karachi", "/v1/today?tz=Asia///Karachi", "/v1/today?tz=/Asia/Karachi", "/v1/today?tz=Asia/Karachi/"} {
+		resp := get(t, ts, path, nil)
+		b, err := io.ReadAll(resp.Body)
+		closeBody(t, resp)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if resp.StatusCode != http.StatusBadRequest || !strings.Contains(string(b), `"code":"bad_timezone"`) {
+			t.Errorf("%s: status = %d, body = %s, want 400 bad_timezone", path, resp.StatusCode, b)
+		}
 	}
 }
 

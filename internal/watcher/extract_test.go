@@ -96,6 +96,33 @@ func TestResolveAgreementPrefersDirectLinks(t *testing.T) {
 	}
 }
 
+func TestResolveAgreementSkipsUnusableSourceLinks(t *testing.T) {
+	for _, link := range []string{"", "http://a.example/1", "https://user:pass@a.example/1"} {
+		s := []Sighting{
+			sight("a.example", link, d11),
+			sight("b.example", "https://b.example/1", d11),
+		}
+		if agr, _ := ResolveAgreement(s); agr != nil {
+			t.Errorf("link %q: got agreement %+v, want the source ignored", link, agr)
+		}
+	}
+
+	s := []Sighting{
+		sight("a.example", "http://a.example/1", d11),
+		sight("b.example", "https://b.example/1", d11),
+		sight("c.example", "https://c.example/1", d11),
+	}
+	agr, _ := ResolveAgreement(s)
+	if agr == nil || len(agr.Sources) != 2 || len(agr.Families) != 2 {
+		t.Fatalf("got %+v, want agreement from the two usable sources", agr)
+	}
+	for _, src := range agr.Sources {
+		if src == "http://a.example/1" {
+			t.Error("agreement includes a source link that overrides.Parse would reject")
+		}
+	}
+}
+
 func TestCanonicalPublisher(t *testing.T) {
 	for in, want := range map[string]string{
 		"The News International": "thenews.com.pk",
@@ -307,6 +334,18 @@ func TestNearMisses(t *testing.T) {
 	got := NearMisses(items, Extract(items, decCands, rajab), rajab, 25)
 	if len(got) != 1 || got[0].Link != "https://a/1" {
 		t.Fatalf("got %+v, want only the unmatched announcement-shaped item", got)
+	}
+}
+
+// Items without a link must not all count as matched because one of them was.
+func TestNearMissesWithEmptyLinks(t *testing.T) {
+	matched := art("a", "Rajab moon sighted in Pakistan", "")
+	missed := art("b", "Rajab moon: Ruet-e-Hilal committee statement awaited", "")
+	items := []Item{matched, missed}
+	sightings := []Sighting{{Item: matched, Candidate: d11, Direction: "sighted"}}
+	got := NearMisses(items, sightings, rajab, 25)
+	if len(got) != 1 || got[0].Publisher != "b" {
+		t.Fatalf("got %+v, want only the unmatched item", got)
 	}
 }
 

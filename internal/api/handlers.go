@@ -130,11 +130,14 @@ const maxZoneNameLen = 64
 
 // plausibleZoneName is a cheap syntax check run before any lookup:
 // 1-64 bytes of letters, digits and "/_+-", which covers every IANA name
-// ("America/Argentina/Buenos_Aires", "Etc/GMT+5"). It keeps junk, control
-// characters and very long values away from time.LoadLocation, which on a host
-// with a zoneinfo directory would try the file system for each of them.
+// ("America/Argentina/Buenos_Aires", "Etc/GMT+5"). A name may not start or
+// end with "/" or contain "//", spellings time.LoadLocation accepts on a host
+// with zoneinfo and that would each become a separate cache entry. It also
+// keeps junk, control characters and very long values away from
+// time.LoadLocation, which would try the file system for each of them.
 func plausibleZoneName(s string) bool {
-	if s == "" || len(s) > maxZoneNameLen {
+	if s == "" || len(s) > maxZoneNameLen ||
+		strings.HasPrefix(s, "/") || strings.HasSuffix(s, "/") || strings.Contains(s, "//") {
 		return false
 	}
 	for i := 0; i < len(s); i++ {

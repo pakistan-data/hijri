@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/pakistan-data/hijri/internal/api"
+	"github.com/pakistan-data/hijri/internal/audit"
 	"github.com/pakistan-data/hijri/internal/data"
 	"github.com/pakistan-data/hijri/internal/hijri"
 	"github.com/pakistan-data/hijri/internal/httpsurl"
@@ -107,7 +108,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	for _, e := range set.Audit() {
+	for _, e := range audit.Check(set) {
 		slog.Warn("embedded overrides fail audit", "err", e)
 	}
 

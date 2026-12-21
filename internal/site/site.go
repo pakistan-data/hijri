@@ -18,6 +18,7 @@ import (
 	"strconv"
 
 	"github.com/pakistan-data/hijri/internal/api"
+	"github.com/pakistan-data/hijri/internal/audit"
 	"github.com/pakistan-data/hijri/internal/hijri"
 	"github.com/pakistan-data/hijri/internal/overrides"
 )
@@ -43,7 +44,7 @@ and <a href="v1/openapi.json">v1/openapi.json</a> for the OpenAPI description.</
 // dir/index.html and leaves anything else in dir alone. Data that fails the
 // audit is not published.
 func Build(set *overrides.Set, dir, version string) error {
-	if errs := set.Audit(); len(errs) > 0 {
+	if errs := audit.Check(set); len(errs) > 0 {
 		return fmt.Errorf("overrides fail audit: %v", errs)
 	}
 	resolver := hijri.NewResolver(set, hijri.TabularPredictor{})
