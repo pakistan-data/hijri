@@ -15,8 +15,11 @@ picks it up within about 15 minutes. Treat it like production.
   counts as yours.
 - Require the status checks `Test`, `Lint`, `govulncheck` and `GoReleaser snapshot`.
 - Require two-factor authentication for everyone with write access.
-- Optionally add a `CODEOWNERS` entry for `internal/data/overrides.json`, so a
-  named reviewer has to approve every data change.
+- `.github/CODEOWNERS` already assigns every path, including
+  `internal/data/overrides.json`, to the maintainers team. With a second
+  maintainer, turn on *Require review from Code Owners* so a data change waits
+  for a maintainer; on your own, leave it off for the same reason as required
+  approvals.
 
 **Security features** (Settings → Code security): turn on private vulnerability
 reporting (`SECURITY.md` and the Code of Conduct point people to it), secret
