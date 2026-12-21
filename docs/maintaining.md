@@ -73,8 +73,9 @@ that notice, re-enable it (Actions → Watch → Enable workflow).
 Headlines are read first for the direction (moon sighted or not sighted); the
 summary supplies a direction only when the headline states none, and its dates
 are ignored when it names another country. Items are rejected as previews when
-the headline asks a question or uses "if"/"whether", or when "expected to" or
-"likely to" appears before any stated outcome. A summary that reads like a
+the headline asks a question or uses "if"/"whether", announces a meeting
+("meets today", "meets on Friday") without a sighting, or uses "expected to" or
+"likely to" before any stated outcome. A summary that reads like a
 preview, or names a private committee, rejects the item even if the headline
 announces a sighting. This is deliberate; look for such items under `rejected`
 in `run.json`.

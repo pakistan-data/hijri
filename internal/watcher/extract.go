@@ -62,8 +62,9 @@ var (
 
 	// "to be sighted tonight" reads as a sighting to sightedRe, so future-tense
 	// forms are previews too. "could not be sighted" does not match: "not" sits
-	// between the words.
-	tentativeRe = regexp.MustCompile(`(?i)\b(?:will meet|to meet|meets? (?:today|tonight)|meeting (?:underway|today|tonight)|(?:to|will|may|might|can|could|should|would) be sighted)\b`)
+	// between the words. "meets on Friday" / "meets on December 11" announces
+	// the meeting, not its outcome, so it is a preview as well.
+	tentativeRe = regexp.MustCompile(`(?i)\b(?:will meet|to meet|meets? (?:today|tonight|on\b)|meeting (?:underway|today|tonight)|(?:to|will|may|might|can|could|should|would) be sighted)\b`)
 
 	// Hedges are previews only when no outcome comes before them:
 	// "Shaban moon sighted, Ramadan expected to start March 1" reports a

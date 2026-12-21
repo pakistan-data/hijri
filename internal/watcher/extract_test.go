@@ -56,10 +56,15 @@ func TestExtractDirectionMustMatch(t *testing.T) {
 }
 
 func TestExtractSkipsPreviews(t *testing.T) {
-	items := []Item{art("a",
-		"Rajab moon: committee to meet tonight, first Rajab Dec 11 if moon sighted", "https://a/1")}
-	if got := Extract(items, decCands, rajab); len(got) != 0 {
-		t.Fatalf("previews must be skipped, got %+v", got)
+	for _, title := range []string{
+		"Rajab moon: committee to meet tonight, first Rajab Dec 11 if moon sighted",
+		"Ruet-e-Hilal Committee meets on December 11 to sight Rajab moon",
+		"Ruet-e-Hilal Committee meets on Friday to sight Rajab moon",
+	} {
+		items := []Item{art("a", title, "https://a/1")}
+		if got := Extract(items, decCands, rajab); len(got) != 0 {
+			t.Errorf("%q: previews must be skipped, got %+v", title, got)
+		}
 	}
 }
 
