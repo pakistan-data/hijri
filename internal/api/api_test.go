@@ -358,6 +358,24 @@ func TestTodayBadTZIsNotEchoed(t *testing.T) {
 	}
 }
 
+// Empty path segments are rejected before a lookup, so they cannot become
+// separate cache entries for the same zone.
+func TestTodayEmptyZoneSegmentsRejected(t *testing.T) {
+	ts := newServerAt(t, fixedNow)
+	defer ts.Close()
+	for _, path := range []string{"/v1/today?tz=Asia//Karachi", "/v1/today?tz=Asia///Karachi", "/v1/today?tz=/Asia/Karachi", "/v1/today?tz=Asia/Karachi/"} {
+		resp := get(t, ts, path, nil)
+		b, err := io.ReadAll(resp.Body)
+		closeBody(t, resp)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if resp.StatusCode != http.StatusBadRequest || !strings.Contains(string(b), `"code":"bad_timezone"`) {
+			t.Errorf("%s: status = %d, body = %s, want 400 bad_timezone", path, resp.StatusCode, b)
+		}
+	}
+}
+
 // Positive control: every legal character class still works, and a
 // well-formed name that is not in the tz database is refused with a fixed
 // message that does not echo the input.
