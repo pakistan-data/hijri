@@ -406,6 +406,15 @@ make help     # all targets
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the project layout and conventions,
 and [SECURITY.md](SECURITY.md) to report a vulnerability.
 
+## Licence
+
+The code and the data in [`internal/data/overrides.json`](internal/data/overrides.json)
+are released under the [MIT License](./LICENSE). The initial set of month starts
+was imported from [`pakistan-hijri/hijri-api`](https://github.com/pakistan-hijri/hijri-api)
+(MIT, copyright Muhammad Shaheer); each entry keeps its original source links.
+See [Acknowledgements](#acknowledgements) for what was reused and what was
+reimplemented.
+
 ## Acknowledgements
 
 This project is inspired by and reimplements the domain rules and design patterns of [`pakistan-hijri/hijri-api`](https://github.com/pakistan-hijri/hijri-api) (MIT) (moved from shaheeranser/hijri-api).
