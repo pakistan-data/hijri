@@ -35,8 +35,10 @@ func (h HijriMonth) Next() HijriMonth {
 
 // Override is a single confirmed month start.
 type Override struct {
-	Hijri   HijriMonth
-	Start   date.Date
+	Hijri HijriMonth
+	Start date.Date
+	// Sources is shared with the immutable Set when returned by Lookup, First
+	// or Latest; callers must not modify it. Entries returns a deep copy.
 	Sources []string
 }
 
@@ -247,10 +249,14 @@ func (s *Set) Hash() string { return s.hash }
 func (s *Set) Len() int { return len(s.entries) }
 
 // Entries returns the overrides in ascending Gregorian order. The returned
-// slice is a copy and may be modified by the caller.
+// slice and each Sources slice are copies, so the caller may modify them
+// without changing the set.
 func (s *Set) Entries() []Override {
 	out := make([]Override, len(s.entries))
-	copy(out, s.entries)
+	for i, e := range s.entries {
+		out[i] = e
+		out[i].Sources = append([]string(nil), e.Sources...)
+	}
 	return out
 }
 

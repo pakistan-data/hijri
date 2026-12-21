@@ -36,6 +36,21 @@ func TestParseValid(t *testing.T) {
 	}
 }
 
+func TestEntriesReturnsDeepCopy(t *testing.T) {
+	s, err := Parse([]byte(validThree))
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := s.Entries()
+	entries[1].Sources[0] = "https://evil.example/"
+	entries[1].Start = date.Date{Year: 2030, Month: 1, Day: 1}
+
+	got, ok := s.Lookup(1448, 5)
+	if !ok || got.Sources[0] != "https://b.example/2" || got.Start.String() != "2026-10-13" {
+		t.Errorf("Lookup after mutating Entries = %+v, want the set unchanged", got)
+	}
+}
+
 func TestParseRejects(t *testing.T) {
 	cases := []struct {
 		name    string
