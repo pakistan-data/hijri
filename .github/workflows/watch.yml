@@ -145,9 +145,15 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
           bash scripts/apply-proposal.sh run.json internal/data/overrides.json
-          # A proposal that breaks continuity or the source audit must never
-          # become a pull request.
-          go test ./internal/data/ ./internal/overrides/
+          # Parse and continuity must hold before anything is pushed. A draft
+          # may carry Google News links or look like one wire story, so the
+          # source audit is expected to fail until a person edits it.
+          go test ./internal/overrides/
+          if [ "$DRAFT" = true ]; then
+            go test ./internal/data/ -run '^(TestOverridesParse|TestOverridesContinuity)$'
+          else
+            go test ./internal/data/
+          fi
           git add internal/data/overrides.json
           git commit -m "data: add $MONTH start (proposed by the watcher)"
           git push origin "$branch"
@@ -158,6 +164,7 @@ jobs:
           if [ "$DRAFT" = true ]; then draft=(--draft); fi
           if ! gh pr create --base "$base" --head "$branch" \
             --title "data: add $MONTH start" \
+            --label data \
             --body-file pr-body.md "${draft[@]}"; then
             # A branch with no pull request behind it means nobody has seen
             # this proposal, and the guard above would report it as an orphan
