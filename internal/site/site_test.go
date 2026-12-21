@@ -2,11 +2,15 @@ package site
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
+	"html"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -112,5 +116,50 @@ func TestBuildWritesOpenAPI(t *testing.T) {
 	}
 	if strings.Contains(string(raw), "openapi") {
 		t.Error("openapi.json must not be listed in index.json files")
+	}
+}
+
+// The landing page, the 404 page and the icons are published, and every
+// relative link on the landing page resolves to a file in the copy.
+func TestPages(t *testing.T) {
+	set, err := overrides.Parse(data.OverridesJSON())
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if err := Build(set, dir, "test"); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []string{"index.html", "404.html", "favicon.svg", "favicon.ico", "apple-touch-icon.png"} {
+		if fi, err := os.Stat(filepath.Join(dir, f)); err != nil || fi.Size() == 0 {
+			t.Errorf("%s: %v", f, err)
+		}
+	}
+	page, err := os.ReadFile(filepath.Join(dir, "index.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(page)
+
+	m := regexp.MustCompile(`(?s)<style>(.*?)</style>`).FindStringSubmatch(body)
+	if m == nil {
+		t.Fatal("no <style>")
+	}
+	sum := sha256.Sum256([]byte(m[1]))
+	if want := "'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"; !strings.Contains(html.UnescapeString(body), want) {
+		t.Errorf("the page's CSP does not allow its own style (%s)", want)
+	}
+	if strings.Contains(body, "<script") {
+		t.Error("page contains a script")
+	}
+
+	links := regexp.MustCompile(`(?:href|src)="([^":]+)"`).FindAllStringSubmatch(body, -1)
+	if len(links) < 8 {
+		t.Fatalf("found only %d relative links", len(links))
+	}
+	for _, l := range links {
+		if _, err := os.Stat(filepath.Join(dir, filepath.FromSlash(l[1]))); err != nil {
+			t.Errorf("link %q: %v", l[1], err)
+		}
 	}
 }

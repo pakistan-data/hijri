@@ -17,7 +17,7 @@ import (
 var version = "dev"
 
 func main() {
-	out := flag.String("out", "_site", "directory to write; its v1/ and index.html are replaced")
+	out := flag.String("out", "_site", "directory to write; its v1/, index.html, 404.html and icons are replaced")
 	flag.StringVar(&version, "version", version, "version reported in v1/meta.json")
 	flag.Parse()
 
