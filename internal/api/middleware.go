@@ -84,10 +84,10 @@ func corsMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-// securityHeaders marks every response as a JSON-only resource: nothing on it
-// may be framed, scripted or loaded, and no Referer is sent onward. HSTS is
-// left to the TLS terminator (Vercel or the CDN), which knows whether the
-// deployment is HTTPS-only.
+// securityHeaders marks every response JSON-only by default (the browser
+// landing page replaces the CSP): nothing on it may be framed, scripted or
+// loaded, and no Referer is sent onward. HSTS is left to the TLS terminator
+// (Vercel or the CDN), which knows whether the deployment is HTTPS-only.
 func securityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
@@ -141,7 +141,8 @@ var allowedQuery = map[string][]string{
 // so they get its 404/405 JSON envelope even when they carry a query string.
 func knownRoute(path string) bool {
 	switch path {
-	case "/", "/v1/meta", "/v1/today", "/v1/convert", "/v1/overrides", "/healthz", "/readyz":
+	case "/", "/v1/meta", "/v1/today", "/v1/convert", "/v1/overrides", "/healthz", "/readyz",
+		"/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/robots.txt":
 		return true
 	}
 	parts := strings.Split(strings.TrimPrefix(path, "/"), "/")

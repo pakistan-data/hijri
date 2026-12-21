@@ -9,4 +9,8 @@
 *.sh text eol=lf
 internal/data/overrides.json text eol=lf
 
+# Icons served by internal/api (embedded in the binary).
+*.ico binary
+*.png binary
+
 go.sum linguist-generated

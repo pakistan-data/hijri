@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Crescent moon and star">
+<rect width="64" height="64" rx="14" fill="#0f6b52"/>
+<mask id="m"><rect width="64" height="64" fill="#fff"/><circle cx="37.5" cy="28" r="16" fill="#000"/></mask>
+<circle cx="28.5" cy="33" r="19" fill="#fff" mask="url(#m)"/>
+<polygon points="44.5,16.5 45.9695,20.4775 50.2063,20.6459 46.8776,23.2725 48.0267,27.3541 44.5,25 40.9733,27.3541 42.1224,23.2725 38.7937,20.6459 43.0305,20.4775" fill="#fff"/>
+</svg>
