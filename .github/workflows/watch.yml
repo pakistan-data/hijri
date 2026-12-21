@@ -145,6 +145,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
           bash scripts/apply-proposal.sh run.json internal/data/overrides.json
+          # A proposal that breaks continuity or the source audit must never
+          # become a pull request.
+          go test ./internal/data/ ./internal/overrides/
           git add internal/data/overrides.json
           git commit -m "data: add $MONTH start (proposed by the watcher)"
           git push origin "$branch"

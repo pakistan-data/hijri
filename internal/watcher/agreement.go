@@ -4,6 +4,7 @@ import (
 	"sort"
 
 	"github.com/pakistan-data/hijri/internal/date"
+	"github.com/pakistan-data/hijri/internal/httpsurl"
 	"github.com/pakistan-data/hijri/internal/overrides"
 )
 
@@ -48,6 +49,11 @@ func ResolveAgreement(sightings []Sighting) (*Agreement, []date.Date) {
 	for _, s := range sightings {
 		pub := PublisherFamily(s.Item.Publisher)
 		if isAggregator(pub) {
+			continue
+		}
+		// A source link that cannot be added to overrides.json must not count
+		// toward agreement: the proposal could never be merged.
+		if httpsurl.Validate(s.Item.Link) != nil {
 			continue
 		}
 		pubs, ok := byDate[s.Candidate]
