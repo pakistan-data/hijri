@@ -168,6 +168,12 @@ func knownRoute(path string) bool {
 // keys, and non-canonical query order or escaping.
 func canonicalURL(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// A wrong method is a 405 from the mux even when the query is invalid;
+		// method validation comes before parameter validation.
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			next.ServeHTTP(w, r)
+			return
+		}
 		// RawPath is set only when the encoded path differs from the default
 		// encoding of Path, so every canonical route has RawPath == "".
 		if r.URL.RawPath != "" || strings.Contains(r.URL.Path, "//") || strings.Contains(r.URL.Path, "/.") {
