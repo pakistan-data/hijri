@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/pakistan-data/hijri/internal/audit"
 	"github.com/pakistan-data/hijri/internal/hijri"
 	"github.com/pakistan-data/hijri/internal/httpsurl"
 	"github.com/pakistan-data/hijri/internal/overrides"
@@ -186,7 +187,7 @@ func (r *Refresher) once(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("rejecting remote overrides: %w", err)
 	}
-	if errs := set.Audit(); len(errs) > 0 {
+	if errs := audit.Check(set); len(errs) > 0 {
 		return fmt.Errorf("rejecting remote overrides: %w", errors.Join(errs...))
 	}
 	cur, _ := v.Latest()

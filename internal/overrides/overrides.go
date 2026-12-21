@@ -8,13 +8,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/url"
 	"sort"
 	"strings"
 
 	"github.com/pakistan-data/hijri/internal/date"
 	"github.com/pakistan-data/hijri/internal/httpsurl"
-	"github.com/pakistan-data/hijri/internal/publisher"
 )
 
 // HijriMonth identifies a Hijri calendar month.
@@ -37,8 +35,10 @@ func (h HijriMonth) Next() HijriMonth {
 
 // Override is a single confirmed month start.
 type Override struct {
-	Hijri   HijriMonth
-	Start   date.Date
+	Hijri HijriMonth
+	Start date.Date
+	// Sources is shared with the immutable Set when returned by Lookup, First
+	// or Latest; callers must not modify it. Entries returns a deep copy.
 	Sources []string
 }
 
@@ -249,10 +249,14 @@ func (s *Set) Hash() string { return s.hash }
 func (s *Set) Len() int { return len(s.entries) }
 
 // Entries returns the overrides in ascending Gregorian order. The returned
-// slice is a copy and may be modified by the caller.
+// slice and each Sources slice are copies, so the caller may modify them
+// without changing the set.
 func (s *Set) Entries() []Override {
 	out := make([]Override, len(s.entries))
-	copy(out, s.entries)
+	for i, e := range s.entries {
+		out[i] = e
+		out[i].Sources = append([]string(nil), e.Sources...)
+	}
 	return out
 }
 
@@ -376,46 +380,4 @@ func (h HijriMonth) Prev() HijriMonth {
 		return HijriMonth{Year: h.Year - 1, Month: 12}
 	}
 	return HijriMonth{Year: h.Year, Month: h.Month - 1}
-}
-
-// Audit reports problems that leave a set parseable but unfit to serve:
-// fewer than two sources, Google News redirects instead of publisher URLs,
-// a repeated outlet within one entry (hosts are compared after alias
-// resolution, so thenews.pk and thenews.com.pk are the same outlet), and
-// sources that all belong to one ownership family (publisher.Family), which
-// republish each other's copy and so count once.
-func (s *Set) Audit() []error {
-	var errs []error
-	for _, e := range s.entries {
-		if len(e.Sources) < 2 {
-			errs = append(errs, &ValidationError{Key: e.Hijri.String(),
-				Reason: fmt.Sprintf("%d source(s); need at least 2 independent publishers", len(e.Sources))})
-		}
-		seen := make(map[string]bool)
-		families := make(map[string]bool)
-		for i, src := range e.Sources {
-			u, err := url.Parse(src)
-			if err != nil {
-				continue // Parse already rejected unparseable URLs
-			}
-			host := publisher.Canonical(u.Hostname())
-			if host == "news.google.com" {
-				errs = append(errs, &ValidationError{Key: e.Hijri.String(),
-					Reason: fmt.Sprintf("source[%d] is a Google News redirect; use the publisher URL", i)})
-			}
-			if seen[host] {
-				errs = append(errs, &ValidationError{Key: e.Hijri.String(),
-					Reason: fmt.Sprintf("source[%d] duplicates host %q; sources must be independent", i, host)})
-			}
-			seen[host] = true
-			families[publisher.Family(host)] = true
-		}
-		// Only with two or more distinct outlets: a lone or repeated source
-		// has already been reported above.
-		if len(seen) >= 2 && len(families) < 2 {
-			errs = append(errs, &ValidationError{Key: e.Hijri.String(),
-				Reason: "all sources share one owner (for example APP and Radio Pakistan); add an independent outlet"})
-		}
-	}
-	return errs
 }
