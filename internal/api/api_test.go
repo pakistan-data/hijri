@@ -395,6 +395,9 @@ func TestTodayAcceptsZoneNameCharacters(t *testing.T) {
 	if resp.StatusCode != http.StatusBadRequest || !strings.Contains(string(b), "unknown timezone") {
 		t.Errorf("status = %d, body = %s, want the unknown-timezone message", resp.StatusCode, b)
 	}
+	if !strings.Contains(string(b), "case-sensitive") {
+		t.Errorf("status = %d, body = %s, want a hint that IANA names are case-sensitive", resp.StatusCode, b)
+	}
 	if strings.Contains(string(b), "Not/AZone") {
 		t.Errorf("error message reflects the input: %s", b)
 	}

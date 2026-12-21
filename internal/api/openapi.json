@@ -93,7 +93,7 @@
               "default": "Asia/Karachi"
             },
             "example": "Asia/Karachi",
-            "description": "An IANA zone name. Encode a literal `+` as `%2B`."
+            "description": "An IANA zone name, case-sensitive. Encode a literal `+` as `%2B`."
           }
         ],
         "responses": {

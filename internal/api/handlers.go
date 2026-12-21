@@ -104,7 +104,8 @@ func (s *Server) handleToday(w http.ResponseWriter, r *http.Request) {
 	}
 	loc, err := loadLocation(tz)
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "bad_timezone", "unknown timezone", "tz")
+		writeError(w, http.StatusBadRequest, "bad_timezone",
+			"unknown timezone; IANA names are case-sensitive, for example Asia/Karachi", "tz")
 		return
 	}
 	now := s.now().In(loc)

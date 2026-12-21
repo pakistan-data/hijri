@@ -71,7 +71,8 @@ Path numbers are fixed width (`/v1/hijri/1448/06/01`, not `/1448/6/1`). Only the
 query parameters listed above are accepted; anything else is a 400. Query
 parameters must appear in the documented order, and `/` in `tz` stays unescaped
 (`/v1/today?tz=Asia/Karachi`, not `?tz=Asia%2FKarachi`); other spellings return
-400. CORS is open (`Access-Control-Allow-Origin: *`).
+400. IANA zone names are case-sensitive (`Asia/Karachi`, not `asia/karachi`).
+CORS is open (`Access-Control-Allow-Origin: *`).
 
 A `+` in a query string decodes to a space, so encode it as `%2B`:
 `/v1/today?tz=Etc/GMT%2B5`.
