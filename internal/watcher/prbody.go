@@ -127,6 +127,6 @@ func (r *RunResult) PRBody() string {
 	fmt.Fprintf(&b, "- [ ] This implies the previous month had **%d days** (moon %s); the articles should say so.\n", days, verdict)
 	fmt.Fprintf(&b, "- [ ] The month name is %s.\n", name)
 	b.WriteString("\nMerging updates `internal/data/overrides.json`. Instances that follow it with " +
-		"`OVERRIDES_URL` pick the change up at their next refresh; others need a new release.\n")
+		"`OVERRIDES_URL` pick the change up at their next refresh; others pick it up when redeployed.\n")
 	return b.String()
 }

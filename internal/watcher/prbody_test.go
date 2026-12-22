@@ -22,10 +22,14 @@ func TestPRBody(t *testing.T) {
 	for _, want := range []string{
 		"Rajab 1448", "Friday / جمعہ", "Saturday / ہفتہ", "← proposed",
 		"https://a/1", "Rajab (moon) sighted", "c.example", "zonal committee", "29 days",
+		"pick it up when redeployed",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("PR body missing %q:\n%s", want, body)
 		}
+	}
+	if strings.Contains(body, "need a new release") {
+		t.Errorf("PR body still says a release is needed:\n%s", body)
 	}
 	if (&RunResult{}).PRBody() != "" {
 		t.Error("no agreement must give an empty body")
