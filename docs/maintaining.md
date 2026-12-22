@@ -128,13 +128,15 @@ Open every source link and check that:
 - CI is green. It runs `go test ./internal/data/...`, which checks the month length, source
   independence and the ownership rules.
 
-If CI fails because a source URL reads like a preview, or says "sighted" against
-the month length, open the article. If it confirms the date, add the URL and the
-reason to `internal/data/source_reviews.json`.
+If the data checks fail because a source URL reads like a preview, or says
+"sighted" against the month length, open the article. If it confirms the
+date, add the URL and the reason to `internal/data/source_reviews.json`.
 
-A pull request opens as a **draft** for one of two reasons, and its description
+A pull request opens as a **draft** for one of three reasons, and its description
 says which:
 
+- The data checks (`go test ./internal/data/`) failed, usually because of the
+  wording of a source URL; see above.
 - Some sources are still Google News links. Replace each with the publisher's
   own article URL.
 - Two of the counted sources read like one story ("possible wire copy"). Open
