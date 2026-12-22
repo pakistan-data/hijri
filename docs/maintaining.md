@@ -125,7 +125,7 @@ Open every source link and check that:
 - it gives the same date as the pull request;
 - there are at least two sources from independent outlets;
 - for a catch-up run, each article was published around that announcement;
-- CI is green. It runs `go test ./internal/data/...`, which checks the month length, source
+- CI is green. It runs `go test ./...`, including the data checks for the month length, source
   independence and the ownership rules.
 
 If the data checks fail because a source URL reads like a preview, or says
@@ -135,7 +135,7 @@ date, add the URL and the reason to `internal/data/source_reviews.json`.
 A pull request opens as a **draft** for one of three reasons, and its description
 says which:
 
-- The data checks (`go test ./internal/data/`) failed, usually because of the
+- The tests (`go test ./...`) failed, usually because of the
   wording of a source URL; see above.
 - Some sources are still Google News links. Replace each with the publisher's
   own article URL.
