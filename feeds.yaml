@@ -70,3 +70,7 @@ feeds:
   - url: https://en.dailypakistan.com.pk/feed/
     publisher: en.dailypakistan.com.pk
     enabled: true
+
+  - url: https://www.24newshd.tv/rss/pakistan
+    publisher: 24newshd.tv
+    enabled: true
