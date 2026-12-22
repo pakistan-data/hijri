@@ -164,6 +164,9 @@ jobs:
           git add internal/data/overrides.json
           git commit -m "data: add $MONTH start (proposed by the watcher)"
           git push origin "$branch"
+          # The label is not one of GitHub's defaults; create it if it is
+          # missing so gh pr create does not fail on a fresh repository.
+          gh label create data --description "Month start corrections" --color 0E8A16 2>/dev/null || true
           draft=()
           # Google News links must be replaced by the publishers' own article
           # URLs, and a suspected wire copy or a failed data check needs a
