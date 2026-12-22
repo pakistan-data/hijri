@@ -163,3 +163,24 @@ func TestPages(t *testing.T) {
 		}
 	}
 }
+
+// The 404 page links its icons absolutely and is also reached through the live
+// server's /static proxy, so its policy must name the Pages origin.
+func TestNotFoundPageAllowsItsIcons(t *testing.T) {
+	set, err := overrides.Parse(data.OverridesJSON())
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if err := Build(set, dir, "test"); err != nil {
+		t.Fatal(err)
+	}
+	page, err := os.ReadFile(filepath.Join(dir, "404.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := html.UnescapeString(string(page))
+	if want := "img-src 'self' https://pakistan-data.github.io/hijri/;"; !strings.Contains(body, want) {
+		t.Errorf("404.html policy lacks %q", want)
+	}
+}
