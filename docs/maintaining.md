@@ -86,6 +86,13 @@ that reads like a preview, or names a private committee, rejects the item
 even if the headline announces a sighting. This is deliberate; look for such
 items under `rejected` in `run.json`.
 
+A date is matched by one of three rules, tried in order: an explicit date in
+the text (`explicit-date`); the direction alone when the item names no
+candidate date (`direction-only`); or a weekday — "tomorrow", "Friday" —
+resolved against the publish date (`relative-date`). Each sighting in
+`run.json` records which rule matched it, so the evidence behind a proposed
+date can be checked against how it was read.
+
 Google News is recognised by host (`news.google.com`), not by a substring in
 the URL. Its titles are stripped of the " - Outlet" suffix before reading and
 its summaries are never searched; an item in a Google News feed uses the outlet
