@@ -389,6 +389,10 @@ Pages → Source: **GitHub Actions**. It runs on every push to `main` that chang
 more than documentation or repository tooling, like the deploy. Run it by hand
 from the Actions tab if needed.
 
+The same files are also reachable at `https://hijri.vercel.app/static/`, which
+Vercel proxies from GitHub Pages. If Vercel is down, use the
+`pakistan-data.github.io/hijri` address instead.
+
 Each file is the body the API returns for that path, with `.json` added:
 
 | File | Holds |
