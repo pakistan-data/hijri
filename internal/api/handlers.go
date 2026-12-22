@@ -111,8 +111,14 @@ func (s *Server) handleToday(w http.ResponseWriter, r *http.Request) {
 	now := s.now().In(loc)
 	d := date.Date{Year: now.Year(), Month: int(now.Month()), Day: now.Day()}
 
-	next := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, loc)
-	ttl := min(60, int(next.Sub(now).Seconds()))
+	// Time left in the day, counted on the wall clock: where a clock change
+	// skips midnight, time.Date for tomorrow 00:00 can name an instant that has
+	// already passed, which made the TTL negative.
+	left := 24*3600 - (now.Hour()*3600 + now.Minute()*60 + now.Second())
+	if now.Nanosecond() > 0 {
+		left-- // whole seconds only, never past midnight
+	}
+	ttl := min(60, left)
 
 	res, err := s.resolver.Resolve(d)
 	if errors.Is(err, hijri.ErrOutOfRange) {
