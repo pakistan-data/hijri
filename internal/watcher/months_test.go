@@ -147,7 +147,7 @@ func TestMonthVariantsDoNotCollide(t *testing.T) {
 	}
 }
 
-// Spellings taken from real headlines about these months.
+// Spellings used in headlines about these months.
 func TestMonthRegexpMatchesPublishedSpellings(t *testing.T) {
 	for headline, month := range map[string]int{
 		"Jamadi-ul-Awwal moon sighted, first day to fall on Tuesday":             5,
@@ -156,6 +156,10 @@ func TestMonthRegexpMatchesPublishedSpellings(t *testing.T) {
 		"Jumada-ul-Sani moon not sighted in Pakistan":                            6,
 		"Jamadi-ul-Sani Moon Not Sighted in Pakistan; First Day on Nov. 12":      6,
 		"Jumada al-Thani moon not sighted in Pakistan":                           6,
+		"Jumada al-Akhir moon sighted in Pakistan":                               6,
+		"Jumada-ul-Akhir moon sighted in Pakistan":                               6,
+		"Jumada al-Thaniyah moon sighted in Pakistan":                            6,
+		"Jumada al-Thaniya moon sighted in Pakistan":                             6,
 	} {
 		if !monthRegexp(month).MatchString(headline) {
 			t.Errorf("month %d not recognised in %q", month, headline)

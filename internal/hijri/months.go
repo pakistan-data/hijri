@@ -21,6 +21,7 @@ func MonthNameVariants(month int) []string {
 			"Jumadi ul Awwal", "Jumadi ul Awal", "Jumadi al-Awwal", "Jumadi al-Awal", "Jumada ul Ula", "Jamadi ul Ula"}
 	case 6:
 		return []string{"Jamadi ul Sani", "Jamadi us Sani", "Jamadi ul Thani", "Jamadi al Thani", "Jumada al-Thani", "Jumada al-Akhirah", "Jamadi ul Akhir",
+			"Jumada al-Akhir", "Jumada ul Akhir", "Jumada al-Thaniyah", "Jumada al-Thaniya",
 			"Jumada al-Akhira", "Jumada ul Thani", "Jumadi ul Sani", "Jumadi us Sani", "Jumadi ul Thani", "Jumadi al-Thani", "Jamadu Sani",
 			"Jumada ul Sani", "Jumada us Sani"}
 	case 7:
