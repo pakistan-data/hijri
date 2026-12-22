@@ -164,10 +164,11 @@ func knownRoute(path string) bool {
 }
 
 // canonicalURL rejects URL spellings that would be a second cache entry for
-// an existing value: percent-encoded paths, "//" segments, unknown or repeated
-// query keys, and non-canonical query order or escaping. A query on "/" is
-// redirected to the clean URL instead, because share links add tracking
-// parameters to the landing page. Dot-prefixed paths ("/.env", "/v1/./meta",
+// an existing value: percent-encoded paths, "//" segments, and unknown or
+// repeated query keys. Non-canonical query order or escaping on a valid query
+// redirects to the canonical URL instead of answering 400. A query on "/" is
+// redirected to the clean URL too, because share links add tracking parameters
+// to the landing page. Dot-prefixed paths ("/.env", "/v1/./meta",
 // "/.well-known/...") are not routes: they answer 404 like any unknown path,
 // before ServeMux can clean a "/." segment with a 301 and an HTML body.
 func canonicalURL(next http.Handler) http.Handler {
@@ -221,10 +222,15 @@ func canonicalURL(next http.Handler) http.Handler {
 			// A request that fails input validation gets a no-store error from
 			// the handler, so it cannot occupy a cache entry; let the handler
 			// report its specific error instead of rewriting it as bad_param.
-			if maySucceed(r.URL.Path, q) && rq != canonicalQuery(allowed, q) {
-				writeError(w, http.StatusBadRequest, "bad_param",
-					"query parameters are not in canonical form", "")
-				return
+			// Equivalent spellings of a valid query redirect to the canonical
+			// URL, so clients that percent-encode "/" or reorder parameters
+			// still work while sharing one cache entry.
+			if maySucceed(r.URL.Path, q) {
+				if canonical := canonicalQuery(allowed, q); rq != canonical {
+					w.Header().Set("Cache-Control", "no-store")
+					http.Redirect(w, r, r.URL.Path+"?"+canonical, http.StatusPermanentRedirect)
+					return
+				}
 			}
 		}
 		next.ServeHTTP(w, r)
