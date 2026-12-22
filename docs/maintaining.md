@@ -84,10 +84,9 @@ in `run.json`.
 Google News is recognised by host (`news.google.com`), not by a substring in
 the URL. Its titles are stripped of the " - Outlet" suffix before reading and
 its summaries are never searched; an item in a Google News feed uses the outlet
-suffix as its publisher even when the link is a direct publisher URL. Two known
-parser limits: a positive headline that says only "visible" without "sighted"
-states no direction, and an intensifier such as "no doubt moon sighted" is read
-as not-sighted.
+suffix as its publisher even when the link is a direct publisher URL. One known
+parser limit: a positive headline that says only "visible" without "sighted"
+states no direction.
 
 The workflow makes one proposal per month, so a pull request you reject is not
 proposed again every hour. What happens next depends on the pull request:
