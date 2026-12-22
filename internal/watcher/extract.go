@@ -48,7 +48,6 @@ var (
 	// "no moon sighted", "no Rajab moon sighted" and "no moon was sighted":
 	// one adjective may sit between "no" and the moon word, and auxiliaries
 	// may sit between the moon word and the outcome.
-	// Known limit: "no doubt moon sighted" reads as not sighted.
 	notSightedRe = regexp.MustCompile(`(?i)\b(?:not|nowhere)\b(?:\W+\w+){0,3}?\W+(?:sighted|sighting|seen|visible)\b` +
 		`|\bno\W+(?:sighted|sighting|seen|visible)\b` +
 		`|\bno\b(?:\W+\w+){0,1}?\W+(?:moon|crescent|hilal)\b(?:\W+\w+){0,3}?\W+(?:sighted|sighting|seen|visible)\b`)
@@ -57,6 +56,10 @@ var (
 	// leftover "sighted"/"seen".
 	contractionRe = regexp.MustCompile(`(?i)\b([a-z]+)n['’]t\b`)
 	cannotRe      = regexp.MustCompile(`(?i)\bcannot\b`)
+	// "no doubt", "no dispute" and friends are intensifiers, not denials:
+	// they must not let "no" reach a moon word in notSightedRe, or "no doubt
+	// moon sighted" reads as not sighted.
+	noFillerRe = regexp.MustCompile(`(?i)\bno\s+(?:doubt|dispute|confusion|controversy|question|difference|disagreement)\b`)
 	// "if"/"whether" mark a preview in a headline but are common in body text.
 	tentativeTitleRe = regexp.MustCompile(`(?i)\b(?:if|whether)\b`)
 
@@ -253,8 +256,11 @@ func sightingDirection(text string) direction {
 }
 
 // normalizeNegations expands the negative contractions that carry "not"
-// without a separate word, so the direction regexes see it.
+// without a separate word, so the direction regexes see it, and strips the
+// intensifiers that would otherwise let "no" reach a moon word and read a
+// sighting as a denial.
 func normalizeNegations(text string) string {
+	text = noFillerRe.ReplaceAllString(text, " ")
 	text = cannotRe.ReplaceAllString(text, "can not")
 	return contractionRe.ReplaceAllString(text, "$1 not")
 }

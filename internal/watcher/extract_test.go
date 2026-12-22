@@ -551,6 +551,10 @@ func TestSightingDirectionNo(t *testing.T) {
 		// Two words between "no" and the moon word are not a denial.
 		"No dispute as Rajab moon sighted": dirSighted,
 		"No doubt Rajab moon sighted":      dirSighted,
+		// The intensifier is stripped before matching, so "no" cannot reach
+		// the moon word even when no month name sits between them.
+		"No doubt moon sighted":            dirSighted,
+		"No doubt, Rajab moon not sighted": dirNotSighted,
 		// Auxiliaries between the moon word and the outcome.
 		"No moon was sighted in Pakistan":   dirNotSighted,
 		"No crescent was seen in Pakistan":  dirNotSighted,
