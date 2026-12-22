@@ -3,5 +3,12 @@
   "framework": "go",
   "git": {
     "deploymentEnabled": false
-  }
+  },
+  "redirects": [
+    { "source": "/static", "destination": "/static/", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/static/", "destination": "https://pakistan-data.github.io/hijri/" },
+    { "source": "/static/:path*", "destination": "https://pakistan-data.github.io/hijri/:path*" }
+  ]
 }
