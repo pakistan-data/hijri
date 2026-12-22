@@ -21,11 +21,12 @@ const (
 	repoURL  = "https://github.com/pakistan-data/hijri"
 )
 
-var pageCSP = func() string {
+// pageCSP allows the pages' one inline style, by hash, and images from imgSrc.
+func pageCSP(imgSrc string) string {
 	sum := sha256.Sum256([]byte(api.LandingCSS))
 	return "default-src 'none'; style-src 'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) +
-		"'; img-src 'self'; base-uri 'none'; form-action 'none'"
-}()
+		"'; img-src " + imgSrc + "; base-uri 'none'; form-action 'none'"
+}
 
 // The page has no comments in its CSS or HTML: html/template strips them, which
 // would change the style's hash.
@@ -109,18 +110,20 @@ func writePages(w *writer, idx index) error {
 	add("v1/openapi.json", "/v1/openapi.json", "The OpenAPI description of the API")
 
 	data := pageData{
-		CSP: pageCSP, Live: liveURL, Repo: repoURL, Files: files,
+		Live: liveURL, Repo: repoURL, Files: files,
 		Coverage: idx.From + " to " + idx.To, Hash: idx.DataHash,
 	}
-	for name, base := range map[string]struct {
-		notFound bool
-		base     string
+	for name, page := range map[string]struct {
+		notFound     bool
+		base, imgSrc string
 	}{
-		"index.html": {false, ""},
-		"404.html":   {true, pagesURL + "/"},
+		"index.html": {false, "", "'self'"},
+		// Through the live server's /static proxy the 404 page is not on the
+		// Pages origin, so 'self' alone would block its absolute icon links.
+		"404.html": {true, pagesURL + "/", "'self' " + pagesURL + "/"},
 	} {
 		d := data
-		d.NotFound, d.Base = base.notFound, base.base
+		d.NotFound, d.Base, d.CSP = page.notFound, page.base, pageCSP(page.imgSrc)
 		var buf bytes.Buffer
 		if err := pageTmpl.Execute(&buf, d); err != nil {
 			return fmt.Errorf("render %s: %w", name, err)
