@@ -41,7 +41,7 @@
     "/": {
       "get": {
         "summary": "Index",
-        "description": "The schema version, a link to the docs and the list of endpoints. A client that asks for `text/html`, such as a browser, gets an HTML landing page instead; the answer varies on `Accept`.",
+        "description": "The schema version, a link to the docs and the list of endpoints. A client that asks for `text/html`, such as a browser, gets an HTML landing page instead; the answer varies on `Accept`. A query string on `/` redirects to the clean URL.",
         "tags": [
           "Service"
         ],
@@ -61,6 +61,20 @@
                 "schema": {
                   "$ref": "#/components/schemas/Index"
                 }
+              }
+            }
+          },
+          "302": {
+            "description": "A query string on `/` redirects to the clean URL.",
+            "headers": {
+              "Location": {
+                "description": "The clean URL, `/`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
               }
             }
           },

@@ -146,6 +146,37 @@ func TestLandingPage(t *testing.T) {
 	}
 }
 
+// Share links add tracking parameters to "/". They must still open the page
+// by redirecting to the clean URL, not fail with a 400.
+func TestIndexQueryRedirects(t *testing.T) {
+	ts := newServerAt(t, fixedNow)
+	defer ts.Close()
+	for _, path := range []string{"/?fbclid=abc", "/?utm_source=x&utm_medium=y", "/?"} {
+		resp := getNoRedirect(t, ts, path, map[string]string{"Accept": browserAccept})
+		closeBody(t, resp)
+		if resp.StatusCode != http.StatusFound {
+			t.Errorf("%s: status = %d, want 302", path, resp.StatusCode)
+		}
+		if loc := resp.Header.Get("Location"); loc != "/" {
+			t.Errorf("%s: Location = %q, want /", path, loc)
+		}
+		if cc := resp.Header.Get("Cache-Control"); cc != "no-store" {
+			t.Errorf("%s: Cache-Control = %q, want no-store", path, cc)
+		}
+	}
+
+	// Following the redirect reaches the landing page for a browser.
+	resp := get(t, ts, "/?fbclid=abc", map[string]string{"Accept": browserAccept})
+	ct := resp.Header.Get("Content-Type")
+	body := readBody(t, resp)
+	if resp.StatusCode != http.StatusOK || !strings.HasPrefix(ct, "text/html") {
+		t.Errorf("following the redirect: status = %d, Content-Type = %q", resp.StatusCode, ct)
+	}
+	if !strings.Contains(body, "Hijri dates for Pakistan") {
+		t.Error("following the redirect did not reach the landing page")
+	}
+}
+
 func TestLandingPageETag(t *testing.T) {
 	ts := newServerAt(t, fixedNow)
 	defer ts.Close()
