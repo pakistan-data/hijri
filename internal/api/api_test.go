@@ -307,6 +307,27 @@ func TestTodayCacheControl(t *testing.T) {
 	}
 }
 
+// Where a clock change skips midnight, the TTL must not go negative.
+func TestTodayTTLWhereMidnightIsSkipped(t *testing.T) {
+	for _, c := range []struct {
+		tz   string
+		now  time.Time
+		want string
+	}{
+		{"America/Santiago", time.Date(2026, 9, 6, 3, 0, 30, 0, time.UTC), "s-maxage=60"},
+		{"America/Havana", time.Date(2026, 3, 8, 4, 0, 30, 0, time.UTC), "s-maxage=60"},
+		{"Asia/Karachi", time.Date(2026, 11, 14, 18, 59, 30, 0, time.UTC), "s-maxage=30"},
+	} {
+		ts := newServerAt(t, c.now)
+		resp := get(t, ts, "/v1/today?tz="+c.tz, nil)
+		if cc := resp.Header.Get("Cache-Control"); !strings.HasSuffix(cc, c.want) {
+			t.Errorf("%s: Cache-Control = %q, want suffix %q", c.tz, cc, c.want)
+		}
+		closeBody(t, resp)
+		ts.Close()
+	}
+}
+
 func TestTodayBadTZ(t *testing.T) {
 	ts := newServer(t)
 	defer ts.Close()
