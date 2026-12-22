@@ -712,13 +712,11 @@ func TestBadInput(t *testing.T) {
 		{"/v1/convert?from=gregorian&&date=2026-11-12", 400},
 		{"/v1/convert?from=gregorian&date=2026-11-12&x=1", 400},
 		{"/v1/convert?from=gregorian&from=hijri&date=2026-11-12", 400},
-		{"/v1/convert?date=2026-11-12&from=gregorian", 400}, // canonical parameter order
+		{"/v1/convert?date=nope&from=gregorian", 400}, // invalid values do not redirect
 		{"/v1/convert?from=gregorian&date=2026-11-12&date=2026-11-12", 400},
-		{"/v1/convert?from=gr%65gorian&date=2026-11-12", 400}, // percent-encoded value
 		{"/v1/convert?from=gregorian&date=0000-01-01", 400},
 		{"/v1/convert?from=hijri&date=0000-01-01", 400},
 		{"/v1/convert?from=bogus&date=notadate", 400},
-		{"/v1/today?tz=Asia%2FDubai", 400}, // canonical tz spelling uses "/"
 		{"/v1/today?tz=", 400},
 		{"/v1/today?tz=" + strings.Repeat("A", 65), 400}, // longer than any zone name
 		{"/v1/today?tz=Asia/Karachi%00", 400},            // control character
@@ -743,6 +741,48 @@ func TestBadInput(t *testing.T) {
 				t.Errorf("Cache-Control = %q, want no-store", cc)
 			}
 		})
+	}
+}
+
+// Common clients percent-encode "/" or send parameters in another order.
+// Equivalent spellings of a valid query redirect permanently to the canonical
+// URL, keeping one cache entry per value.
+func TestCanonicalQueryRedirects(t *testing.T) {
+	ts := newServerAt(t, fixedNow)
+	defer ts.Close()
+	cases := []struct{ path, location string }{
+		{"/v1/today?tz=Asia%2FKarachi", "/v1/today?tz=Asia/Karachi"},
+		{"/v1/today?tz=Asia%2FDubai", "/v1/today?tz=Asia/Dubai"},
+		{"/v1/today?t%7A=Asia/Karachi", "/v1/today?tz=Asia/Karachi"},
+		{"/v1/convert?date=2026-11-12&from=gregorian", "/v1/convert?from=gregorian&date=2026-11-12"},
+		{"/v1/convert?from=gr%65gorian&date=2026-11-12", "/v1/convert?from=gregorian&date=2026-11-12"},
+	}
+	for _, c := range cases {
+		t.Run(c.path, func(t *testing.T) {
+			resp := getNoRedirect(t, ts, c.path, nil)
+			closeBody(t, resp)
+			if resp.StatusCode != http.StatusPermanentRedirect {
+				t.Errorf("status = %d, want 308", resp.StatusCode)
+			}
+			if loc := resp.Header.Get("Location"); loc != c.location {
+				t.Errorf("Location = %q, want %q", loc, c.location)
+			}
+			if cc := resp.Header.Get("Cache-Control"); cc != "no-store" {
+				t.Errorf("Cache-Control = %q, want no-store", cc)
+			}
+		})
+	}
+
+	// Following the redirect returns the normal cached answer.
+	var today map[string]any
+	decode(t, get(t, ts, "/v1/today?tz=Asia%2FDubai", nil), &today)
+	if today["tz"] != "Asia/Dubai" {
+		t.Errorf("followed redirect: tz = %v, want Asia/Dubai", today["tz"])
+	}
+	var conv map[string]any
+	decode(t, get(t, ts, "/v1/convert?date=2026-11-12&from=gregorian", nil), &conv)
+	if conv["confidence"] != "confirmed" {
+		t.Errorf("followed redirect: confidence = %v, want confirmed", conv["confidence"])
 	}
 }
 

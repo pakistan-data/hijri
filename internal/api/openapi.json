@@ -93,7 +93,7 @@
     "/v1/today": {
       "get": {
         "summary": "Today",
-        "description": "Today's Hijri date. The day changes at midnight in the zone given.",
+        "description": "Today's Hijri date. The day changes at midnight in the zone given. Non-canonical query spellings redirect with 308.",
         "tags": [
           "Dates"
         ],
@@ -132,6 +132,9 @@
           "304": {
             "$ref": "#/components/responses/NotModified"
           },
+          "308": {
+            "$ref": "#/components/responses/CanonicalRedirect"
+          },
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
@@ -150,7 +153,7 @@
     "/v1/convert": {
       "get": {
         "summary": "Convert a date",
-        "description": "Gregorian to Hijri, or Hijri to Gregorian.",
+        "description": "Gregorian to Hijri, or Hijri to Gregorian. Non-canonical query spellings redirect with 308.",
         "tags": [
           "Dates"
         ],
@@ -202,6 +205,9 @@
           },
           "304": {
             "$ref": "#/components/responses/NotModified"
+          },
+          "308": {
+            "$ref": "#/components/responses/CanonicalRedirect"
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -1239,6 +1245,20 @@
     "responses": {
       "NotModified": {
         "description": "The `If-None-Match` value matches the current body."
+      },
+      "CanonicalRedirect": {
+        "description": "The query is not in canonical form; redirects permanently to the canonical URL.",
+        "headers": {
+          "Location": {
+            "description": "The canonical URL: parameters in the documented order, with `/` literal in `tz`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          "Cache-Control": {
+            "$ref": "#/components/headers/CacheControl"
+          }
+        }
       },
       "BadRequest": {
         "description": "A malformed path, parameter or date. `error.code` names which.",
