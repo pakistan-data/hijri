@@ -374,6 +374,80 @@ func hedgedPreview(title, text string) bool {
 	return m == nil || m[1] > h[0]
 }
 
+// gateInput is what a context gate reads: the screened headline, the
+// searchable text and whether the text names the watched month.
+type gateInput struct {
+	title          string
+	text           string
+	mentionedMonth bool
+}
+
+// gate is one context check screen applies to an item. check returns the
+// reason the item is rejected, or "" when the item passes.
+type gate struct {
+	name  string
+	check func(gateInput) string
+}
+
+// screenGates lists the context gates in evaluation order. The order is
+// behaviour: the first gate to fire sets the item's reason, so an item that
+// trips several checks is reported under the first one in the list (a forecast
+// about a foreign country is "foreign", not "preview"). The golden corpus
+// pins the order; rejectedOrder ranks the reasons for the run.json listing
+// and is a separate, diagnostic ordering.
+var screenGates = []gate{
+	{
+		name: "foreign-announcement",
+		check: func(in gateInput) string {
+			// Fail closed: foreign announcements are never evidence.
+			if foreignRe.MatchString(in.title) {
+				return reasonForeign
+			}
+			return ""
+		},
+	},
+	{
+		name: "private-committee",
+		check: func(in gateInput) string {
+			// The summary is searched too, so a private committee quoted in it
+			// vetoes a headline that looks like an announcement (fails closed).
+			if privateRe.MatchString(in.text) {
+				return reasonPrivate
+			}
+			return ""
+		},
+	},
+	{
+		name: "preview-or-forecast",
+		check: func(in gateInput) string {
+			if tentativeTitleRe.MatchString(in.title) || strings.Contains(in.title, "?") ||
+				tentativeRe.MatchString(in.text) || forecastRe.MatchString(normalizeNegations(in.title)) ||
+				hedgedPreview(in.title, in.text) {
+				return reasonPreview
+			}
+			return ""
+		},
+	},
+	{
+		name: "no-moon-keyword",
+		check: func(in gateInput) string {
+			if !hasSightingKeyword(strings.ToLower(in.text)) {
+				return reasonNoKeyword
+			}
+			return ""
+		},
+	},
+	{
+		name: "no-month-or-hilal",
+		check: func(in gateInput) string {
+			if !in.mentionedMonth && !hilalRe.MatchString(in.text) {
+				return reasonNoContext
+			}
+			return ""
+		},
+	},
+}
+
 // screen applies the context gates to one item. It returns the headline
 // (outlet suffix removed for Google News items), the searchable text, whether
 // the text names the watched month, and the reason the item was rejected ("" if
@@ -394,20 +468,13 @@ func screen(item Item, monthRe *regexp.Regexp) (title, text string, mentionedMon
 	if !isGoogleLink(item.Link) {
 		text += " " + stripTags(item.Summary)
 	}
-	switch {
-	case foreignRe.MatchString(title): // fail closed: foreign announcements are never evidence
-		return title, text, false, reasonForeign
-	case privateRe.MatchString(text):
-		return title, text, false, reasonPrivate
-	case tentativeTitleRe.MatchString(title) || strings.Contains(title, "?") || tentativeRe.MatchString(text) ||
-		forecastRe.MatchString(normalizeNegations(title)) || hedgedPreview(title, text):
-		return title, text, false, reasonPreview
-	case !hasSightingKeyword(strings.ToLower(text)):
-		return title, text, false, reasonNoKeyword
-	}
 	mentionedMonth = monthRe != nil && monthRe.MatchString(apostrophes.Replace(text))
-	if !mentionedMonth && !hilalRe.MatchString(text) {
-		return title, text, false, reasonNoContext
+	in := gateInput{title: title, text: text, mentionedMonth: mentionedMonth}
+	for _, g := range screenGates {
+		if reason := g.check(in); reason != "" {
+			// A rejected item reports no month, even when the text names one.
+			return title, text, false, reason
+		}
 	}
 	return title, text, mentionedMonth, ""
 }
