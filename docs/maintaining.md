@@ -58,7 +58,8 @@ that notice, re-enable it (Actions → Watch → Enable workflow).
    After it, it keeps checking for three more days as `overdue`, and after that
    it catches up (see below). Items older than 72 hours are dropped, so the
    last overdue day can no longer see an announcement made on the evening of
-   day 29; the catch-up runs pick those up.
+   day 29; the catch-up runs pick those up. Items published before 17:00 PKT
+   on day 29 never count: the committee has not met yet.
 2. It reads the feeds in `feeds.yaml` plus Google News searches and extracts
    what each headline says about the next month.
 3. When at least two publishers that are not owned by the same group agree on
@@ -78,10 +79,12 @@ summary supplies a direction only when the headline states none, and its dates
 are ignored when it names another country. Items are rejected as previews when
 the headline asks a question or uses "if"/"whether", announces a meeting
 ("meets today", "meets on Friday") without a sighting, or uses "expected to" or
-"likely to" before any stated outcome. A summary that reads like a
-preview, or names a private committee, rejects the item even if the headline
-announces a sighting. This is deliberate; look for such items under `rejected`
-in `run.json`.
+"likely to" before any stated outcome. A headline that reads like a forecast
+(SUPARCO, the Met Office or PMD, "predicts", "chances", "unlikely", "will not
+be visible") is a preview too, even if it also reports the outcome. A summary
+that reads like a preview, or names a private committee, rejects the item
+even if the headline announces a sighting. This is deliberate; look for such
+items under `rejected` in `run.json`.
 
 Google News is recognised by host (`news.google.com`), not by a substring in
 the URL. Its titles are stripped of the " - Outlet" suffix before reading and
@@ -105,10 +108,11 @@ proposed again every hour. What happens next depends on the pull request:
 If the next month is still not in the data on day 34 of the newest month (just
 over four days after the window opened), the watcher catches up: every run
 searches Google News for the days around the missed announcement and counts
-only articles published then. Agreement works as usual, so it can still open a
-pull request, which says it is a catch-up run. Google News links are redirects,
-so expect a draft. Once that month is merged, the next run moves on to the
-following one, so several missed months are recovered one at a time.
+only articles published from 17:00 PKT on day 29 to the end of the overdue
+days. Agreement works as usual, so it can still open a pull request, which
+says it is a catch-up run. Google News links are redirects, so expect a
+draft. Once that month is merged, the next run moves on to the following
+one, so several missed months are recovered one at a time.
 
 Catching up depends on Google News: the direct feeds only hold recent items.
 With `google_news: false`, add the month by hand.

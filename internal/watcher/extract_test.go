@@ -235,7 +235,7 @@ func TestFreshItemsDropsStale(t *testing.T) {
 		{Link: "undated"},
 		{Link: "future", Published: now.Add(48 * time.Hour)},
 	}
-	got, excluded := freshItems(items, now)
+	got, excluded := freshItems(items, now, date.Date{Year: 2026, Month: 11, Day: 1})
 	if len(got) != 1 || got[0].Link != "new" || excluded != 3 {
 		t.Fatalf("got %+v, excluded %d", got, excluded)
 	}

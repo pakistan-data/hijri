@@ -63,11 +63,15 @@ func TestReplay(t *testing.T) {
 			if ref.IsZero() { // older recordings have no "now"
 				ref = run.StartedAt
 			}
-			fresh, _ := freshItems(run.Items, ref)
-			if run.CatchUp && len(cands) > 0 {
+			var fresh []Item
+			if len(cands) > 0 {
 				// The first candidate is 29 days after the newest month's start.
-				from, to := catchUpWindow(cands[0].Date.AddDays(-29))
-				fresh, _ = itemsBetween(run.Items, from, to)
+				lastStart := cands[0].Date.AddDays(-29)
+				fresh, _ = freshItems(run.Items, ref, lastStart)
+				if run.CatchUp {
+					from, to := catchUpWindow(lastStart)
+					fresh, _ = itemsBetween(run.Items, from, to)
+				}
 			}
 			agr, conflict := ResolveAgreement(Extract(fresh, cands, overrides.HijriMonth{Year: y, Month: m}))
 
