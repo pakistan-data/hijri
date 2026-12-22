@@ -27,8 +27,15 @@ the standard tabular Islamic calendar and says so: every answer carries a
 ## Quick start
 
 ```sh
-docker run --rm -p 8080:8080 ghcr.io/pakistan-data/hijri:latest
+docker run --rm -p 8080:8080 \
+  -e OVERRIDES_URL=https://raw.githubusercontent.com/pakistan-data/hijri/main/internal/data/overrides.json \
+  ghcr.io/pakistan-data/hijri:latest
 ```
+
+The image and the binaries embed the data as of their release.
+`OVERRIDES_URL` lets a running instance pick up months announced since then (see
+[Following the data without redeploying](#following-the-data-without-redeploying));
+without it they stay `predicted`.
 
 Or build from source (Go 1.27 or newer):
 
@@ -261,7 +268,7 @@ depends on how settled the answer is:
 | Answer | `Cache-Control` |
 | --- | --- |
 | Can only change if history is rewritten (the month and the two after it are all confirmed) | `public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400` |
-| Involves the newest confirmed month or a prediction, plus `/v1/meta` and `/v1/overrides` | `public, max-age=300, s-maxage=300, stale-while-revalidate=60` |
+| Everything else: answers about the two newest confirmed months or a predicted one, plus `/v1/meta` and `/v1/overrides` | `public, max-age=300, s-maxage=300, stale-while-revalidate=60` |
 | `/v1/today` | `public, max-age=0, s-maxage=<seconds to local midnight, at most 60>` |
 | `/` (JSON and HTML) | `no-cache`, with `Vary: Accept`. Two representations share the URL, so a cache that ignores `Vary` must still revalidate; the `ETag` keeps that cheap |
 | `/favicon.ico`, `/favicon.svg`, `/apple-touch-icon.png`, `/robots.txt` | `public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400` |
