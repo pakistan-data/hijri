@@ -30,7 +30,7 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 		body: indexResponse{
 			Schema: schemaVersion,
 			Name:   "Hijri dates as Pakistan observes them (unofficial)",
-			Docs:   "https://github.com/pakistan-data/hijri#readme",
+			Docs:   repoURL + "#readme",
 			Endpoints: []string{
 				"/v1/today",
 				"/v1/convert",

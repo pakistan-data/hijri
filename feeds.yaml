@@ -11,20 +11,20 @@
 google_news: true
 
 feeds:
-  - url: "https://www.app.com.pk/feed/"
-    publisher: "app.com.pk"
+  - url: https://www.app.com.pk/feed/
+    publisher: app.com.pk
     enabled: true
 
-  - url: "https://www.brecorder.com/feeds/latest-news"
-    publisher: "brecorder.com"
+  - url: https://www.brecorder.com/feeds/latest-news
+    publisher: brecorder.com
     enabled: true
 
-  - url: "https://www.dawn.com/feeds/pakistan"
-    publisher: "dawn.com"
+  - url: https://www.dawn.com/feeds/pakistan
+    publisher: dawn.com
     enabled: true
 
-  - url: "https://tribune.com.pk/feed/pakistan"
-    publisher: "tribune.com.pk"
+  - url: https://tribune.com.pk/feed/pakistan
+    publisher: tribune.com.pk
     enabled: true
 
   - url: https://www.nation.com.pk/rss/national
@@ -69,4 +69,8 @@ feeds:
 
   - url: https://en.dailypakistan.com.pk/feed/
     publisher: en.dailypakistan.com.pk
+    enabled: true
+
+  - url: https://www.24newshd.tv/rss/pakistan
+    publisher: 24newshd.tv
     enabled: true
