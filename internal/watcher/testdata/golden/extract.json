@@ -1,0 +1,2815 @@
+{
+  "cases": [
+    {
+      "name": "sighted-explicit-date",
+      "note": "Plain sighting naming the first day in month-day order.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted in Pakistan, first day December 11",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Pakistan, first day December 11",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "December 11",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "not-sighted-explicit-date",
+      "note": "A not-sighted headline can only mean the 30-day candidate.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon not sighted, month begins December 12",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon not sighted, month begins December 12",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-12",
+            "matched_str": "December 12",
+            "direction": "not-sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ordinal-date",
+      "note": "Ordinal suffix on the day (11th December).",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted, month begins 11th December",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted, month begins 11th December",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "11th December",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ordinal-date-of",
+      "note": "The optional \"of\" between day and month.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted, month begins 11th of December",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted, month begins 11th of December",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "11th of December",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "day-first-date",
+      "note": "Day-before-month order (11 December).",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted, month begins 11 December",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted, month begins 11 December",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "11 December",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "month-dot-abbrev",
+      "note": "Abbreviated month with a dot (Dec. 11).",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted in Pakistan, first day Dec. 11",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Pakistan, first day Dec. 11",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "Dec. 11",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "numeric-dots-date",
+      "note": "Numeric day.month.year spelling.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted in Pakistan, first day 11.12.2026",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Pakistan, first day 11.12.2026",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "11.12.2026",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "iso-date",
+      "note": "Numeric year-month-day spelling.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted in Pakistan, first day 2026-12-11",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Pakistan, first day 2026-12-11",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "2026-12-11",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "word-boundary-no-match",
+      "note": "Dec 12 must not match a Dec 1 candidate (word boundaries).",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-01",
+          "sighted": true
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted, Dec 12 first day",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted, Dec 12 first day",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": []
+      }
+    },
+    {
+      "name": "direction-date-mismatch",
+      "note": "\"Not sighted\" beside the 29-day date is a contradiction: no sighting.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon not sighted, month begins December 11",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon not sighted, month begins December 11",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": []
+      }
+    },
+    {
+      "name": "weekday-sighted",
+      "note": "A weekday with a start cue in the same clause resolves against the publish date.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted, first Rajab on Friday",
+        "link": "https://a.example/1",
+        "published": "2026-12-10T21:00:00+05:00"
+      },
+      "want": {
+        "title": "Rajab moon sighted, first Rajab on Friday",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "Friday",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "weekday-not-sighted",
+      "note": "Saturday resolves to the 30-day candidate.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon not sighted, Rajab to begin on Saturday",
+        "link": "https://a.example/1",
+        "published": "2026-12-10T21:00:00+05:00"
+      },
+      "want": {
+        "title": "Rajab moon not sighted, Rajab to begin on Saturday",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-12",
+            "matched_str": "Saturday",
+            "direction": "not-sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "tomorrow-cue",
+      "note": "\"Tomorrow\" with a start cue, one day after publication.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted, month begins tomorrow",
+        "link": "https://a.example/1",
+        "published": "2026-12-10T21:00:00+05:00"
+      },
+      "want": {
+        "title": "Rajab moon sighted, month begins tomorrow",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "tomorrow",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "day-after-tomorrow-cue",
+      "note": "\"Day after tomorrow\" with a start cue, two days after publication.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon not sighted, month begins day after tomorrow",
+        "link": "https://a.example/1",
+        "published": "2026-12-10T21:00:00+05:00"
+      },
+      "want": {
+        "title": "Rajab moon not sighted, month begins day after tomorrow",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-12",
+            "matched_str": "day after tomorrow",
+            "direction": "not-sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "stale-relative-no-match",
+      "note": "Relative dates only fire within 0-2 days of publication; a stale item matches nothing.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted, first Rajab on Friday",
+        "link": "https://a.example/1",
+        "published": "2026-12-03T21:00:00+05:00"
+      },
+      "want": {
+        "title": "Rajab moon sighted, first Rajab on Friday",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": []
+      }
+    },
+    {
+      "name": "no-published-relative",
+      "note": "Without a publish date a relative reference resolves to nothing.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted, month begins tomorrow",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted, month begins tomorrow",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": []
+      }
+    },
+    {
+      "name": "weekday-without-start-cue",
+      "note": "A weekday without a start cue names no month start.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted, committee spokesman said on Friday",
+        "link": "https://a.example/1",
+        "published": "2026-12-10T21:00:00+05:00"
+      },
+      "want": {
+        "title": "Rajab moon sighted, committee spokesman said on Friday",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": []
+      }
+    },
+    {
+      "name": "weekday-shares-clause-with-cue",
+      "note": "The cue and the weekday must share a clause: Friday names the meeting, Saturday the start. One item must never feed both candidates.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon: Ruet-e-Hilal committee meets Friday, first Rajab expected on Saturday",
+        "link": "https://a.example/1",
+        "published": "2026-12-10T21:00:00+05:00"
+      },
+      "want": {
+        "title": "Rajab moon: Ruet-e-Hilal committee meets Friday, first Rajab expected on Saturday",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-12",
+            "matched_str": "Saturday",
+            "direction": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "direction-only-sighted",
+      "note": "A date-less headline with month and Pakistan context: the direction alone picks the candidate.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "direction-only-not-sighted",
+      "note": "The not-sighted direction picks the 30-day candidate.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon not sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon not sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-12",
+            "matched_str": "direction only: not-sighted",
+            "direction": "not-sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "direction-only-could-not-be-sighted",
+      "note": "\"Could not be sighted\" is a report, not a preview: the \"not\" sits between the modal and \"be\".",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon could not be sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon could not be sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-12",
+            "matched_str": "direction only: not-sighted",
+            "direction": "not-sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "direction-only-needs-context",
+      "note": "Direction alone needs Ruet/Hilal or Pakistan context; the month name is not enough.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": []
+      }
+    },
+    {
+      "name": "no-month-no-hilal-context",
+      "note": "Neither the watched month nor Ruet/Hilal: rejected, not extracted.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Moon sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Moon sighted in Pakistan",
+        "mentioned_month": false,
+        "reason": "no-month-or-hilal",
+        "sightings": []
+      }
+    },
+    {
+      "name": "ruet-context-without-month",
+      "note": "Ruet/Hilal context passes the gates, but direction-only matching still needs the month.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Moon sighted, Ruet-e-Hilal Committee announces",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Moon sighted, Ruet-e-Hilal Committee announces",
+        "mentioned_month": false,
+        "reason": "",
+        "sightings": []
+      }
+    },
+    {
+      "name": "direction-only-yields-to-named-date",
+      "note": "A headline naming a date is matched by that date, never by direction alone: \"sighted\" beside the 30-day date must not hand the 29-day candidate a direction-only sighting.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted in Pakistan, first Rajab on December 12, Ruet-e-Hilal Committee",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Pakistan, first Rajab on December 12, Ruet-e-Hilal Committee",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": []
+      }
+    },
+    {
+      "name": "title-direction-beats-foreign-summary",
+      "note": "The headline states the outcome; a foreign quote in the summary must not flip it.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted in Pakistan, first Rajab on December 11",
+        "summary": "Hilal was not sighted in Saudi Arabia on Thursday, officials said.",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Pakistan, first Rajab on December 11",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "December 11",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "title-direction-beats-domestic-summary",
+      "note": "The headline decides the direction even against a domestic summary that says the opposite.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted in Pakistan, first Rajab on December 11",
+        "summary": "Officials said the moon was not sighted anywhere in the country.",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Pakistan, first Rajab on December 11",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "December 11",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-summary-direction-suppressed",
+      "note": "A direction quoted from a foreign announcement is not evidence: the sighting keeps the headline date with no direction.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon decision announced, first Rajab on December 11",
+        "summary": "The hilal was sighted in Saudi Arabia on Thursday.",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon decision announced, first Rajab on December 11",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "December 11",
+            "direction": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-summary-not-sighted-suppressed",
+      "note": "A foreign \"not sighted\" must not suppress the date the domestic headline states.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon decision announced, first Rajab on December 11",
+        "summary": "The hilal was not sighted in Saudi Arabia on Thursday.",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon decision announced, first Rajab on December 11",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "December 11",
+            "direction": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-summary-date-ignored",
+      "note": "A date quoted beside a foreign country in the summary is not evidence (Saudi Arabia often starts a day before Pakistan).",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet-e-Hilal Committee announces Rajab moon decision",
+        "summary": "Saudi Arabia started Rajab on December 11.",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Ruet-e-Hilal Committee announces Rajab moon decision",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": []
+      }
+    },
+    {
+      "name": "domestic-summary-date",
+      "note": "Positive control: the same summary without the foreign mention reads.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet-e-Hilal Committee announces Rajab moon decision",
+        "summary": "The committee said Rajab begins on December 11.",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Ruet-e-Hilal Committee announces Rajab moon decision",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "December 11",
+            "direction": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "headline-date-beats-foreign-summary",
+      "note": "A date in the headline itself counts, whatever the summary says.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted in Pakistan, first Rajab on December 11",
+        "summary": "Saudi Arabia started Rajab a day earlier.",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Pakistan, first Rajab on December 11",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "December 11",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "summary-direction-fallback",
+      "note": "With no direction in the headline, the summary is the fallback.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet-e-Hilal Committee announces Rajab decision, first Rajab on December 12",
+        "summary": "The moon was not sighted anywhere in the country.",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Ruet-e-Hilal Committee announces Rajab decision, first Rajab on December 12",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-12",
+            "matched_str": "December 12",
+            "direction": "not-sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-title-rejected",
+      "note": "Foreign announcements are never evidence, whatever date they name.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted in Saudi Arabia, Pakistan awaits Ruet-e-Hilal",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Saudi Arabia, Pakistan awaits Ruet-e-Hilal",
+        "mentioned_month": false,
+        "reason": "foreign",
+        "sightings": []
+      }
+    },
+    {
+      "name": "foreign-outlet-name-google",
+      "note": "The outlet name Google News appends is not evidence about the story; the country in the headline still is.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "Google News",
+        "title": "Rajab moon sighted in Sri Lanka - Daily Pakistan",
+        "link": "https://news.google.com/rss/articles/x"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Sri Lanka",
+        "mentioned_month": false,
+        "reason": "foreign",
+        "sightings": []
+      }
+    },
+    {
+      "name": "private-committee-title",
+      "note": "The private Peshawar committee is not the Central Ruet-e-Hilal Committee.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted in Pakistan, Mufti Shahabuddin Popalzai announces December 11",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Pakistan, Mufti Shahabuddin Popalzai announces December 11",
+        "mentioned_month": false,
+        "reason": "private-committee",
+        "sightings": []
+      }
+    },
+    {
+      "name": "private-committee-summary-veto",
+      "note": "A summary naming a private committee vetoes a headline that looks like an announcement.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted in Pakistan",
+        "summary": "Popalzai committee announces the sighting.",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Pakistan",
+        "mentioned_month": false,
+        "reason": "private-committee",
+        "sightings": []
+      }
+    },
+    {
+      "name": "private-committee-qasim-ali-khan",
+      "note": "The second known private-committee name.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Maulana Qasim Ali Khan: Rajab moon sighted, first Rajab December 11",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Maulana Qasim Ali Khan: Rajab moon sighted, first Rajab December 11",
+        "mentioned_month": false,
+        "reason": "private-committee",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-if-in-title",
+      "note": "\"If\" in a headline marks a preview.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted in Pakistan if committee meets",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Pakistan if committee meets",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-question-mark",
+      "note": "A question mark in a headline marks a preview.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted in Pakistan?",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Pakistan?",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-to-meet-tonight",
+      "note": "Announcing the meeting, not its outcome.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon: committee to meet tonight, first Rajab Dec 11 if moon sighted",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon: committee to meet tonight, first Rajab Dec 11 if moon sighted",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-meets-on-date",
+      "note": "\"Meets on \u003cdate\u003e\" announces the meeting, not the sighting.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet-e-Hilal Committee meets on December 11 to sight Rajab moon",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Ruet-e-Hilal Committee meets on December 11 to sight Rajab moon",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-meets-on-weekday",
+      "note": "The same meeting announcement with a weekday.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet-e-Hilal Committee meets on Friday to sight Rajab moon",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Ruet-e-Hilal Committee meets on Friday to sight Rajab moon",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-to-be-sighted",
+      "note": "Future-tense \"to be sighted\" is a preview.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon to be sighted in Pakistan tonight",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon to be sighted in Pakistan tonight",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-may-be-sighted",
+      "note": "\"May be sighted\" is a preview.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon may be sighted in Pakistan today, Ruet-e-Hilal committee",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon may be sighted in Pakistan today, Ruet-e-Hilal committee",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-question-future-tense",
+      "note": "A future-tense question is a preview twice over.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Will the Rajab moon be sighted in Pakistan tonight?",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Will the Rajab moon be sighted in Pakistan tonight?",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-hedge-without-outcome",
+      "note": "\"Expected to\" with no stated outcome before it is a preview.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon expected to be sighted in Pakistan tonight",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon expected to be sighted in Pakistan tonight",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-hedge-before-outcome",
+      "note": "An outcome that comes after the hedge does not rescue the headline.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet-e-Hilal Committee expected to confirm Rajab moon sighted in Pakistan, first Rajab on December 11",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Ruet-e-Hilal Committee expected to confirm Rajab moon sighted in Pakistan, first Rajab on December 11",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-outcome-spans-hedge",
+      "note": "\"Not expected to be visible\" states its outcome across the hedge and stays a preview.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon not expected to be visible in Pakistan tonight",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon not expected to be visible in Pakistan tonight",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-likely-to-be-seen",
+      "note": "\"Likely to\" with no outcome is a preview.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon likely to be seen in Pakistan tonight",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon likely to be seen in Pakistan tonight",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-expected-to-announce",
+      "note": "A committee expected to announce, with the date hedged after the announcement.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet-e-Hilal Committee expected to announce Rajab moon decision, first Rajab likely to be December 11",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Ruet-e-Hilal Committee expected to announce Rajab moon decision, first Rajab likely to be December 11",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "keep-hedge-about-next-event",
+      "note": "A confirmation that goes on to hedge about a later event (Ramadan) is still a confirmation.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon sighted in Pakistan, Ramadan expected to start March 1",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Shaban moon sighted in Pakistan, Ramadan expected to start March 1",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "keep-hedge-about-later-event",
+      "note": "The named date is matched; the hedge about Shab-e-Meraj comes after the stated outcome.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted in Pakistan, first Rajab on December 11, Shab-e-Meraj expected to fall on January 28",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Pakistan, first Rajab on December 11, Shab-e-Meraj expected to fall on January 28",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "December 11",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "keep-hedge-only-in-summary",
+      "note": "A hedge in the summary after the headline's outcome does not reject the item.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted in Pakistan, first Rajab on December 11",
+        "summary": "Officials are expected to announce the Eid date later.",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Pakistan, first Rajab on December 11",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "December 11",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "keep-not-sighted-then-hedge",
+      "note": "Not sighted, then a hedge about a later event: the 30-day candidate.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon not sighted in Pakistan, Shab-e-Meraj likely to be observed on January 28",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon not sighted in Pakistan, Shab-e-Meraj likely to be observed on January 28",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-12",
+            "matched_str": "direction only: not-sighted",
+            "direction": "not-sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "forecast-suparco",
+      "note": "A forecast headline is a preview even when it also reports an outcome.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon will not be visible in Pakistan on Thursday, says Suparco",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon will not be visible in Pakistan on Thursday, says Suparco",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "forecast-wont-be-visible",
+      "note": "The contraction is expanded before the forecast patterns read it.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon won't be visible in Pakistan on December 10",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon won't be visible in Pakistan on December 10",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "forecast-cant-be-seen",
+      "note": "Same, with \"can't\".",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon can't be seen in Pakistan on December 10",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon can't be seen in Pakistan on December 10",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "forecast-can-be-easily-sighted",
+      "note": "\"Can be easily sighted\" would read as a sighting to the plain patterns; the forecast gate is fail-closed.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon can be easily sighted in Pakistan on December 10",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon can be easily sighted in Pakistan on December 10",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "forecast-chances",
+      "note": "\"Chances\" is forecast wording.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Chances of Rajab moon being sighted in Pakistan are bright",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Chances of Rajab moon being sighted in Pakistan are bright",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "forecast-unlikely",
+      "note": "\"Unlikely\" is forecast wording.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon unlikely to be visible in Pakistan on Thursday",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon unlikely to be visible in Pakistan on Thursday",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "forecast-pmd-possible",
+      "note": "PMD and \"possible\" are forecast wording.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "PMD: no Rajab moon sighting possible in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "PMD: no Rajab moon sighting possible in Pakistan",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "keep-report-recalling-forecast",
+      "note": "A report of the announcement is not a forecast, even when its summary recalls one.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted in Pakistan, first day on Friday",
+        "summary": "Suparco had predicted the moon would be visible.",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Pakistan, first day on Friday",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "keep-could-not-report",
+      "note": "\"Could not be sighted\" is a report; the forecast gate reads the headline only.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon could not be sighted in Pakistan",
+        "summary": "Suparco had predicted the moon would be visible.",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon could not be sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-12",
+            "matched_str": "direction only: not-sighted",
+            "direction": "not-sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "keep-no-doubt-report",
+      "note": "\"No doubt\" is filler, not a negation: this is a sighting (#52).",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "No doubt Rajab moon sighted in Pakistan",
+        "summary": "Suparco had predicted the moon would be visible.",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "No doubt Rajab moon sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no-keyword-committee-update",
+      "note": "No moon/sighting/hilal word: rejected before the month check.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab committee update",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab committee update",
+        "mentioned_month": false,
+        "reason": "no-keyword",
+        "sightings": []
+      }
+    },
+    {
+      "name": "no-keyword-begins-friday",
+      "note": "Names the month but no moon word.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab begins Friday, committee announces",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab begins Friday, committee announces",
+        "mentioned_month": false,
+        "reason": "no-keyword",
+        "sightings": []
+      }
+    },
+    {
+      "name": "generic-committee-date",
+      "note": "A generic \"committee\" with a date is not evidence.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Senate committee approves budget on 11 December",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Senate committee approves budget on 11 December",
+        "mentioned_month": false,
+        "reason": "no-keyword",
+        "sightings": []
+      }
+    },
+    {
+      "name": "unrelated-item",
+      "note": "Unrelated news is rejected by the keyword gate and never listed as rejected (its title names no month or Ruet/Hilal).",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Budget talks continue",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Budget talks continue",
+        "mentioned_month": false,
+        "reason": "no-keyword",
+        "sightings": []
+      }
+    },
+    {
+      "name": "moon-without-month-or-hilal",
+      "note": "\"To meet\" makes this a preview, which the gate order reports before the missing-month reason.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Senate to meet over moon of discontent",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Senate to meet over moon of discontent",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "google-summary-never-searched",
+      "note": "Google News descriptions are clusters of other outlets' headlines; they are never searched, so the roundup title has no keyword.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "Dawn",
+        "title": "Pakistan news roundup",
+        "summary": "\u003col\u003e\u003cli\u003eRajab moon sighted, first day December 11\u003c/li\u003e\u003c/ol\u003e",
+        "link": "https://news.google.com/rss/articles/x"
+      },
+      "want": {
+        "title": "Pakistan news roundup",
+        "mentioned_month": false,
+        "reason": "no-keyword",
+        "sightings": []
+      }
+    },
+    {
+      "name": "google-outlet-suffix-stripped",
+      "note": "The \" - Outlet\" suffix is removed from the evidence before reading.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "Google News",
+        "title": "Rajab moon sighted in Pakistan, first day December 11 - India Today",
+        "link": "https://news.google.com/rss/articles/x"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Pakistan, first day December 11",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "December 11",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "google-outlet-suffix-dawn",
+      "note": "A genuine Pakistani headline from Google News reads as a sighting once the suffix is stripped.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "Dawn",
+        "title": "Rajab moon sighted in Pakistan, first Rajab on December 11 - Dawn",
+        "link": "https://news.google.com/rss/articles/x"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Pakistan, first Rajab on December 11",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "December 11",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "contracted-wasnt-straight",
+      "note": "A contracted denial must pick the 30-day candidate, not the 29-day one the leftover \"sighted\" would select.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon wasn't sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon wasn't sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-12",
+            "matched_str": "direction only: not-sighted",
+            "direction": "not-sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "contracted-wasnt-curly",
+      "note": "The same with a curly apostrophe.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon wasn’t sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon wasn’t sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-12",
+            "matched_str": "direction only: not-sighted",
+            "direction": "not-sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no-doubt-is-filler",
+      "note": "\"No doubt\" is stripped before direction is read, so \"no\" cannot reach the moon word (#52).",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "No doubt Rajab moon sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "No doubt Rajab moon sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no-dispute-is-filler",
+      "note": "Another intensifier that is not a denial (#52).",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "No dispute as Rajab moon sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "No dispute as Rajab moon sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no-crescent-was-seen",
+      "note": "One word may sit between \"no\" and the moon word; an auxiliary may sit before the outcome.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "No Rajab crescent was seen in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "No Rajab crescent was seen in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-12",
+            "matched_str": "direction only: not-sighted",
+            "direction": "not-sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no-moon-was-sighted",
+      "note": "The same shape with \"moon ... was sighted\".",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "No Rajab moon was sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "No Rajab moon was sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-12",
+            "matched_str": "direction only: not-sighted",
+            "direction": "not-sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "apostrophe-shaban-straight",
+      "note": "Apostrophe styles in month names are ignored, for the month match only (straight).",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Sha'ban moon sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Sha'ban moon sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "apostrophe-shaban-curly",
+      "note": "The same with a right single quote.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Sha’ban moon sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Sha’ban moon sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "apostrophe-shaban-left",
+      "note": "The same with a left single quote.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Sha‘ban moon sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Sha‘ban moon sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "possessive-not-normalized",
+      "note": "The apostrophe normalisation must not leak into other patterns: \"Pakistan's\" must stay recognisable as Pakistan.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted: Pakistan's skies",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted: Pakistan's skies",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "variant-jumadi-ul-awwal",
+      "note": "A month-name spelling seen in real headlines of the 1448-05 night.",
+      "watched_month": "1448-05",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Jumadi-ul-Awwal 1448 AH Moon Sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Jumadi-ul-Awwal 1448 AH Moon Sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "variant-jamadi-ul-sani",
+      "note": "\"Jamadi\" with an i, as one outlet spelled it in the 1448-06 night.",
+      "watched_month": "1448-06",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Jamadi-ul-Sani Moon Not Sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Jamadi-ul-Sani Moon Not Sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-12",
+            "matched_str": "direction only: not-sighted",
+            "direction": "not-sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "variant-ramadhan",
+      "note": "The \"Ramadhan\" spelling of Ramadan.",
+      "watched_month": "1448-09",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ramadhan moon sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Ramadhan moon sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "variant-moharram",
+      "note": "The \"Moharram\" spelling of Muharram.",
+      "watched_month": "1449-01",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Moharram moon sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Moharram moon sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "variant-zil-hijjah",
+      "note": "The \"Zil Hijjah\" spelling of Dhul-Hijjah.",
+      "watched_month": "1447-12",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Zil Hijjah moon sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Zil Hijjah moon sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "variant-eid-ul-azha",
+      "note": "\"Eid-ul-Azha\" as a spelling of Dhul-Hijjah.",
+      "watched_month": "1447-12",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Eid-ul-Azha moon sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Eid-ul-Azha moon sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "variant-dhu-al-qadah",
+      "note": "The \"Dhu al-Qadah\" spelling of Dhu al-Qi'dah.",
+      "watched_month": "1448-11",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Dhu al-Qadah moon sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Dhu al-Qadah moon sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "html-tags-stripped",
+      "note": "Tags are replaced by a space and entities unescaped before reading.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "\u003cb\u003eRajab\u003c/b\u003e moon sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": " Rajab  moon sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "html-entity-unescaped",
+      "note": "A named entity is unescaped before reading.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab \u0026amp; moon sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab \u0026 moon sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "near-miss-statement-awaited",
+      "note": "Announcement-shaped but no date and no direction: a near miss, not a rejection.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon: Ruet-e-Hilal committee statement awaited",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon: Ruet-e-Hilal committee statement awaited",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": []
+      }
+    },
+    {
+      "name": "both-candidates-named",
+      "note": "A headline naming both candidates yields two sightings with no direction; agreement is for ResolveAgreement to weigh.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon decision announced, first Rajab on December 11 or December 12",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon decision announced, first Rajab on December 11 or December 12",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "December 11",
+            "direction": "unknown"
+          },
+          {
+            "candidate": "2026-12-12",
+            "matched_str": "December 12",
+            "direction": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "summary-supplies-month",
+      "note": "For a direct link the summary is searched: it supplies the month the headline lacks.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Moon sighted in Pakistan",
+        "summary": "Rajab moon sighted, first day December 11.",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Moon sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "December 11",
+            "direction": "sighted"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -8,8 +8,8 @@ import (
 )
 
 type Candidate struct {
-	Date    date.Date
-	Sighted bool // true = 29-day month, false = 30-day month
+	Date    date.Date `json:"date"`
+	Sighted bool      `json:"sighted"` // true = 29-day month, false = 30-day month
 }
 
 func Candidates(set *overrides.Set) ([]Candidate, error) {
