@@ -13,6 +13,20 @@ linters:
     - misspell
     - errorlint
     - predeclared
+    # The watcher fetcher and the refresher are the HTTP clients; pin down
+    # that response bodies are closed and requests carry a context.
+    - bodyclose
+    - noctx
+  exclusions:
+    rules:
+      # The test servers are local and the processes exit; the response
+      # bodies are closed by the get/decode/closeBody helpers, which the
+      # linters cannot follow, and httptest.NewRequest is the idiomatic
+      # test constructor. The linters guard the production clients.
+      - path: _test\.go
+        linters:
+          - bodyclose
+          - noctx
 
 formatters:
   enable:

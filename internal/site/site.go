@@ -9,6 +9,7 @@
 package site
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -121,7 +122,9 @@ type writer struct {
 // coverage range (422) is skipped; any other failure is an error.
 func (w *writer) route(path string, optional bool) (bool, error) {
 	rec := httptest.NewRecorder()
-	w.handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+	// The handler runs in-process; the background context is the one
+	// httptest.NewRequest would give the request anyway.
+	w.handler.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, path, nil))
 	switch {
 	case rec.Code == http.StatusOK:
 	case optional && rec.Code == http.StatusUnprocessableEntity:

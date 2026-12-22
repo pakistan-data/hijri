@@ -4,6 +4,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Release notes are built from the commit prefixes in CONTRIBUTING.md,
+    # and Dependabot's own messages carry none.
+    commit-message:
+      prefix: "chore"
     groups:
       go-dependencies:
         patterns: ["*"]
@@ -12,6 +16,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    commit-message:
+      prefix: "chore"
     groups:
       actions:
         patterns: ["*"]
@@ -20,3 +26,6 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    commit-message:
+      prefix: "chore"
+
