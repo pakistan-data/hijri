@@ -1,0 +1,162 @@
+package watcher
+
+import (
+	"time"
+
+	"github.com/pakistan-data/hijri/internal/overrides"
+)
+
+// The matching engine turns screened items into sightings. For each item that
+// passed the screening gates (screen in extract.go), extractFeatures reads the
+// direction it states and the text the date rules may search; the match rules
+// then decide which candidate dates the item names — an explicit date, the
+// direction alone, or a weekday resolved against the publish date — and the
+// first rule to match a candidate wins.
+//
+// The golden corpus (testdata/golden/extract.json) pins the exact behaviour
+// end to end: a change to the engine must reproduce every recorded sighting.
+
+// features is what the match rules read from one screened item.
+type features struct {
+	direction  direction
+	searchText string
+	dirOnly    bool
+	published  time.Time
+}
+
+// extractFeatures reads the features the match rules decide on.
+func extractFeatures(item Item, title, text string, mentionedMonth bool, targets []target) features {
+	foreign := foreignRe.MatchString(text)
+
+	// The headline states the outcome; a summary often quotes other
+	// announcements ("not sighted in Saudi Arabia"), so it is only a
+	// fallback for the direction. A summary that names another country is
+	// quoting that country's outcome, which is never evidence about
+	// Pakistan's month start — so then the headline alone sets the
+	// direction (screen has already guaranteed the headline itself names
+	// no foreign country). Without this, two foreign quotes could satisfy
+	// the two-source rule's direction requirement, and a foreign "not
+	// sighted" could suppress a date the domestic headline states.
+	dir := itemDirection(title, text)
+	if foreign {
+		dir = sightingDirection(title)
+	}
+
+	// A summary that mentions another country may quote that country's
+	// dates, which can equal a candidate. Then only the headline may name
+	// the date. Fails closed.
+	searchText := text
+	if foreign {
+		searchText = title
+	}
+
+	// Date-less headlines ("Rajab moon sighted in Pakistan"): the direction
+	// alone picks the candidate. Fails closed: needs the watched month,
+	// Pakistan/Ruet-Hilal context and no mention of another country.
+	//
+	// A headline that names a date for either candidate is matched by that
+	// date, never by direction alone. Otherwise "sighted" with the
+	// 30-day date would skip the 30-day candidate on direction and then give
+	// the 29-day candidate a direction-only sighting: a sighting for a date
+	// the headline never mentions.
+	dirOnly := dir != dirUnknown && mentionedMonth && !namesDate(searchText, item.Published, targets) &&
+		(hilalRe.MatchString(text) || pakistanRe.MatchString(text)) &&
+		!foreign
+
+	return features{
+		direction:  dir,
+		searchText: searchText,
+		dirOnly:    dirOnly,
+		published:  item.Published,
+	}
+}
+
+// matchRule is one way a candidate date can be matched. run returns the
+// evidence text it matched, or "" when the rule does not match. The rules are
+// evaluated in order and the first to match wins.
+type matchRule struct {
+	name string
+	run  func(f features, t target) string
+}
+
+// matchRules lists the date-matching rules in precedence order: an explicit
+// date outranks a bare direction, which outranks a weekday resolved against
+// the publish date. The direction-only rule only fires when the item names no
+// date at all (dirOnly excludes named dates), so the ordering matters where a
+// headline carries both a candidate date and a weekday.
+var matchRules = []matchRule{
+	{name: "explicit-date", run: ruleExplicitDate},
+	{name: "direction-only", run: ruleDirectionOnly},
+	{name: "relative-date", run: ruleRelativeDate},
+}
+
+// ruleExplicitDate matches the candidate's compiled date patterns — the
+// spellings datePatterns builds for it — in the searchable text.
+func ruleExplicitDate(f features, t target) string {
+	for _, re := range t.pats {
+		if m := re.FindString(f.searchText); m != "" {
+			return m
+		}
+	}
+	return ""
+}
+
+// ruleDirectionOnly lets the direction alone pick the candidate, for headlines
+// that state an outcome but name no date.
+func ruleDirectionOnly(f features, _ target) string {
+	if !f.dirOnly {
+		return ""
+	}
+	return "direction only: " + f.direction.String()
+}
+
+// ruleRelativeDate resolves a weekday or "tomorrow" against the publish date.
+func ruleRelativeDate(f features, t target) string {
+	return relativeMatch(f.searchText, f.published, t.c.Date)
+}
+
+// contradicts reports whether the item's direction rules a candidate out:
+// "sighted" cannot start a 30-day month, "not sighted" a 29-day one.
+func contradicts(d direction, c Candidate) bool {
+	return (d == dirSighted && !c.Sighted) || (d == dirNotSighted && c.Sighted)
+}
+
+// Extract returns one Sighting per (item, candidate) the match rules can
+// evidence, in item order and then candidate order. Items the screening gates
+// reject are skipped; candidates the item's direction contradicts are skipped.
+func Extract(items []Item, cands []Candidate, month overrides.HijriMonth) []Sighting {
+	targets := make([]target, 0, len(cands))
+	for _, c := range cands {
+		targets = append(targets, target{c: c, pats: datePatterns(c.Date)})
+	}
+	monthRe := monthRegexp(month.Month)
+
+	var out []Sighting
+	for _, item := range items {
+		// Google News descriptions are clusters of other outlets' headlines;
+		// using them would break the "independent publisher" guarantee.
+		title, text, mentionedMonth, ok := considered(item, monthRe)
+		if !ok {
+			continue
+		}
+		f := extractFeatures(item, title, text, mentionedMonth, targets)
+		for _, t := range targets {
+			if contradicts(f.direction, t.c) {
+				continue
+			}
+			matched := ""
+			for _, rule := range matchRules {
+				if matched = rule.run(f, t); matched != "" {
+					break
+				}
+			}
+			if matched != "" {
+				out = append(out, Sighting{
+					Item: item, Candidate: t.c.Date,
+					MatchedStr: matched, Direction: f.direction.String(),
+				})
+			}
+		}
+	}
+	return out
+}
