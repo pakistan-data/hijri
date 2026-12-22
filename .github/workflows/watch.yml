@@ -73,7 +73,8 @@ jobs:
             status=$(jq -r '.status // "none"' run.json)
             month=$(jq -r '.watched_month // ""' run.json)
             # A proposal stays a draft while its sources are Google News links
-            # or two of them look like one wire story.
+            # or two of them look like one wire story. The pull request step
+            # also makes it a draft when the data checks fail.
             draft=$(jq -r '(.agreement.needs_source_links // false) or ((.agreement.wire_copy_suspects // []) | length > 0)' run.json)
           fi
           case "$status" in
@@ -149,18 +150,25 @@ jobs:
           # may carry Google News links or look like one wire story, so the
           # source audit is expected to fail until a person edits it.
           go test ./internal/overrides/
+          # A genuine announcement can still trip a source check (a URL that
+          # reads like a preview, or says "sighted" against the month length).
+          # That needs a person, so it becomes a draft. Failing here instead
+          # would leave no pull request and no issue.
+          if [ "$DRAFT" != true ] && ! go test ./internal/data/; then
+            DRAFT=true
+            printf '\n%s\n' '> **Draft: the data checks failed.** Run `go test ./internal/data/` on this branch to see why. If it names a source URL, open the article: when it confirms the date, record the URL and the reason in `internal/data/source_reviews.json`; otherwise replace the source. Mark the pull request ready once CI is green.' >> pr-body.md
+          fi
           if [ "$DRAFT" = true ]; then
             go test ./internal/data/ -run '^(TestOverridesParse|TestOverridesContinuity)$'
-          else
-            go test ./internal/data/
           fi
           git add internal/data/overrides.json
           git commit -m "data: add $MONTH start (proposed by the watcher)"
           git push origin "$branch"
           draft=()
           # Google News links must be replaced by the publishers' own article
-          # URLs, and a suspected wire copy needs a person to check it, so
-          # neither can merge until someone marks the pull request ready.
+          # URLs, and a suspected wire copy or a failed data check needs a
+          # person, so none of these can merge until someone marks the pull
+          # request ready.
           if [ "$DRAFT" = true ]; then draft=(--draft); fi
           if ! gh pr create --base "$base" --head "$branch" \
             --title "data: add $MONTH start" \
