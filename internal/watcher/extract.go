@@ -75,6 +75,15 @@ var (
 	// to announce" do not.
 	hedgeRe = regexp.MustCompile(`(?i)\b(?:expected to|likely to)\b`)
 
+	// forecastRe marks a headline that predicts the sighting instead of
+	// reporting it. "Moon will not be visible, says Suparco" would otherwise
+	// read as not sighted, and "can be easily sighted" as sighted. It is matched
+	// against the headline only, after normalizeNegations ("won't" is "wo not"),
+	// because reports of the announcement often recall the forecast in their
+	// summary.
+	forecastRe = regexp.MustCompile(`(?i)\b(?:suparco|pmd|met\s+(?:office|department)|meteorologi\w*|forecast\w*|predict\w*|chances?|possibility|unlikely|impossible)\b` +
+		`|\b(?:will|wo|can|ca|may|might)\s+(?:not\s+)?be\s+(?:\w+\s+)?(?:visible|seen|sighted)\b`)
+
 	weekdayRe  = regexp.MustCompile(`(?i)\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b`)
 	tomorrowRe = regexp.MustCompile(`(?i)\b(day\s+after\s+)?tomorrow\b`)
 	startCueRe = regexp.MustCompile(`(?i)\b(?:begin|begins|start|starts|commence|commences|fall|falls|observed|first)\b`)
@@ -343,7 +352,7 @@ func stripPublisherSuffix(title string) string {
 const (
 	reasonForeign   = "foreign"           // the headline names another country
 	reasonPrivate   = "private-committee" // Popalzai / Qasim Ali Khan
-	reasonPreview   = "preview"           // if/whether, "?", "expected to", "to be sighted"
+	reasonPreview   = "preview"           // if/whether, "?", "expected to", "to be sighted", forecasts
 	reasonNoKeyword = "no-keyword"        // no moon/sighting/hilal word
 	reasonNoContext = "no-month-or-hilal" // names neither the watched month nor Ruet/Hilal
 )
@@ -391,7 +400,7 @@ func screen(item Item, monthRe *regexp.Regexp) (title, text string, mentionedMon
 	case privateRe.MatchString(text):
 		return title, text, false, reasonPrivate
 	case tentativeTitleRe.MatchString(title) || strings.Contains(title, "?") || tentativeRe.MatchString(text) ||
-		hedgedPreview(title, text):
+		forecastRe.MatchString(normalizeNegations(title)) || hedgedPreview(title, text):
 		return title, text, false, reasonPreview
 	case !hasSightingKeyword(strings.ToLower(text)):
 		return title, text, false, reasonNoKeyword

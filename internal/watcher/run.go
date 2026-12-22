@@ -216,7 +216,7 @@ func (w *Watcher) Run(ctx context.Context, set *overrides.Set, now time.Time) (*
 		from, to := catchUpWindow(last.Start)
 		fresh, excluded = itemsBetween(items, from, to)
 	} else {
-		fresh, excluded = freshItems(items, now)
+		fresh, excluded = freshItems(items, now, last.Start)
 	}
 	res.ExcludedItems = excluded
 	res.Sightings = Extract(fresh, cands, watched)
@@ -276,6 +276,11 @@ func civil(t time.Time) date.Date {
 	return date.Date{Year: t.Year(), Month: int(t.Month()), Day: t.Day()}
 }
 
+// meetingHour is the PKT hour on day 29 before which nothing can be a report of
+// the announcement: the committee meets around sunset, which in Pakistan is
+// never earlier than this.
+const meetingHour = 17
+
 // windowEndHour is the PKT hour on day 30 at which polling stops and the run
 // reports "overdue". Noon, not 06:00, so late announcements and morning-after
 // reports can still be read.
@@ -302,7 +307,7 @@ func isDue(set *overrides.Set, now time.Time) bool {
 	day29 := last.Start.AddDays(day29Offset)
 	switch civil(now) {
 	case day29:
-		return now.Hour() >= 17
+		return now.Hour() >= meetingHour
 	case day29.AddDays(day30Offset - day29Offset):
 		return now.Hour() < windowEndHour
 	}
@@ -333,14 +338,23 @@ func isMissed(set *overrides.Set, now time.Time) bool {
 	return ok && last.Start.AddDays(lastOverdueDay).Less(civil(now))
 }
 
+func pktMidnight(d date.Date) time.Time {
+	return time.Date(d.Year, time.Month(d.Month), d.Day, 0, 0, 0, 0, pktLoc)
+}
+
+// earliestReport is the first publication time that can report the month after
+// the one starting on lastStart. Anything older is a forecast or a preview,
+// however it is worded. A feed that gives PKT times without a zone reads five
+// hours late here, so the headline gates in screen still matter.
+func earliestReport(lastStart date.Date) time.Time {
+	return pktMidnight(lastStart.AddDays(day29Offset)).Add(meetingHour * time.Hour)
+}
+
 // catchUpWindow bounds the publication times that can report the month after the
-// one starting on lastStart: from the start of its 29th day to the end of the
+// one starting on lastStart: from the meeting on its 29th day to the end of the
 // normal watch.
 func catchUpWindow(lastStart date.Date) (from, to time.Time) {
-	midnight := func(d date.Date) time.Time {
-		return time.Date(d.Year, time.Month(d.Month), d.Day, 0, 0, 0, 0, pktLoc)
-	}
-	return midnight(lastStart.AddDays(day29Offset)), midnight(lastStart.AddDays(lastOverdueDay + 1))
+	return earliestReport(lastStart), pktMidnight(lastStart.AddDays(lastOverdueDay + 1))
 }
 
 func extractPublisher(item *gofeed.Item, feedPublisher string) string {
@@ -364,8 +378,13 @@ const maxItemAge = 72 * time.Hour
 // to +5h for PKT) while still rejecting absurd future dates.
 const maxFutureSkew = 12 * time.Hour
 
-func freshItems(items []Item, now time.Time) (kept []Item, excluded int) {
-	return itemsBetween(items, now.Add(-maxItemAge), now.Add(maxFutureSkew))
+// freshItems keeps the recent items that are not older than the meeting.
+func freshItems(items []Item, now time.Time, lastStart date.Date) (kept []Item, excluded int) {
+	from := now.Add(-maxItemAge)
+	if opens := earliestReport(lastStart); from.Before(opens) {
+		from = opens
+	}
+	return itemsBetween(items, from, now.Add(maxFutureSkew))
 }
 
 // itemsBetween keeps the items published from `from` to `to` inclusive. Undated

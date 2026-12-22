@@ -45,7 +45,7 @@ func TestLastOverdueDayMatchesOverdueWindow(t *testing.T) {
 	}
 
 	from, to := catchUpWindow(last.Start)
-	if want := midnight(day29Offset); !from.Equal(want) {
+	if want := midnight(day29Offset).Add(17 * time.Hour); !from.Equal(want) {
 		t.Errorf("catchUpWindow from = %s, want %s", from, want)
 	}
 	if !to.Equal(next) {
