@@ -36,6 +36,9 @@ type Sighting struct {
 	Candidate  date.Date `json:"candidate"`
 	MatchedStr string    `json:"matched_str"`
 	Direction  string    `json:"direction"`
+	// Rule names the match rule that produced the sighting; see the rules
+	// in engine.go.
+	Rule string `json:"rule"`
 }
 
 // pktLoc is a fixed zone: Pakistan has no DST, and this avoids needing tzdata.

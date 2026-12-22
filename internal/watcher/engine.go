@@ -144,9 +144,10 @@ func Extract(items []Item, cands []Candidate, month overrides.HijriMonth) []Sigh
 			if contradicts(f.direction, t.c) {
 				continue
 			}
-			matched := ""
+			matched, ruleName := "", ""
 			for _, rule := range matchRules {
 				if matched = rule.run(f, t); matched != "" {
+					ruleName = rule.name
 					break
 				}
 			}
@@ -154,6 +155,7 @@ func Extract(items []Item, cands []Candidate, month overrides.HijriMonth) []Sigh
 				out = append(out, Sighting{
 					Item: item, Candidate: t.c.Date,
 					MatchedStr: matched, Direction: f.direction.String(),
+					Rule: ruleName,
 				})
 			}
 		}

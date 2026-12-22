@@ -14,8 +14,9 @@ import (
 
 // The golden corpus pins the extractor's exact behaviour: for one item, the
 // screened title, whether the watched month is named, the rejection reason and
-// every sighting with its candidate, matched string and direction. It is the
-// baseline a change to the extraction logic must prove itself against.
+// every sighting with its candidate, matched string, direction and the rule
+// that matched it. It is the baseline a change to the extraction logic must
+// prove itself against.
 //
 // An intentional behaviour change updates the file and reviews the diff:
 //
@@ -55,6 +56,7 @@ type goldenSighting struct {
 	Candidate  date.Date `json:"candidate"`
 	MatchedStr string    `json:"matched_str"`
 	Direction  string    `json:"direction"`
+	Rule       string    `json:"rule"`
 }
 
 type goldenCase struct {
@@ -136,9 +138,10 @@ func TestGoldenExtract(t *testing.T) {
 			}
 			for i, w := range c.Want.Sightings {
 				g := got[i]
-				if g.Candidate != w.Candidate || g.MatchedStr != w.MatchedStr || g.Direction != w.Direction {
-					t.Errorf("sighting[%d] = candidate %s matched %q direction %q, want candidate %s matched %q direction %q",
-						i, g.Candidate, g.MatchedStr, g.Direction, w.Candidate, w.MatchedStr, w.Direction)
+				if g.Candidate != w.Candidate || g.MatchedStr != w.MatchedStr ||
+					g.Direction != w.Direction || g.Rule != w.Rule {
+					t.Errorf("sighting[%d] = candidate %s matched %q direction %q rule %q, want candidate %s matched %q direction %q rule %q",
+						i, g.Candidate, g.MatchedStr, g.Direction, g.Rule, w.Candidate, w.MatchedStr, w.Direction, w.Rule)
 				}
 			}
 		})
@@ -169,6 +172,7 @@ func recordGolden(t *testing.T, doc *goldenDoc) {
 				Candidate:  s.Candidate,
 				MatchedStr: s.MatchedStr,
 				Direction:  s.Direction,
+				Rule:       s.Rule,
 			})
 		}
 		c.Want = want

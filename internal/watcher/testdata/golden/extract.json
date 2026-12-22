@@ -27,7 +27,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "December 11",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "explicit-date"
           }
         ]
       }
@@ -59,7 +60,8 @@
           {
             "candidate": "2026-12-12",
             "matched_str": "December 12",
-            "direction": "not-sighted"
+            "direction": "not-sighted",
+            "rule": "explicit-date"
           }
         ]
       }
@@ -91,7 +93,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "11th December",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "explicit-date"
           }
         ]
       }
@@ -123,7 +126,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "11th of December",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "explicit-date"
           }
         ]
       }
@@ -155,7 +159,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "11 December",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "explicit-date"
           }
         ]
       }
@@ -187,7 +192,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "Dec. 11",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "explicit-date"
           }
         ]
       }
@@ -219,7 +225,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "11.12.2026",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "explicit-date"
           }
         ]
       }
@@ -251,7 +258,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "2026-12-11",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "explicit-date"
           }
         ]
       }
@@ -332,7 +340,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "Friday",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "relative-date"
           }
         ]
       }
@@ -365,7 +374,8 @@
           {
             "candidate": "2026-12-12",
             "matched_str": "Saturday",
-            "direction": "not-sighted"
+            "direction": "not-sighted",
+            "rule": "relative-date"
           }
         ]
       }
@@ -398,7 +408,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "tomorrow",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "relative-date"
           }
         ]
       }
@@ -431,7 +442,8 @@
           {
             "candidate": "2026-12-12",
             "matched_str": "day after tomorrow",
-            "direction": "not-sighted"
+            "direction": "not-sighted",
+            "rule": "relative-date"
           }
         ]
       }
@@ -544,7 +556,8 @@
           {
             "candidate": "2026-12-12",
             "matched_str": "Saturday",
-            "direction": "unknown"
+            "direction": "unknown",
+            "rule": "relative-date"
           }
         ]
       }
@@ -576,7 +589,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "direction only: sighted",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -608,7 +622,8 @@
           {
             "candidate": "2026-12-12",
             "matched_str": "direction only: not-sighted",
-            "direction": "not-sighted"
+            "direction": "not-sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -640,7 +655,8 @@
           {
             "candidate": "2026-12-12",
             "matched_str": "direction only: not-sighted",
-            "direction": "not-sighted"
+            "direction": "not-sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -777,7 +793,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "December 11",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "explicit-date"
           }
         ]
       }
@@ -810,7 +827,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "December 11",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "explicit-date"
           }
         ]
       }
@@ -843,7 +861,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "December 11",
-            "direction": "unknown"
+            "direction": "unknown",
+            "rule": "explicit-date"
           }
         ]
       }
@@ -876,7 +895,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "December 11",
-            "direction": "unknown"
+            "direction": "unknown",
+            "rule": "explicit-date"
           }
         ]
       }
@@ -936,7 +956,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "December 11",
-            "direction": "unknown"
+            "direction": "unknown",
+            "rule": "explicit-date"
           }
         ]
       }
@@ -969,7 +990,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "December 11",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "explicit-date"
           }
         ]
       }
@@ -1002,7 +1024,8 @@
           {
             "candidate": "2026-12-12",
             "matched_str": "December 12",
-            "direction": "not-sighted"
+            "direction": "not-sighted",
+            "rule": "explicit-date"
           }
         ]
       }
@@ -1503,7 +1526,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "direction only: sighted",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -1535,7 +1559,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "December 11",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "explicit-date"
           }
         ]
       }
@@ -1568,7 +1593,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "December 11",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "explicit-date"
           }
         ]
       }
@@ -1600,7 +1626,8 @@
           {
             "candidate": "2026-12-12",
             "matched_str": "direction only: not-sighted",
-            "direction": "not-sighted"
+            "direction": "not-sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -1815,7 +1842,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "direction only: sighted",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -1848,7 +1876,8 @@
           {
             "candidate": "2026-12-12",
             "matched_str": "direction only: not-sighted",
-            "direction": "not-sighted"
+            "direction": "not-sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -1881,7 +1910,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "direction only: sighted",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -2070,7 +2100,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "December 11",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "explicit-date"
           }
         ]
       }
@@ -2102,7 +2133,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "December 11",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "explicit-date"
           }
         ]
       }
@@ -2134,7 +2166,8 @@
           {
             "candidate": "2026-12-12",
             "matched_str": "direction only: not-sighted",
-            "direction": "not-sighted"
+            "direction": "not-sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -2166,7 +2199,8 @@
           {
             "candidate": "2026-12-12",
             "matched_str": "direction only: not-sighted",
-            "direction": "not-sighted"
+            "direction": "not-sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -2198,7 +2232,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "direction only: sighted",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -2230,7 +2265,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "direction only: sighted",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -2262,7 +2298,8 @@
           {
             "candidate": "2026-12-12",
             "matched_str": "direction only: not-sighted",
-            "direction": "not-sighted"
+            "direction": "not-sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -2294,7 +2331,8 @@
           {
             "candidate": "2026-12-12",
             "matched_str": "direction only: not-sighted",
-            "direction": "not-sighted"
+            "direction": "not-sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -2326,7 +2364,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "direction only: sighted",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -2358,7 +2397,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "direction only: sighted",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -2390,7 +2430,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "direction only: sighted",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -2422,7 +2463,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "direction only: sighted",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -2454,7 +2496,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "direction only: sighted",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -2486,7 +2529,8 @@
           {
             "candidate": "2026-12-12",
             "matched_str": "direction only: not-sighted",
-            "direction": "not-sighted"
+            "direction": "not-sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -2518,7 +2562,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "direction only: sighted",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -2550,7 +2595,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "direction only: sighted",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -2582,7 +2628,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "direction only: sighted",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -2614,7 +2661,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "direction only: sighted",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -2646,7 +2694,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "direction only: sighted",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -2678,7 +2727,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "direction only: sighted",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -2710,7 +2760,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "direction only: sighted",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "direction-only"
           }
         ]
       }
@@ -2768,12 +2819,14 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "December 11",
-            "direction": "unknown"
+            "direction": "unknown",
+            "rule": "explicit-date"
           },
           {
             "candidate": "2026-12-12",
             "matched_str": "December 12",
-            "direction": "unknown"
+            "direction": "unknown",
+            "rule": "explicit-date"
           }
         ]
       }
@@ -2806,7 +2859,8 @@
           {
             "candidate": "2026-12-11",
             "matched_str": "December 11",
-            "direction": "sighted"
+            "direction": "sighted",
+            "rule": "explicit-date"
           }
         ]
       }
