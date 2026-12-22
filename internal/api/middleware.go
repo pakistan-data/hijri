@@ -165,10 +165,11 @@ func knownRoute(path string) bool {
 
 // canonicalURL rejects URL spellings that would be a second cache entry for
 // an existing value: percent-encoded paths, "//" segments, unknown or repeated
-// query keys, and non-canonical query order or escaping. Dot-prefixed paths
-// ("/.env", "/v1/./meta", "/.well-known/...") are not routes: they answer 404
-// like any unknown path, before ServeMux can clean a "/." segment with a 301
-// and an HTML body.
+// query keys, and non-canonical query order or escaping. A query on "/" is
+// redirected to the clean URL instead, because share links add tracking
+// parameters to the landing page. Dot-prefixed paths ("/.env", "/v1/./meta",
+// "/.well-known/...") are not routes: they answer 404 like any unknown path,
+// before ServeMux can clean a "/." segment with a 301 and an HTML body.
 func canonicalURL(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// A wrong method is a 405 from the mux even when the query is invalid;
@@ -190,6 +191,11 @@ func canonicalURL(next http.Handler) http.Handler {
 		if (r.URL.RawQuery != "" || r.URL.ForceQuery) && r.URL.Path != "/healthz" && r.URL.Path != "/readyz" {
 			if !knownRoute(r.URL.Path) {
 				next.ServeHTTP(w, r)
+				return
+			}
+			if r.URL.Path == "/" {
+				w.Header().Set("Cache-Control", "no-store")
+				http.Redirect(w, r, "/", http.StatusFound)
 				return
 			}
 			// ParseQuery skips empty segments, so "?&", "a=b&" and a bare "?"

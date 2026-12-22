@@ -59,6 +59,21 @@ func closeBody(t *testing.T, resp *http.Response) {
 
 func get(t *testing.T, ts *httptest.Server, path string, headers map[string]string) *http.Response {
 	t.Helper()
+	return request(t, ts, path, headers, http.DefaultClient)
+}
+
+// getNoRedirect requests path without following redirects, so tests can
+// inspect the redirect response itself.
+func getNoRedirect(t *testing.T, ts *httptest.Server, path string, headers map[string]string) *http.Response {
+	t.Helper()
+	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	}}
+	return request(t, ts, path, headers, client)
+}
+
+func request(t *testing.T, ts *httptest.Server, path string, headers map[string]string, client *http.Client) *http.Response {
+	t.Helper()
 	req, err := http.NewRequest("GET", ts.URL+path, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -66,7 +81,7 @@ func get(t *testing.T, ts *httptest.Server, path string, headers map[string]stri
 	for k, v := range headers {
 		req.Header.Set(k, v)
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}
