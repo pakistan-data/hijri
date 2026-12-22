@@ -56,7 +56,9 @@ that notice, re-enable it (Actions → Watch → Enable workflow).
    day 29 of the newest confirmed month (the start date plus 28 days) and ends
    at 12:00 PKT the next day. Before the window it exits at once as `not-due`.
    After it, it keeps checking for three more days as `overdue`, and after that
-   it catches up (see below).
+   it catches up (see below). Items older than 72 hours are dropped, so the
+   last overdue day can no longer see an announcement made on the evening of
+   day 29; the catch-up runs pick those up.
 2. It reads the feeds in `feeds.yaml` plus Google News searches and extracts
    what each headline says about the next month.
 3. When at least two publishers that are not owned by the same group agree on
@@ -100,13 +102,13 @@ proposed again every hour. What happens next depends on the pull request:
 
 ### When a month is missed
 
-If the next month is still not in the data five days after the window opened,
-the watcher catches up: every run searches Google News for the days around the
-missed announcement and counts only articles published then. Agreement works as
-usual, so it can still open a pull request, which says it is a catch-up run.
-Google News links are redirects, so expect a draft. Once that month is merged,
-the next run moves on to the following one, so several missed months are
-recovered one at a time.
+If the next month is still not in the data on day 34 of the newest month (just
+over four days after the window opened), the watcher catches up: every run
+searches Google News for the days around the missed announcement and counts
+only articles published then. Agreement works as usual, so it can still open a
+pull request, which says it is a catch-up run. Google News links are redirects,
+so expect a draft. Once that month is merged, the next run moves on to the
+following one, so several missed months are recovered one at a time.
 
 Catching up depends on Google News: the direct feeds only hold recent items.
 With `google_news: false`, add the month by hand.

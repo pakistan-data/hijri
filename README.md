@@ -8,9 +8,11 @@ An HTTP API for Hijri dates **as Pakistan observes them**.
 In Pakistan each Islamic month begins when the Central Ruet-e-Hilal Committee
 announces its decision on the moon, so a month can start a day or more away from
 what a calendar calculation says. hijri-api records those announcements as data,
-with the news links that confirm each one, and answers from them. For months
-nobody has announced yet it falls back to the standard tabular Islamic calendar
-and says so: every answer carries a `confidence` of `confirmed` or `predicted`.
+with the news links that confirm each one, and answers from them. The binary and
+the schema id (`hijri-api/v1`) keep the project's original name; the repository,
+image and docs are `hijri`. For months nobody has announced yet it falls back to
+the standard tabular Islamic calendar and says so: every answer carries a
+`confidence` of `confirmed` or `predicted`.
 
 - Convert in both directions, or list a whole Hijri month or year, or a Gregorian month or year.
 - Every confirmed month cites public sources, and the data itself is served at `/v1/overrides`.
