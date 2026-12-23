@@ -88,10 +88,13 @@ that reads like a preview, or names a private committee, rejects the item
 even if the headline announces a sighting. This is deliberate; look for such
 items under `rejected` in `run.json`.
 
-A date is matched by one of three rules, tried in order: an explicit date in
-the text (`explicit-date`); the direction alone when the item names no
-candidate date (`direction-only`); or a weekday — "tomorrow", "Friday" —
-resolved against the publish date (`relative-date`). Each sighting in
+A date is matched by one of three rules: an explicit date in the text
+(`explicit-date`); the direction alone when the item names no candidate date
+(`direction-only`); or a weekday — "tomorrow", "Friday" — resolved against the
+publish date (`relative-date`). Only the order of the two date rules changes
+results: `direction-only` requires the item to name no date at all, so it never
+fires where either date rule can match — when a headline carries both an
+explicit date and a weekday, the explicit date wins. Each sighting in
 `run.json` records which rule matched it, so the evidence behind a proposed
 date can be checked against how it was read.
 

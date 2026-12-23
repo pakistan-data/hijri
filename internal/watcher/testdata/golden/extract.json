@@ -3061,6 +3061,66 @@
         "reason": "foreign",
         "sightings": []
       }
+    },
+    {
+      "name": "explicit-date-beats-weekday",
+      "note": "The headline states both an explicit date and a weekday for the same candidate; the explicit date wins and is the rule recorded.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted, first Rajab on Friday, December 11",
+        "link": "https://a.example/1",
+        "published": "2026-12-10T21:00:00+05:00"
+      },
+      "want": {
+        "title": "Rajab moon sighted, first Rajab on Friday, December 11",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "December 11",
+            "direction": "sighted",
+            "rule": "explicit-date"
+          }
+        ]
+      }
+    },
+    {
+      "name": "private-committee-beats-preview",
+      "note": "The private-committee gate runs before the preview gate: \"to meet tonight\" also reads as a preview, but the first gate to fire sets the reason.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Popalzai committee to meet tonight for Rajab moon",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Popalzai committee to meet tonight for Rajab moon",
+        "mentioned_month": false,
+        "reason": "private-committee",
+        "sightings": []
+      }
     }
   ]
 }

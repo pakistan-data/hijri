@@ -79,11 +79,12 @@ type matchRule struct {
 	run  func(f features, t target) string
 }
 
-// matchRules lists the date-matching rules in precedence order: an explicit
-// date outranks a bare direction, which outranks a weekday resolved against
-// the publish date. The direction-only rule only fires when the item names no
-// date at all (dirOnly excludes named dates), so the ordering matters where a
-// headline carries both a candidate date and a weekday.
+// matchRules lists the date-matching rules; the first to match wins. Only the
+// order of the two date rules changes results: direction-only requires the
+// item to name no date at all (dirOnly excludes named dates), so it never
+// fires where explicit-date or relative-date can match, and a headline
+// carrying both an explicit date and a weekday is matched by the explicit
+// date.
 var matchRules = []matchRule{
 	{name: "explicit-date", run: ruleExplicitDate},
 	{name: "direction-only", run: ruleDirectionOnly},

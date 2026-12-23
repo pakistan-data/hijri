@@ -1,7 +1,6 @@
 package watcher
 
 import (
-	"slices"
 	"testing"
 	"time"
 
@@ -557,30 +556,6 @@ func TestScreen(t *testing.T) {
 					title, month, reason, c.wantTitle, c.wantMonth, c.wantReason)
 			}
 		})
-	}
-}
-
-func TestScreenGateOrder(t *testing.T) {
-	// The gate order is behaviour: the first gate to fire sets the reason.
-	// The golden corpus pins most of it through the recorded reasons; this
-	// pins the whole list, including the private-committee gate running
-	// before the preview gate, which no fixture reaches.
-	want := []string{
-		"foreign-announcement",
-		"private-committee",
-		"preview-or-forecast",
-		"no-moon-keyword",
-		"no-month-or-hilal",
-	}
-	var got []string
-	for _, g := range screenGates {
-		if g.name == "" {
-			t.Error("gate with an empty name")
-		}
-		got = append(got, g.name)
-	}
-	if !slices.Equal(got, want) {
-		t.Errorf("gate order = %v, want %v", got, want)
 	}
 }
 
