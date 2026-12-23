@@ -38,7 +38,7 @@ make help      # every target
 | `internal/overrides` | Parsing and validation of the data file |
 | `internal/publisher` | Outlet names and ownership families |
 | `internal/refresh` | Optional runtime refresh from `OVERRIDES_URL` |
-| `internal/watcher` | Feed reading, extraction and agreement |
+| `internal/watcher` | Feed reading, extraction and agreement; the golden corpus that pins the extractor's behaviour (`testdata/golden/`) |
 | `feeds.yaml` | The feeds the watcher reads |
 | `scripts/` | Helper scripts used by the workflows |
 | `docs/` | Documentation for maintainers |
@@ -51,10 +51,17 @@ make help      # every target
    documented in the README is part of the contract; if you change it, update
    the README in the same pull request.
 3. Run `make check` before pushing. Format with `gofmt` (`make fmt`).
-4. Comments should explain *why*, and should make sense to someone who has only
+4. The watcher's extractor is pinned by a golden corpus:
+   `internal/watcher/testdata/golden/extract.json` records the screening and
+   matching outcome of every fixture item. A change that must not alter
+   behaviour has to pass it unmodified. An intentional behaviour change
+   re-records it with
+   `go test ./internal/watcher -run TestGoldenExtract -update`; review the
+   diff before committing, because a silent re-record hides regressions.
+5. Comments should explain *why*, and should make sense to someone who has only
    this repository in front of them. Do not refer to private notes, tickets or
    files that are not in the repository.
-5. Use a short prefix in commit messages and pull request titles:
+6. Use a short prefix in commit messages and pull request titles:
    `feat:`, `fix:`, `data:`, `docs:`, `test:`, `chore:`. Release notes are
    generated from them, and `docs:` and `test:` commits are left out.
 
