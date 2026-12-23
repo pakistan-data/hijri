@@ -140,7 +140,7 @@ var (
 	pakistanRe = regexp.MustCompile(`(?i)\bpakistan\b`)
 	// Announcements from other countries are never evidence about Pakistan's
 	// month start, whatever date they name.
-	foreignRe = regexp.MustCompile(`(?i)\b(?:saudi|ksa|uae|emirates|gulf|oman|kuwait|qatar|bahrain|indonesia|malaysia|india|indian|bangladesh|afghanistan|iran|egypt|` +
+	foreignRe = regexp.MustCompile(`(?i)\b(?:saudia?|ksa|uae|emirates|gulf|oman|kuwait|qatar|bahrain|indonesia|malaysia|india|indian|bangladesh|afghanistan|iran|egypt|` +
 		`makkah|mecca|madinah|medina|haramain|arab|turkey|turkiye|morocco|brunei|singapore|sri\s+lanka|uk|britain|south\s+africa|jordan|iraq|yemen|middle\s+east|` +
 		`emirati|omani|kuwaiti|qatari|bahraini|turkish|iranian|afghan|bangladeshi|malaysian|indonesian|british|lankan|egyptian|moroccan|jordanian|iraqi|yemeni|` +
 		`australia|australian|canada|canadian|japan|japanese|nigeria|nigerian|tunisia|tunisian|` +
