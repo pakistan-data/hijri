@@ -461,6 +461,12 @@ func TestScreen(t *testing.T) {
 			wantReason: reasonForeign,
 		},
 		{
+			name:       "Saudia spelling is foreign too",
+			item:       Item{Title: "Shaban moon not sighted in Saudia; Pakistan to decide tonight", Link: "https://a/1"},
+			wantTitle:  "Shaban moon not sighted in Saudia; Pakistan to decide tonight",
+			wantReason: reasonForeign,
+		},
+		{
 			name: "private committee in summary",
 			item: Item{
 				Title:   "Rajab moon sighted in Pakistan",

@@ -3783,6 +3783,32 @@
         "reason": "city-scoped",
         "sightings": []
       }
+    },
+    {
+      "name": "foreign-saudia-spelling",
+      "note": "\"Saudia\" must read as foreign even though \\bsaudi\\b cannot match it: a Saudi announcement beside a Pakistan cue is never evidence.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon not sighted in Saudia; Pakistan to decide tonight",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Shaban moon not sighted in Saudia; Pakistan to decide tonight",
+        "mentioned_month": false,
+        "reason": "foreign",
+        "sightings": []
+      }
     }
   ]
 }
