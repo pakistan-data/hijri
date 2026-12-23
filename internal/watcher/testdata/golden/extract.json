@@ -3519,6 +3519,218 @@
         "reason": "",
         "sightings": []
       }
+    },
+    {
+      "name": "zonal-not-sighted-karachi",
+      "note": "A zonal report is not the central announcement, even when it reads as a national one.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon not sighted in Karachi: zonal Ruet-e-Hilal committee",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Shaban moon not sighted in Karachi: zonal Ruet-e-Hilal committee",
+        "mentioned_month": false,
+        "reason": "zonal",
+        "sightings": []
+      }
+    },
+    {
+      "name": "zonal-lahore-pakistan",
+      "note": "\"Pakistan\" in the headline does not save a zonal report; the zonal word is the signal.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Zonal body: no Shaban moon sighted in Lahore, Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Zonal body: no Shaban moon sighted in Lahore, Pakistan",
+        "mentioned_month": false,
+        "reason": "zonal",
+        "sightings": []
+      }
+    },
+    {
+      "name": "zonal-with-central-passes",
+      "note": "A genuine central announcement that recalls zonal reports still passes.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Central Ruet committee: Shaban moon sighted in Pakistan after zonal reports, first day January 9",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Central Ruet committee: Shaban moon sighted in Pakistan after zonal reports, first day January 9",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2027-01-09",
+            "matched_str": "January 9",
+            "direction": "sighted",
+            "rule": "explicit-date"
+          }
+        ]
+      }
+    },
+    {
+      "name": "zonal-in-summary-does-not-reject",
+      "note": "The zonal gate reads the headline only: a summary quoting a zonal body does not veto a genuine announcement.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon sighted in Pakistan, first day January 9",
+        "summary": "The zonal Ruet-e-Hilal Committee Islamabad had met earlier that day.",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Shaban moon sighted in Pakistan, first day January 9",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2027-01-09",
+            "matched_str": "January 9",
+            "direction": "sighted",
+            "rule": "explicit-date"
+          }
+        ]
+      }
+    },
+    {
+      "name": "city-scoped-not-sighted-karachi",
+      "note": "A bare city-scoped \"not sighted\" is an interim local report, not the central announcement.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon not sighted in Karachi",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Shaban moon not sighted in Karachi",
+        "mentioned_month": false,
+        "reason": "city-scoped",
+        "sightings": []
+      }
+    },
+    {
+      "name": "city-scoped-with-central-passes",
+      "note": "Naming the central committee gives the headline national scope, so it passes.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon not sighted in Lahore, says the central Ruet committee",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Shaban moon not sighted in Lahore, says the central Ruet committee",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2027-01-10",
+            "matched_str": "direction only: not-sighted",
+            "direction": "not-sighted",
+            "rule": "direction-only"
+          }
+        ]
+      }
+    },
+    {
+      "name": "city-in-summary-does-not-reject",
+      "note": "The city gate reads the headline only: summaries carry datelines for every story.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon not sighted in Pakistan",
+        "summary": "The search continued around Karachi and Lahore until dusk.",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Shaban moon not sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2027-01-10",
+            "matched_str": "direction only: not-sighted",
+            "direction": "not-sighted",
+            "rule": "direction-only"
+          }
+        ]
+      }
     }
   ]
 }

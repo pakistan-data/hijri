@@ -109,6 +109,24 @@ var (
 	disputeRe = regexp.MustCompile(`(?i)\b(?:den(?:y|ies|ied|ial)|rejects?|rejected|refutes?|refuted|fake|unconfirmed|hopes?)\b` +
 		`|\b(?:meeting\s+(?:continues|underway)|continues?\s+(?:its\s+)?meeting|await(?:s|ed|ing)?|to\s+be\s+(?:\w+\s+)?(?:visible|seen|sighted))\b`)
 
+	// zonalRe marks a report from a zonal body. Only the central committee's
+	// announcement is evidence, so a headline naming a zonal body is rejected
+	// unless it also names the central committee — a genuine announcement can
+	// recall zonal reports. Headline only: summaries quote zonal bodies as
+	// context all the time.
+	zonalRe   = regexp.MustCompile(`(?i)\bzonal\b`)
+	centralRe = regexp.MustCompile(`(?i)\bcentral\b`)
+	// majorCityRe names the major cities whose "not sighted" headlines are
+	// interim local reports, not the central announcement: central
+	// announcements are national ("not sighted in Pakistan", "in the country"),
+	// and a city-scoped one is the interim-report signature. The list is small
+	// and maintained by hand. Headline only: summaries carry datelines for
+	// every story ("KARACHI: …").
+	majorCityRe = regexp.MustCompile(`(?i)\b(?:karachi|lahore|islamabad|rawalpindi|peshawar|quetta|multan)\b`)
+	// nationalScopeRe is the national scope a not-sighted headline must name
+	// when it also names a city.
+	nationalScopeRe = regexp.MustCompile(`(?i)\b(?:pakistan|country|central)\b`)
+
 	weekdayRe  = regexp.MustCompile(`(?i)\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b`)
 	tomorrowRe = regexp.MustCompile(`(?i)\b(day\s+after\s+)?tomorrow\b`)
 	// "1st" is a start cue like "first": "1st Rajab on Sunday".
@@ -308,11 +326,13 @@ func stripPublisherSuffix(title string) string {
 
 // Reasons an item is rejected by the context gates.
 const (
-	reasonForeign   = "foreign"           // the headline names another country
-	reasonPrivate   = "private-committee" // Popalzai / Qasim Ali Khan
-	reasonPreview   = "preview"           // if/whether, "?", "expected to", "to be sighted", forecasts, disputes and denials, "not … yet", "so far", leading Will/Can questions
-	reasonNoKeyword = "no-keyword"        // no moon/sighting/hilal word
-	reasonNoContext = "no-month-or-hilal" // names neither the watched month nor Ruet/Hilal
+	reasonForeign    = "foreign"           // the headline names another country
+	reasonPrivate    = "private-committee" // Popalzai / Qasim Ali Khan
+	reasonZonal      = "zonal"             // the headline names a zonal body, not the central committee
+	reasonCityScoped = "city-scoped"       // a not-sighted headline scoped to a city, not the country
+	reasonPreview    = "preview"           // if/whether, "?", "expected to", "to be sighted", forecasts, disputes and denials, "not … yet", "so far", leading Will/Can questions
+	reasonNoKeyword  = "no-keyword"        // no moon/sighting/hilal word
+	reasonNoContext  = "no-month-or-hilal" // names neither the watched month nor Ruet/Hilal
 )
 
 // hedgedPreview reports whether text hedges ("expected to", "likely to")
@@ -364,10 +384,19 @@ func screen(item Item, monthRe *regexp.Regexp) (title, text string, mentionedMon
 		return title, text, false, reasonForeign
 	case privateRe.MatchString(text): // the summary is searched too: a private committee quoted in it vetoes a headline that looks like an announcement
 		return title, text, false, reasonPrivate
+	case zonalRe.MatchString(title) && !centralRe.MatchString(title):
+		// a zonal report is not the central announcement; a headline that
+		// names both ("…central…zonal…") recalls zonal reports and still
+		// passes
+		return title, text, false, reasonZonal
 	case tentativeTitleRe.MatchString(title) || strings.Contains(title, "?") || tentativeRe.MatchString(text) ||
 		forecastRe.MatchString(norm) || disputeRe.MatchString(title) || preDecisionRe.MatchString(norm) ||
 		questionStartRe.MatchString(title) || hedgedPreview(title, text):
 		return title, text, false, reasonPreview
+	case sightingDirection(title) == dirNotSighted && majorCityRe.MatchString(title) && !nationalScopeRe.MatchString(title):
+		// a city-scoped "not sighted" is an interim local report; the central
+		// announcement is national ("in Pakistan", "in the country", "central")
+		return title, text, false, reasonCityScoped
 	case !hasSightingKeyword(strings.ToLower(text)):
 		return title, text, false, reasonNoKeyword
 	}
@@ -400,7 +429,8 @@ const maxRejected = 25
 // rejectedOrder lists the reasons from the likeliest to hide a genuine
 // announcement to the least, so the cap keeps the useful ones.
 var rejectedOrder = map[string]int{
-	reasonPreview: 0, reasonNoKeyword: 1, reasonPrivate: 2, reasonForeign: 3,
+	reasonPreview: 0, reasonNoKeyword: 1, reasonPrivate: 2,
+	reasonZonal: 3, reasonCityScoped: 4, reasonForeign: 5,
 }
 
 // RejectedItems lists items that a gate rejected although the headline names

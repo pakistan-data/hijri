@@ -89,7 +89,16 @@ claims, "fake" or "unconfirmed" reports, "hopes", a meeting that "continues"
 or is "underway", a decision "awaited", or a moon "to be" seen. Like the
 forecast gate, it reads the headline only and is fail-closed — a genuine
 announcement that recalls a fake claim in its headline is rejected too, and
-the month falls back to the overdue and catch-up path. A summary
+the month falls back to the overdue and catch-up path. Two more gates guard
+the source itself. A headline naming a **zonal** body is rejected unless it
+also names the **central** committee — a genuine central announcement that
+recalls zonal reports still passes. And a "not sighted" headline scoped to a
+major city (Karachi, Lahore, Islamabad, Rawalpindi, Peshawar, Quetta,
+Multan) without a national scope word ("Pakistan", "country", "central") is
+rejected: central announcements are national, and a city-scoped "not
+sighted" is the interim-report signature. Both read the headline only —
+summaries carry datelines and quote zonal bodies as context — and both fail
+closed like the rest. A summary
 that reads like a preview, or names a private committee, rejects the item
 even if the headline announces a sighting. This is deliberate; look for such
 items under `rejected` in `run.json`.
