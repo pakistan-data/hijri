@@ -235,8 +235,8 @@ button.
 2. Tag it and push the tag:
 
    ```sh
-   git tag v0.1.0
-   git push origin v0.1.0
+   git tag vX.Y.Z
+   git push origin vX.Y.Z
    ```
 
 3. The **Release** workflow runs the tests, then:
@@ -248,7 +248,7 @@ button.
      `<major>.<minor>` and `latest`.
 4. After the **first** release, open the new package under *Packages* and make
    it public, so anyone can pull it.
-5. Check it: `docker run --rm -p 8080:8080 ghcr.io/pakistan-data/hijri:v0.1.0`,
+5. Check it: `docker run --rm -p 8080:8080 ghcr.io/pakistan-data/hijri:vX.Y.Z`,
    then `curl localhost:8080/v1/meta` should report that version.
 
 Both the binaries and the image report the tag as `version`.
