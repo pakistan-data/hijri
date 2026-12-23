@@ -66,6 +66,16 @@ var (
 	// "if"/"whether" mark a preview in a headline but are common in body text.
 	tentativeTitleRe = regexp.MustCompile(`(?i)\b(?:if|whether)\b`)
 
+	// Pre-decision wording: the search is still on, so the outcome is not
+	// final and never evidence ("Rajab moon not sighted yet", "so far").
+	// Headline-only, like tentativeTitleRe: the words are common in body
+	// text. normalizeNegations runs first, so stripped filler ("no doubt")
+	// cannot feed the negation.
+	preDecisionRe = regexp.MustCompile(`(?i)\bso\s+far\b|\b(?:not|nowhere|no)\b(?:\W+\w+){0,3}?\W+yet\b`)
+	// A headline opening with "Will"/"Can" asks a question even without a
+	// "?": "Will Shaban moon be sighted in Pakistan today".
+	questionStartRe = regexp.MustCompile(`(?i)^(?:will|can)\b`)
+
 	// "to be sighted tonight" reads as a sighting to sightedRe, so future-tense
 	// forms are previews too. "could not be sighted" does not match: "not" sits
 	// between the words. "meets on Friday" / "meets on December 11" announces
@@ -89,17 +99,29 @@ var (
 
 	weekdayRe  = regexp.MustCompile(`(?i)\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b`)
 	tomorrowRe = regexp.MustCompile(`(?i)\b(day\s+after\s+)?tomorrow\b`)
-	startCueRe = regexp.MustCompile(`(?i)\b(?:begin|begins|start|starts|commence|commences|fall|falls|observed|first)\b`)
+	// "1st" is a start cue like "first": "1st Rajab on Sunday".
+	startCueRe = regexp.MustCompile(`(?i)\b(?:begin|begins|start|starts|commence|commences|fall|falls|observed|first|1st)\b`)
 	pakistanRe = regexp.MustCompile(`(?i)\bpakistan\b`)
 	// Announcements from other countries are never evidence about Pakistan's
 	// month start, whatever date they name.
 	foreignRe = regexp.MustCompile(`(?i)\b(?:saudi|ksa|uae|emirates|gulf|oman|kuwait|qatar|bahrain|indonesia|malaysia|india|indian|bangladesh|afghanistan|iran|egypt|` +
 		`makkah|mecca|madinah|medina|haramain|arab|turkey|turkiye|morocco|brunei|singapore|sri\s+lanka|uk|britain|south\s+africa|jordan|iraq|yemen|middle\s+east|` +
 		`emirati|omani|kuwaiti|qatari|bahraini|turkish|iranian|afghan|bangladeshi|malaysian|indonesian|british|lankan|egyptian|moroccan|jordanian|iraqi|yemeni|` +
+		`australia|australian|canada|canadian|japan|japanese|nigeria|nigerian|tunisia|tunisian|` +
 		`riyadh|jeddah|dubai|abu\s+dhabi|sharjah|muscat|doha|cairo|tehran|kabul|dhaka|delhi|mumbai|colombo|london|ankara|istanbul|jakarta|kuala\s+lumpur)\b`)
+	// "US"/"U.S." need their own case-sensitive pattern: inside the (?i) list
+	// above, "US" would also match the pronoun "us".
+	usRe        = regexp.MustCompile(`\b(?:US|U\.S)\b`)
 	privateRe   = regexp.MustCompile(`(?i)\b(?:popalzai|qasim\s+ali\s+khan)\b`)
 	apostrophes = strings.NewReplacer("'", "", "\u2019", "", "\u2018", "", "\u02bf", "", "\u02bb", "")
 )
+
+// namesForeignCountry reports whether text names another country. The
+// case-sensitive "US"/"U.S." pattern lives outside foreignRe so the (?i) list
+// cannot match the pronoun "us".
+func namesForeignCountry(text string) bool {
+	return foreignRe.MatchString(text) || usRe.MatchString(text)
+}
 
 // target is a candidate date with its compiled date patterns.
 type target struct {
@@ -276,7 +298,7 @@ func stripPublisherSuffix(title string) string {
 const (
 	reasonForeign   = "foreign"           // the headline names another country
 	reasonPrivate   = "private-committee" // Popalzai / Qasim Ali Khan
-	reasonPreview   = "preview"           // if/whether, "?", "expected to", "to be sighted", forecasts
+	reasonPreview   = "preview"           // if/whether, "?", "expected to", "to be sighted", forecasts, "not … yet", "so far", leading Will/Can questions
 	reasonNoKeyword = "no-keyword"        // no moon/sighting/hilal word
 	reasonNoContext = "no-month-or-hilal" // names neither the watched month nor Ruet/Hilal
 )
@@ -324,7 +346,7 @@ var screenGates = []gate{
 		name: "foreign-announcement",
 		check: func(in gateInput) string {
 			// Fail closed: foreign announcements are never evidence.
-			if foreignRe.MatchString(in.title) {
+			if namesForeignCountry(in.title) {
 				return reasonForeign
 			}
 			return ""
@@ -344,8 +366,10 @@ var screenGates = []gate{
 	{
 		name: "preview-or-forecast",
 		check: func(in gateInput) string {
+			norm := normalizeNegations(in.title)
 			if tentativeTitleRe.MatchString(in.title) || strings.Contains(in.title, "?") ||
-				tentativeRe.MatchString(in.text) || forecastRe.MatchString(normalizeNegations(in.title)) ||
+				tentativeRe.MatchString(in.text) || forecastRe.MatchString(norm) ||
+				preDecisionRe.MatchString(norm) || questionStartRe.MatchString(in.title) ||
 				hedgedPreview(in.title, in.text) {
 				return reasonPreview
 			}
