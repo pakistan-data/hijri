@@ -69,6 +69,27 @@ func TestExtractSkipsPreviews(t *testing.T) {
 	}
 }
 
+// Headlines that report the search before the committee has decided are
+// previews: the outcome is not final and must never propose a date.
+func TestExtractSkipsPreDecisionHeadlines(t *testing.T) {
+	for _, title := range []string{
+		"Rajab moon not sighted yet",
+		"Rajab moon wasn't sighted yet in Pakistan",
+		"No Rajab moon sighted yet",
+		"Rajab moon not sighted so far",
+		"Will Rajab moon be sighted in Pakistan today",
+		"Can Rajab moon be sighted in Pakistan today",
+	} {
+		it := art("a", title, "https://a/1")
+		if _, _, _, reason := screen(it, monthRegexp(7)); reason != reasonPreview {
+			t.Errorf("%q: reason = %q, want %q", title, reason, reasonPreview)
+		}
+		if got := Extract([]Item{it}, decCands, rajab); len(got) != 0 {
+			t.Errorf("%q: got %+v, want none", title, got)
+		}
+	}
+}
+
 func TestResolveAgreementConflictNeverPicksEarliest(t *testing.T) {
 	s := []Sighting{
 		sight("a.example", "https://a/1", d11), sight("b.example", "https://b/1", d11),
@@ -181,6 +202,7 @@ func TestExtractRelativeDates(t *testing.T) {
 	}{
 		{"weekday sighted", "Rajab moon sighted, first Rajab on Friday", thu, d11},
 		{"weekday not sighted", "Rajab moon not sighted, Rajab to begin on Saturday", thu, d12},
+		{"1st ordinal cue", "Rajab moon not sighted, 1st Rajab on Saturday", thu, d12},
 		{"tomorrow", "Rajab moon sighted, month begins tomorrow", thu, d11},
 		{"day after tomorrow", "Rajab moon not sighted, month begins day after tomorrow", thu, d12},
 		{"stale item", "Rajab moon sighted, first Rajab on Friday", thu.AddDate(0, 0, -7), date.Date{}},
@@ -668,6 +690,13 @@ func TestExtractDropsForeignAndIgnoresOutletName(t *testing.T) {
 		"Omani authorities: Rajab moon sighted, month begins December 11",
 		"Rajab moon sighted in Riyadh, first Rajab on December 11",
 		"Rajab moon sighting: India, Pakistan, Bangladesh, UK live updates, December 11",
+		"Rajab moon sighted in Australia, first Rajab on December 11",
+		"Rajab moon sighted in Canada, month begins December 11",
+		"Rajab moon sighted in Japan, first Rajab December 11",
+		"Rajab moon sighted in Nigeria, month begins December 11",
+		"Rajab moon sighted in Tunisia, first Rajab December 11",
+		"Rajab moon sighted in the US, month begins December 11",
+		"Rajab moon sighted, U.S. officials announce December 11",
 	} {
 		if got := Extract([]Item{art("a", title, g)}, decCands, rajab); len(got) != 0 {
 			t.Errorf("%q: got %+v, want none", title, got)
@@ -675,6 +704,17 @@ func TestExtractDropsForeignAndIgnoresOutletName(t *testing.T) {
 		if got := Extract([]Item{art("a", title, "https://a/1")}, decCands, rajab); len(got) != 0 {
 			t.Errorf("%q (direct link): got %+v, want none", title, got)
 		}
+	}
+}
+
+// "US" only counts as foreign when it is spelled with capitals: the (?i)
+// foreign list would otherwise read the pronoun "us" as a country.
+func TestExtractPronounUsIsNotForeign(t *testing.T) {
+	got := Extract([]Item{art("a",
+		"Rajab moon sighted in Pakistan, first Rajab on December 11, news for us all", "https://a/1")},
+		decCands, rajab)
+	if len(got) != 1 || got[0].Candidate != d11 {
+		t.Fatalf("got %+v, want one sighting for %s", got, d11)
 	}
 }
 

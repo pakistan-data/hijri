@@ -26,7 +26,7 @@ type features struct {
 
 // extractFeatures reads the features the match rules decide on.
 func extractFeatures(item Item, title, text string, mentionedMonth bool, targets []target) features {
-	foreign := foreignRe.MatchString(text)
+	foreign := namesForeignCountry(text)
 
 	// The headline states the outcome; a summary often quotes other
 	// announcements ("not sighted in Saudi Arabia"), so it is only a

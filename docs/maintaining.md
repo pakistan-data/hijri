@@ -78,8 +78,10 @@ Headlines are read first for the direction (moon sighted or not sighted); the
 summary supplies a direction only when the headline states none, and its dates
 are ignored when it names another country. Items are rejected as previews when
 the headline asks a question or uses "if"/"whether", announces a meeting
-("meets today", "meets on Friday") without a sighting, or uses "expected to" or
-"likely to" before any stated outcome. A headline that reads like a forecast
+("meets today", "meets on Friday") without a sighting, uses "expected to" or
+"likely to" before any stated outcome, or reports the search as still on
+("not sighted yet", "so far", a headline that opens with "Will"/"Can" even
+without a question mark). A headline that reads like a forecast
 (SUPARCO, the Met Office or PMD, "predicts", "chances", "unlikely", "will not
 be visible") is a preview too, even if it also reports the outcome. A summary
 that reads like a preview, or names a private committee, rejects the item

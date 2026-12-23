@@ -2864,6 +2864,203 @@
           }
         ]
       }
+    },
+    {
+      "name": "not-sighted-yet",
+      "note": "Pre-decision wording: the search is still on, the outcome is not final.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon not sighted yet",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon not sighted yet",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "so-far",
+      "note": "\"So far\" reports the wait, not the committee's decision.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon not sighted so far",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon not sighted so far",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "will-question-no-mark",
+      "note": "A leading \"Will\" asks a question even without a \"?\".",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Will Rajab moon be sighted in Pakistan today",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Will Rajab moon be sighted in Pakistan today",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "ordinal-start-cue",
+      "note": "\"1st\" is a start cue like \"first\": the clause names the month start.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon not sighted, 1st Rajab on Saturday",
+        "link": "https://a.example/1",
+        "published": "2026-12-10T21:00:00+05:00"
+      },
+      "want": {
+        "title": "Rajab moon not sighted, 1st Rajab on Saturday",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-12",
+            "matched_str": "Saturday",
+            "direction": "not-sighted",
+            "rule": "relative-date"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-us-case-sensitive",
+      "note": "\"US\" counts as foreign only with capitals; the pattern is case-sensitive.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted in the US, first Rajab on December 11",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted in the US, first Rajab on December 11",
+        "mentioned_month": false,
+        "reason": "foreign",
+        "sightings": []
+      }
+    },
+    {
+      "name": "pronoun-us-passes",
+      "note": "The pronoun \"us\" must not read as the country.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted in Pakistan, first Rajab on December 11, news for us all",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Pakistan, first Rajab on December 11, news for us all",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "December 11",
+            "direction": "sighted",
+            "rule": "explicit-date"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-australia",
+      "note": "Australia joins the foreign list: its announcement is never evidence.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted in Australia, first Rajab on December 11",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Australia, first Rajab on December 11",
+        "mentioned_month": false,
+        "reason": "foreign",
+        "sightings": []
+      }
     }
   ]
 }
