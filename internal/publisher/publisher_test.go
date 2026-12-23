@@ -43,6 +43,10 @@ func TestCanonical(t *testing.T) {
 		"aaj english tv":          "aaj.tv",
 		"english.aaj.tv":          "aaj.tv",
 		"aaj news":                "aaj.tv",
+		"AAJ TV":                  "aaj.tv",
+		"Daily Express":           "express.pk",
+		"PTV World":               "ptv.com.pk",
+		"Pakistan TV":             "ptv.com.pk",
 	} {
 		if got := Canonical(in); got != want {
 			t.Errorf("Canonical(%q) = %q, want %q", in, got, want)
@@ -54,6 +58,7 @@ func TestFamily(t *testing.T) {
 	for in, want := range map[string]string{
 		"app.com.pk":     "state-media",
 		"radio.gov.pk":   "state-media",
+		"ptv.com.pk":     "state-media",
 		"ptvnews.tv":     "state-media",
 		"thenews.com.pk": "jang",
 		"geo.tv":         "jang",
