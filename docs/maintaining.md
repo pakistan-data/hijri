@@ -83,7 +83,13 @@ the headline asks a question or uses "if"/"whether", announces a meeting
 ("not sighted yet", "so far", a headline that opens with "Will"/"Can" even
 without a question mark). A headline that reads like a forecast
 (SUPARCO, the Met Office or PMD, "predicts", "chances", "unlikely", "will not
-be visible") is a preview too, even if it also reports the outcome. A summary
+be visible") is a preview too, even if it also reports the outcome. So is a
+headline that disputes or defers the outcome: denials, rejected or refuted
+claims, "fake" or "unconfirmed" reports, "hopes", a meeting that "continues"
+or is "underway", a decision "awaited", or a moon "to be" seen. Like the
+forecast gate, it reads the headline only and is fail-closed — a genuine
+announcement that recalls a fake claim in its headline is rejected too, and
+the month falls back to the overdue and catch-up path. A summary
 that reads like a preview, or names a private committee, rejects the item
 even if the headline announces a sighting. This is deliberate; look for such
 items under `rejected` in `run.json`.

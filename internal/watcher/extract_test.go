@@ -354,9 +354,9 @@ func TestExtractDirectionOnly(t *testing.T) {
 
 func TestNearMisses(t *testing.T) {
 	items := []Item{
-		art("a", "Rajab moon: Ruet-e-Hilal committee statement awaited", "https://a/1"), // no date, no direction
-		art("b", "Rajab moon sighted, first day December 11", "https://b/1"),            // matched
-		art("c", "Budget talks continue", "https://c/1"),                                // unrelated
+		art("a", "Rajab moon: Ruet-e-Hilal committee yet to announce", "https://a/1"), // no date, no direction
+		art("b", "Rajab moon sighted, first day December 11", "https://b/1"),          // matched
+		art("c", "Budget talks continue", "https://c/1"),                              // unrelated
 	}
 	got := NearMisses(items, Extract(items, decCands, rajab), rajab, 25)
 	if len(got) != 1 || got[0].Link != "https://a/1" {
@@ -367,7 +367,7 @@ func TestNearMisses(t *testing.T) {
 // Items without a link must not all count as matched because one of them was.
 func TestNearMissesWithEmptyLinks(t *testing.T) {
 	matched := art("a", "Rajab moon sighted in Pakistan", "")
-	missed := art("b", "Rajab moon: Ruet-e-Hilal committee statement awaited", "")
+	missed := art("b", "Rajab moon: Ruet-e-Hilal committee yet to announce", "")
 	items := []Item{matched, missed}
 	sightings := []Sighting{{Item: matched, Candidate: d11, Direction: "sighted"}}
 	got := NearMisses(items, sightings, rajab, 25)
