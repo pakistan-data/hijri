@@ -15,7 +15,10 @@ set -euo pipefail
 
 branch=${1:?usage: proposal-state.sh <branch>}
 
-states=$(gh pr list --state all --head "$branch" --json state --jq '.[].state')
+# --head matches the branch name in any fork, so ignore cross-repository
+# pull requests: a same-named fork PR must not count as a proposal here.
+states=$(gh pr list --state all --head "$branch" --json state,isCrossRepository \
+  --jq '.[] | select(.isCrossRepository | not) | .state')
 
 if grep -qx OPEN <<<"$states"; then
   echo open

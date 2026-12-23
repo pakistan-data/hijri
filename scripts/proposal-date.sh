@@ -18,9 +18,13 @@ set -euo pipefail
 branch=${1:?usage: proposal-date.sh <branch> <month>}
 month=${2:?usage: proposal-date.sh <branch> <month>}
 
-ref=$(gh pr list --state open --head "$branch" --json headRefName --jq '.[0].headRefName // empty')
+# --head matches the branch name in any fork, and only this repository's
+# branches can be read here, so ignore cross-repository pull requests.
+ref=$(gh pr list --state open --head "$branch" --json headRefName,isCrossRepository \
+  --jq '[.[] | select(.isCrossRepository | not)][0].headRefName // empty')
 if [ -z "$ref" ]; then
-  ref=$(gh pr list --state merged --head "$branch" --json mergeCommit --jq '.[0].mergeCommit.oid // empty')
+  ref=$(gh pr list --state merged --head "$branch" --json mergeCommit,isCrossRepository \
+    --jq '[.[] | select(.isCrossRepository | not)][0].mergeCommit.oid // empty')
 fi
 [ -n "$ref" ] || exit 0
 
