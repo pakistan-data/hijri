@@ -241,6 +241,30 @@ jobs:
           fi
           if [ "$STATUS" = conflict ]; then
             what="Independent publishers disagree about the date."
+            # An open proposal for this month must not stay mergeable while
+            # publishers disagree about its date. Comment on it with this run's
+            # link and hold it as a draft until a person resolves the conflict;
+            # the watcher will not replace it. Only this repository's own pull
+            # request counts — see the lookup comments in
+            # scripts/proposal-state.sh.
+            branch="watch/$MONTH"
+            num=$(gh api --paginate "repos/$repo/pulls?state=open&head=$owner:$branch&per_page=100" |
+              jq -s -r --arg b "$branch" --arg r "$repo" '
+                add | map(select(.head.ref == $b and .head.repo.full_name == $r)) | .[0].number // empty')
+            if [ -n "$num" ]; then
+              marker="<!-- watcher-conflict $MONTH -->"
+              if ! gh pr view "$num" --json comments --jq '.comments[].body' | grep -qF "$marker"; then
+                gh pr comment "$num" --body "$(printf '%s\n\n%s\n%s\n' \
+                  "$marker" \
+                  "The watcher now sees a conflict for \`$MONTH\`: independent publishers disagree about the date, so this proposal's date cannot be trusted until the disagreement is resolved." \
+                  "Compare the evidence (the \`watcher-run\` artifact of [this run]($RUN_URL)) with the sources in this proposal and resolve it before merging; the watcher will not replace this proposal by itself. The proposal has been marked a draft so it cannot merge meanwhile.")"
+              fi
+              # Hold the proposal as a draft so it cannot merge while the
+              # conflict is open. Leave an already-draft proposal alone.
+              if [ "$(gh pr view "$num" --json isDraft --jq .isDraft)" = false ]; then
+                gh pr ready "$num" --undo
+              fi
+            fi
           else
             what="No agreed announcement was found and the window for it has passed."
           fi
