@@ -105,7 +105,11 @@ states no direction.
 The workflow makes one proposal per month, so a pull request you reject is not
 proposed again every hour. What happens next depends on the pull request:
 
-- **Open or merged**: the watcher leaves the month alone.
+- **Open or merged**: the watcher leaves the month alone — unless it now
+  agrees on a different date than the proposal adds. Then it says so once: a
+  comment on the open pull request, or a "disagrees with the watcher" issue
+  for a merged one (the merged data was evidently reverted or corrected).
+  Resolve the difference by hand; the watcher never replaces its own proposal.
 - **Closed without merging, or a `watch/<month>` branch with no pull request**:
   the month is still missing from the data, so the watcher opens one issue,
   "proposal for <month> needs attention", and then stays quiet. Reopen the pull
