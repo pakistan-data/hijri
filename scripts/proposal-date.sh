@@ -12,23 +12,30 @@
 # not in the file, or when the read fails; compare only dates that are both
 # present.
 #
-# Needs an authenticated gh.
+# Needs an authenticated gh and jq.
 set -euo pipefail
 
 branch=${1:?usage: proposal-date.sh <branch> <month>}
 month=${2:?usage: proposal-date.sh <branch> <month>}
 
-# --head matches the branch name in any fork, and only this repository's
-# branches can be read here, so ignore cross-repository pull requests.
-ref=$(gh pr list --state open --head "$branch" --json headRefName,isCrossRepository \
-  --jq '[.[] | select(.isCrossRepository | not)][0].headRefName // empty')
+repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+owner=${repo%%/*}
+# Only this repository's pull requests count: gh pr list --head matches the
+# branch name in any fork and applies its result limit before any filtering,
+# so a fork's same-named PRs could hide this repository's proposal. REST
+# /pulls head=owner:branch filters by head owner server-side, --paginate
+# covers every match, and the jq filter keeps pull requests from the base
+# repository itself.
+ref=$(gh api --paginate "repos/$repo/pulls?state=open&head=$owner:$branch&per_page=100" |
+  jq -s -r --arg branch "$branch" --arg repo "$repo" '
+    add | map(select(.head.ref == $branch and .head.repo.full_name == $repo)) | .[0].head.ref // empty')
 if [ -z "$ref" ]; then
-  ref=$(gh pr list --state merged --head "$branch" --json mergeCommit,isCrossRepository \
-    --jq '[.[] | select(.isCrossRepository | not)][0].mergeCommit.oid // empty')
+  ref=$(gh api --paginate "repos/$repo/pulls?state=closed&head=$owner:$branch&per_page=100" |
+    jq -s -r --arg branch "$branch" --arg repo "$repo" '
+      add | map(select(.head.ref == $branch and .head.repo.full_name == $repo and .merged_at != null)) | .[0].merge_commit_sha // empty')
 fi
 [ -n "$ref" ] || exit 0
 
-repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 gh api -H 'Accept: application/vnd.github.raw' \
   "repos/$repo/contents/internal/data/overrides.json?ref=$ref" |
   jq -r --arg m "$month" '.[$m].date // empty'

@@ -10,15 +10,24 @@
 #   closed         pull requests exist, but all were closed without merging
 #   orphan-branch  the branch exists with no pull request behind it
 #
-# Needs git (with an origin remote) and an authenticated gh.
+# Needs git (with an origin remote), jq and an authenticated gh.
 set -euo pipefail
 
 branch=${1:?usage: proposal-state.sh <branch>}
 
-# --head matches the branch name in any fork, so ignore cross-repository
-# pull requests: a same-named fork PR must not count as a proposal here.
-states=$(gh pr list --state all --head "$branch" --json state,isCrossRepository \
-  --jq '.[] | select(.isCrossRepository | not) | .state')
+repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+owner=${repo%%/*}
+# gh pr list --head cannot express "this repository's proposal": its head:
+# search qualifier matches the branch name in any fork, and the result limit
+# applies before any filtering. REST /pulls head=owner:branch filters by head
+# owner server-side, --paginate covers every match, and the jq filter keeps
+# pull requests from the base repository itself. A merged pull request reports
+# state closed, so map it by merged_at.
+states=$(gh api --paginate "repos/$repo/pulls?state=all&head=$owner:$branch&per_page=100" |
+  jq -s -r --arg branch "$branch" --arg repo "$repo" '
+    add | .[]
+    | select(.head.ref == $branch and .head.repo.full_name == $repo)
+    | if .merged_at != null then "MERGED" else (.state | ascii_upcase) end')
 
 if grep -qx OPEN <<<"$states"; then
   echo open

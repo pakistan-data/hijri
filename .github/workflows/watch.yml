@@ -121,6 +121,10 @@ jobs:
           DRAFT: ${{ steps.result.outputs.draft }}
         run: |
           branch="watch/$MONTH"
+          # Only this repository's own pull requests count as proposals; see
+          # the lookup comments in scripts/proposal-state.sh and below.
+          repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+          owner=${repo%%/*}
           # One proposal per month, so a rejected one is not proposed again
           # every hour. But a proposal nobody acted on must not stall the month
           # quietly either: if it was closed without data, or its branch has no
@@ -142,10 +146,11 @@ jobs:
                  [[ "$proposed" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] &&
                  [ "$proposed" != "$current" ]; then
                 if [ "$state" = open ]; then
-                  # --head also matches a fork's branch name; comment on this
-                  # repository's pull request only.
-                  num=$(gh pr list --state open --head "$branch" --json number,isCrossRepository \
-                    --jq '[.[] | select(.isCrossRepository | not)][0].number // empty')
+                  # This repository's open pull request for the month; the
+                  # search behind gh pr list --head also matches forks.
+                  num=$(gh api --paginate "repos/$repo/pulls?state=open&head=$owner:$branch&per_page=100" |
+                    jq -s -r --arg b "$branch" --arg r "$repo" '
+                      add | map(select(.head.ref == $b and .head.repo.full_name == $r)) | .[0].number // empty')
                   if [ -n "$num" ]; then
                     marker="<!-- watcher-date-mismatch $current -->"
                     if ! gh pr view "$num" --json comments --jq '.comments[].body' | grep -qF "$marker"; then
@@ -224,11 +229,13 @@ jobs:
           MONTH: ${{ steps.result.outputs.month }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+          owner=${repo%%/*}
           title="Watcher: $STATUS for $MONTH"
-          # --head also matches a fork's branch name; only this repository's
-          # open proposal suppresses the issue.
+          # Only this repository's open proposal suppresses the issue; the
+          # search behind gh pr list --head also matches a fork's branch name.
           if [ "$STATUS" = overdue ] \
-             && [ "$(gh pr list --state open --head "watch/$MONTH" --json number,isCrossRepository --jq '[.[] | select(.isCrossRepository | not)] | length')" != "0" ]; then
+             && [ "$(gh api --paginate "repos/$repo/pulls?state=open&head=$owner:watch/$MONTH&per_page=100" | jq -s --arg b "watch/$MONTH" --arg r "$repo" 'add | map(select(.head.ref == $b and .head.repo.full_name == $r)) | length')" != "0" ]; then
             echo "A proposal for $MONTH is waiting for review."
             exit 0
           fi
