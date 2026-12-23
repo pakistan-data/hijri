@@ -471,6 +471,24 @@ func TestScreen(t *testing.T) {
 			wantReason: reasonPrivate,
 		},
 		{
+			name:       "zonal body in headline",
+			item:       Item{Title: "Rajab moon not sighted in Karachi: zonal Ruet-e-Hilal committee", Link: "https://a/1"},
+			wantTitle:  "Rajab moon not sighted in Karachi: zonal Ruet-e-Hilal committee",
+			wantReason: reasonZonal,
+		},
+		{
+			name:      "zonal with central passes",
+			item:      Item{Title: "Central Ruet committee: Rajab moon sighted in Pakistan after zonal reports", Link: "https://a/1"},
+			wantTitle: "Central Ruet committee: Rajab moon sighted in Pakistan after zonal reports",
+			wantMonth: true,
+		},
+		{
+			name:       "geographic central does not save a zonal report",
+			item:       Item{Title: "Rajab moon not sighted in central Karachi: zonal Ruet-e-Hilal committee", Link: "https://a/1"},
+			wantTitle:  "Rajab moon not sighted in central Karachi: zonal Ruet-e-Hilal committee",
+			wantReason: reasonZonal,
+		},
+		{
 			name:       "if in title",
 			item:       Item{Title: "Rajab moon sighted in Pakistan if committee meets", Link: "https://a/1"},
 			wantTitle:  "Rajab moon sighted in Pakistan if committee meets",
@@ -497,6 +515,34 @@ func TestScreen(t *testing.T) {
 			item:       Item{Title: "Ruet-e-Hilal Committee expected to announce Rajab moon", Link: "https://a/1"},
 			wantTitle:  "Ruet-e-Hilal Committee expected to announce Rajab moon",
 			wantReason: reasonPreview,
+		},
+		{
+			name:       "city-scoped not-sighted headline",
+			item:       Item{Title: "Rajab moon not sighted in Karachi", Link: "https://a/1"},
+			wantTitle:  "Rajab moon not sighted in Karachi",
+			wantReason: reasonCityScoped,
+		},
+		{
+			name:       "geographic central is not national scope",
+			item:       Item{Title: "Rajab moon not sighted in central Lahore", Link: "https://a/1"},
+			wantTitle:  "Rajab moon not sighted in central Lahore",
+			wantReason: reasonCityScoped,
+		},
+		{
+			name:      "city-scoped with national scope passes",
+			item:      Item{Title: "Rajab moon not sighted in Lahore, says the central Ruet committee", Link: "https://a/1"},
+			wantTitle: "Rajab moon not sighted in Lahore, says the central Ruet committee",
+			wantMonth: true,
+		},
+		{
+			name: "city in summary does not reject",
+			item: Item{
+				Title:   "Rajab moon not sighted in Pakistan",
+				Summary: "The search continued around Karachi and Lahore until dusk.",
+				Link:    "https://a/1",
+			},
+			wantTitle: "Rajab moon not sighted in Pakistan",
+			wantMonth: true,
 		},
 		{
 			name:       "no keyword",
