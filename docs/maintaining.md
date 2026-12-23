@@ -182,8 +182,8 @@ says which:
   summaries are not compared.
 
 An open proposal can also be turned into a draft after the fact: while a
-month's publishers disagree, a `conflict` run comments on the open proposal
-and holds it as a draft until the disagreement is resolved (see *Statuses*).
+month's publishers disagree, a `conflict` run holds the open proposal as a draft
+and comments on it until the disagreement is resolved (see *Statuses*).
 
 Mark the pull request ready once you have dealt with it.
 
@@ -194,7 +194,7 @@ Mark the pull request ready once you have dealt with it.
 | `not-due` | The window for the next month has not opened yet | Nothing |
 | `no-announcement` | Inside the window and nothing agreed yet | Nothing; the next hourly run tries again |
 | `proposed` | Independent publishers agree | Review the pull request. If an earlier one was closed without merging, an issue says so; add the month by hand |
-| `conflict` | Independent publishers disagree | An issue is opened, and an open proposal for the month is commented on and held as a draft so it cannot merge until the disagreement is resolved. Find the committee's announcement and add the month by hand |
+| `conflict` | Independent publishers disagree | An issue is opened, and an open proposal for the month is held as a draft and commented on so it cannot merge until the disagreement is resolved. Find the committee's announcement and add the month by hand |
 | `overdue` | The window has passed without an agreed date | An issue is opened, once per month. The watcher keeps trying; you can also add the month by hand |
 | `degraded` | Fewer than two publishers could be read, so the two-source rule could not be met and a quiet night proves nothing | The job fails and GitHub emails you. Check the feeds and the run log. **Exception:** when the month is already `overdue`, a feed failure is reported as `overdue` instead — the issue is the louder signal, and `fetch_errors` in `run.json` records why |
 
