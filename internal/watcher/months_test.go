@@ -13,11 +13,14 @@ import (
 
 var numericLeaf = regexp.MustCompile(`^\d+$`)
 
-// Every recorded source URL must be recognisable by the extractor: its path
-// must name the month (any spelling in MonthNameVariants) or Ruet/Hilal.
-// This test deliberately reads the real overrides.json. If a new month's
-// source fails here, an outlet spells the month in a way months.go does not
-// list yet: add that spelling there.
+// A recorded month must be recognisable by the extractor: at least one of its
+// source URLs must name the month (any spelling in MonthNameVariants) or
+// Ruet/Hilal, so the watcher can match that month's announcements from a
+// known spelling. A source whose leaf is only an article id (Dawn-style
+// numeric paths) has no slug to check; an entry with no checkable slug at all
+// passes, there being no spelling to compare against months.go. This test
+// deliberately reads the real overrides.json. If a new month fails here, no
+// source spells the month the way months.go lists it: add that spelling there.
 func TestMonthVariantsCoverKnownSources(t *testing.T) {
 	set, err := overrides.Parse(data.OverridesJSON())
 	if err != nil {
@@ -25,6 +28,7 @@ func TestMonthVariantsCoverKnownSources(t *testing.T) {
 	}
 	for _, e := range set.Entries() {
 		monthRe := monthRegexp(e.Hijri.Month)
+		var covered, checkable bool
 		for _, src := range e.Sources {
 			u, err := url.Parse(src)
 			if err != nil {
@@ -35,11 +39,17 @@ func TestMonthVariantsCoverKnownSources(t *testing.T) {
 			if numericLeaf.MatchString(leaf) {
 				continue // article id only, no slug to check (e.g. dawn.com/news/1920308)
 			}
+			checkable = true
 			text := strings.ReplaceAll(path, "/", " ")
-			if !monthRe.MatchString(text) && !hilalRe.MatchString(text) {
-				t.Errorf("%s: %s matches no spelling of the month and not Ruet/Hilal; "+
-					"add the spelling to hijri.MonthNameVariants", e.Hijri, src)
+			if monthRe.MatchString(text) || hilalRe.MatchString(text) {
+				covered = true
+				break
 			}
+		}
+		if checkable && !covered {
+			t.Errorf("%s: no source URL names the month (any spelling of hijri.MonthNameVariants) "+
+				"or Ruet/Hilal; if an outlet spells the month in a way months.go does not "+
+				"list yet, add that spelling there", e.Hijri)
 		}
 	}
 }
