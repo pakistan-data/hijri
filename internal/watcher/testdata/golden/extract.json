@@ -2768,7 +2768,7 @@
     },
     {
       "name": "near-miss-statement-awaited",
-      "note": "Announcement-shaped but no date and no direction: a near miss, not a rejection.",
+      "note": "Announcement-shaped but no date and no direction; \"awaited\" is dispute wording: a preview, not a near miss.",
       "watched_month": "1448-07",
       "candidates": [
         {
@@ -2787,8 +2787,8 @@
       },
       "want": {
         "title": "Rajab moon: Ruet-e-Hilal committee statement awaited",
-        "mentioned_month": true,
-        "reason": "",
+        "mentioned_month": false,
+        "reason": "preview",
         "sightings": []
       }
     },
@@ -3119,6 +3119,404 @@
         "title": "Popalzai committee to meet tonight for Rajab moon",
         "mentioned_month": false,
         "reason": "private-committee",
+        "sightings": []
+      }
+    },
+    {
+      "name": "denial-rejects-claims",
+      "note": "A denial reports no sighting, whatever the claims say.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet committee rejects claims that Shaban moon was sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Ruet committee rejects claims that Shaban moon was sighted in Pakistan",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "denial-deny-reports",
+      "note": "Two denials from independent publishers used to agree on the 29-day date.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Officials deny reports Shaban moon sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Officials deny reports Shaban moon sighted in Pakistan",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "denial-fake-notification",
+      "note": "\"Fake\" marks the claim as not real.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Fake notification claims Shaban moon sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Fake notification claims Shaban moon sighted in Pakistan",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "denial-unconfirmed-reports",
+      "note": "\"Unconfirmed\" marks the report as not final.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Unconfirmed reports say Shaban moon sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Unconfirmed reports say Shaban moon sighted in Pakistan",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "denial-noun-denial",
+      "note": "The noun is dispute wording too.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Committee denial of Shaban moon sighting",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Committee denial of Shaban moon sighting",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "hope-sighted",
+      "note": "A hope is a preview even without context.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Hopes of Shaban moon being sighted",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Hopes of Shaban moon being sighted",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "hope-with-context",
+      "note": "With context this reads as a sighted direction-only sighting; the dispute gate rejects it.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Hopes of Shaban moon being sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Hopes of Shaban moon being sighted in Pakistan",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "sure-to-be-easily-sighted",
+      "note": "\"Sure to be\" predicts the sighting; it does not report it.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon sure to be easily sighted",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Shaban moon sure to be easily sighted",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "sure-to-be-easily-sighted-with-context",
+      "note": "Same headline with the committee quoted: still a preview.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon sure to be easily sighted, says Ruet committee",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Shaban moon sure to be easily sighted, says Ruet committee",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "meeting-continues-interim",
+      "note": "An interim local report while the meeting continues is not the decision.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon not sighted in Karachi, Ruet meeting continues",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Shaban moon not sighted in Karachi, Ruet meeting continues",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "decision-awaited",
+      "note": "\"Awaited\" marks a pending decision: a preview, not a near miss.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon decision awaited",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Shaban moon decision awaited",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "decision-awaited-meets-tonight",
+      "note": "Already a preview via the meeting wording; the dispute gate agrees.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon decision awaited, Ruet committee meets tonight",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Shaban moon decision awaited, Ruet committee meets tonight",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "sighted-recalling-fake-claims",
+      "note": "Fail-closed cost: a genuine announcement that recalls fake claims is rejected too; the overdue and catch-up runs are the backstop.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon sighted, claims of a fake sighting rejected",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Shaban moon sighted, claims of a fake sighting rejected",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "dispute-word-in-summary-ignored",
+      "note": "The dispute gate reads the headline only, like the forecast gate: a dispute word in the summary does not veto a genuine announcement.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon sighted in Pakistan",
+        "summary": "The committee rejected claims of a fake sighting.",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Shaban moon sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2027-01-09",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted",
+            "rule": "direction-only"
+          }
+        ]
+      }
+    },
+    {
+      "name": "near-miss-yet-to-announce",
+      "note": "Deferral wording the dispute gate does not cover: a near miss, not a rejection.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon: committee yet to announce",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Shaban moon: committee yet to announce",
+        "mentioned_month": true,
+        "reason": "",
         "sightings": []
       }
     }

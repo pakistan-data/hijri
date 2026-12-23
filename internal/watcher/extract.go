@@ -97,6 +97,18 @@ var (
 	forecastRe = regexp.MustCompile(`(?i)\b(?:suparco|pmd|met\s+(?:office|department)|meteorologi\w*|forecast\w*|predict\w*|chances?|possibility|unlikely|impossible)\b` +
 		`|\b(?:will|wo|can|ca|may|might)\s+(?:not\s+)?be\s+(?:\w+\s+)?(?:visible|seen|sighted)\b`)
 
+	// disputeRe marks a headline that disputes or defers the decision instead
+	// of reporting it: denials ("Officials deny reports … sighted"), fake or
+	// unconfirmed claims, hopes ("Hopes of … being sighted"), an interim
+	// meeting ("Ruet meeting continues") or a pending outcome ("decision
+	// awaited", the moon "to be seen"). It is matched against the headline
+	// only, like forecastRe — a dispute word in the summary does not veto —
+	// and it is fail-closed: a genuine announcement that recalls a fake claim
+	// in its headline is rejected too, with the overdue and catch-up runs as
+	// the backstop.
+	disputeRe = regexp.MustCompile(`(?i)\b(?:den(?:y|ies|ied|ial)|rejects?|rejected|refutes?|refuted|fake|unconfirmed|hopes?)\b` +
+		`|\b(?:meeting\s+(?:continues|underway)|continues?\s+(?:its\s+)?meeting|await(?:s|ed|ing)?|to\s+be\s+(?:\w+\s+)?(?:visible|seen|sighted))\b`)
+
 	weekdayRe  = regexp.MustCompile(`(?i)\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b`)
 	tomorrowRe = regexp.MustCompile(`(?i)\b(day\s+after\s+)?tomorrow\b`)
 	// "1st" is a start cue like "first": "1st Rajab on Sunday".
@@ -298,7 +310,7 @@ func stripPublisherSuffix(title string) string {
 const (
 	reasonForeign   = "foreign"           // the headline names another country
 	reasonPrivate   = "private-committee" // Popalzai / Qasim Ali Khan
-	reasonPreview   = "preview"           // if/whether, "?", "expected to", "to be sighted", forecasts, "not … yet", "so far", leading Will/Can questions
+	reasonPreview   = "preview"           // if/whether, "?", "expected to", "to be sighted", forecasts, disputes and denials, "not … yet", "so far", leading Will/Can questions
 	reasonNoKeyword = "no-keyword"        // no moon/sighting/hilal word
 	reasonNoContext = "no-month-or-hilal" // names neither the watched month nor Ruet/Hilal
 )
@@ -353,8 +365,8 @@ func screen(item Item, monthRe *regexp.Regexp) (title, text string, mentionedMon
 	case privateRe.MatchString(text): // the summary is searched too: a private committee quoted in it vetoes a headline that looks like an announcement
 		return title, text, false, reasonPrivate
 	case tentativeTitleRe.MatchString(title) || strings.Contains(title, "?") || tentativeRe.MatchString(text) ||
-		forecastRe.MatchString(norm) || preDecisionRe.MatchString(norm) || questionStartRe.MatchString(title) ||
-		hedgedPreview(title, text):
+		forecastRe.MatchString(norm) || disputeRe.MatchString(title) || preDecisionRe.MatchString(norm) ||
+		questionStartRe.MatchString(title) || hedgedPreview(title, text):
 		return title, text, false, reasonPreview
 	case !hasSightingKeyword(strings.ToLower(text)):
 		return title, text, false, reasonNoKeyword
