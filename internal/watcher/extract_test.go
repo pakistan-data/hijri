@@ -483,6 +483,12 @@ func TestScreen(t *testing.T) {
 			wantMonth: true,
 		},
 		{
+			name:       "geographic central does not save a zonal report",
+			item:       Item{Title: "Rajab moon not sighted in central Karachi: zonal Ruet-e-Hilal committee", Link: "https://a/1"},
+			wantTitle:  "Rajab moon not sighted in central Karachi: zonal Ruet-e-Hilal committee",
+			wantReason: reasonZonal,
+		},
+		{
 			name:       "if in title",
 			item:       Item{Title: "Rajab moon sighted in Pakistan if committee meets", Link: "https://a/1"},
 			wantTitle:  "Rajab moon sighted in Pakistan if committee meets",
@@ -514,6 +520,12 @@ func TestScreen(t *testing.T) {
 			name:       "city-scoped not-sighted headline",
 			item:       Item{Title: "Rajab moon not sighted in Karachi", Link: "https://a/1"},
 			wantTitle:  "Rajab moon not sighted in Karachi",
+			wantReason: reasonCityScoped,
+		},
+		{
+			name:       "geographic central is not national scope",
+			item:       Item{Title: "Rajab moon not sighted in central Lahore", Link: "https://a/1"},
+			wantTitle:  "Rajab moon not sighted in central Lahore",
 			wantReason: reasonCityScoped,
 		},
 		{

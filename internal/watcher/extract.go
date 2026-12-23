@@ -111,11 +111,16 @@ var (
 
 	// zonalRe marks a report from a zonal body. Only the central committee's
 	// announcement is evidence, so a headline naming a zonal body is rejected
-	// unless it also names the central committee — a genuine announcement can
-	// recall zonal reports. Headline only: summaries quote zonal bodies as
+	// unless it also references the central committee — a genuine announcement
+	// can recall zonal reports. Headline only: summaries quote zonal bodies as
 	// context all the time.
-	zonalRe   = regexp.MustCompile(`(?i)\bzonal\b`)
-	centralRe = regexp.MustCompile(`(?i)\bcentral\b`)
+	zonalRe = regexp.MustCompile(`(?i)\bzonal\b`)
+	// centralCommitteeRe is a reference to the central committee — "central
+	// Ruet-e-Hilal Committee", "central committee" — not the geographic
+	// "central" of a city or region. The zonal gate's exception and the city
+	// gate's national scope both need the reference: an isolated "central"
+	// would let "not sighted in central Karachi: zonal …" through.
+	centralCommitteeRe = regexp.MustCompile(`(?i)\bcentral\s+(?:ruet|hilal|committee|body)\b`)
 	// majorCityRe names the major cities whose "not sighted" headlines are
 	// interim local reports, not the central announcement: central
 	// announcements are national ("not sighted in Pakistan", "in the country"),
@@ -123,9 +128,10 @@ var (
 	// and maintained by hand. Headline only: summaries carry datelines for
 	// every story ("KARACHI: …").
 	majorCityRe = regexp.MustCompile(`(?i)\b(?:karachi|lahore|islamabad|rawalpindi|peshawar|quetta|multan)\b`)
-	// nationalScopeRe is the national scope a not-sighted headline must name
-	// when it also names a city.
-	nationalScopeRe = regexp.MustCompile(`(?i)\b(?:pakistan|country|central)\b`)
+	// nationalScopeRe is the country scope a not-sighted headline may name;
+	// a central-committee reference counts as scope too, checked separately
+	// with centralCommitteeRe.
+	nationalScopeRe = regexp.MustCompile(`(?i)\b(?:pakistan|country)\b`)
 
 	weekdayRe  = regexp.MustCompile(`(?i)\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b`)
 	tomorrowRe = regexp.MustCompile(`(?i)\b(day\s+after\s+)?tomorrow\b`)
@@ -384,18 +390,20 @@ func screen(item Item, monthRe *regexp.Regexp) (title, text string, mentionedMon
 		return title, text, false, reasonForeign
 	case privateRe.MatchString(text): // the summary is searched too: a private committee quoted in it vetoes a headline that looks like an announcement
 		return title, text, false, reasonPrivate
-	case zonalRe.MatchString(title) && !centralRe.MatchString(title):
+	case zonalRe.MatchString(title) && !centralCommitteeRe.MatchString(title):
 		// a zonal report is not the central announcement; a headline that
-		// names both ("…central…zonal…") recalls zonal reports and still
-		// passes
+		// references the central committee ("…central…zonal…") recalls zonal
+		// reports and still passes
 		return title, text, false, reasonZonal
 	case tentativeTitleRe.MatchString(title) || strings.Contains(title, "?") || tentativeRe.MatchString(text) ||
 		forecastRe.MatchString(norm) || disputeRe.MatchString(title) || preDecisionRe.MatchString(norm) ||
 		questionStartRe.MatchString(title) || hedgedPreview(title, text):
 		return title, text, false, reasonPreview
-	case sightingDirection(title) == dirNotSighted && majorCityRe.MatchString(title) && !nationalScopeRe.MatchString(title):
+	case sightingDirection(title) == dirNotSighted && majorCityRe.MatchString(title) &&
+		!nationalScopeRe.MatchString(title) && !centralCommitteeRe.MatchString(title):
 		// a city-scoped "not sighted" is an interim local report; the central
-		// announcement is national ("in Pakistan", "in the country", "central")
+		// announcement is national ("in Pakistan", "in the country") or
+		// attributed to the central committee
 		return title, text, false, reasonCityScoped
 	case !hasSightingKeyword(strings.ToLower(text)):
 		return title, text, false, reasonNoKeyword

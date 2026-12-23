@@ -3731,6 +3731,58 @@
           }
         ]
       }
+    },
+    {
+      "name": "zonal-geographic-central-rejected",
+      "note": "The geographic \"central\" of \"central Karachi\" is not a central-committee reference: the zonal report stays rejected.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon not sighted in central Karachi: zonal Ruet-e-Hilal committee",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Shaban moon not sighted in central Karachi: zonal Ruet-e-Hilal committee",
+        "mentioned_month": false,
+        "reason": "zonal",
+        "sightings": []
+      }
+    },
+    {
+      "name": "city-scoped-geographic-central-rejected",
+      "note": "The geographic \"central\" is not national scope either: the city-scoped not-sighted report stays rejected.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon not sighted in central Lahore",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Shaban moon not sighted in central Lahore",
+        "mentioned_month": false,
+        "reason": "city-scoped",
+        "sightings": []
+      }
     }
   ]
 }
