@@ -4,7 +4,7 @@
     "title": "Hijri API",
     "version": "1.0.0",
     "summary": "Hijri dates as Pakistan observes them (unofficial).",
-    "description": "Month starts follow the announcements of the Central Ruet-e-Hilal Committee, confirmed by at least two independent publishers. Months nobody has announced yet are predicted with the tabular Islamic calendar and labelled `predicted`. Read-only: GET, HEAD and OPTIONS. CORS is open. API responses carry `schema: \"hijri-api/v1\"`; `/v1/overrides` serves the raw data file, the health probes return plain `ok`, and errors use the `Error` schema.",
+    "description": "Month starts follow the announcements of the Central Ruet-e-Hilal Committee, confirmed by at least two independent publishers. Months nobody has announced yet are predicted with the tabular Islamic calendar and labelled `predicted`. Read-only: GET, HEAD and OPTIONS. CORS is open. API responses carry `schema: \"hijri-api/v1\"`; `/v1/overrides` serves the raw data file, the health probes return plain `ok`, and errors use the `Error` schema. `info.version` is the API contract version, not the server's release version.",
     "license": {
       "name": "MIT",
       "identifier": "MIT"
