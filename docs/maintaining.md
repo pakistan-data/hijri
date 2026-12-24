@@ -65,7 +65,9 @@ that notice, re-enable it (Actions → Watch → Enable workflow).
 3. When at least two publishers that are not owned by the same group agree on
    the date, and each of those two states the direction (moon sighted or not
    sighted) with the same answer, the status is `proposed`. A source that only
-   names the date can back the others up but does not count as one of the two.
+   names the date — which may be a forecast ("moon expected on January 9") —
+   is not counted at all: it neither stands in for one of the two nor appears
+   among the proposal's sources; it stays visible in `run.json`.
    The workflow creates the branch
    `watch/<hijri-month>`, adds the entry with `scripts/apply-proposal.sh` and
    opens a pull request with the evidence in its description.
