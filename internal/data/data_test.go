@@ -1,9 +1,7 @@
 package data
 
 import (
-	"net/url"
 	"os"
-	"regexp"
 	"testing"
 
 	"github.com/pakistan-data/hijri/internal/audit"
@@ -44,8 +42,6 @@ func TestOverridesParse(t *testing.T) {
 	}
 }
 
-var previewSlug = regexp.MustCompile(`(?i)meeting|underway|meets-for|to-meet|will-meet`)
-
 func loadReviews(t *testing.T) SourceReviews {
 	t.Helper()
 	raw, err := os.ReadFile("source_reviews.json")
@@ -81,25 +77,40 @@ func TestOverridesIntegrity(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	entries := s.Entries()
 	reviews := loadReviews(t)
 
 	for _, err := range audit.Check(s) {
 		t.Error(err)
 	}
+	for _, err := range CheckPreviewSlugs(s, reviews) {
+		t.Error(err)
+	}
+}
 
-	for _, e := range entries {
-		for _, src := range e.Sources {
-			u, err := url.Parse(src)
-			if err != nil {
-				t.Errorf("%s: bad source URL %q: %v", e.Hijri, src, err)
-				continue
-			}
-			if previewSlug.MatchString(u.Path) && reviews.PreviewSlugs[src] == "" {
-				t.Errorf("%s: %s looks like a preview; open it, and if the article confirms "+
-					"the start date, add the URL to preview_slugs in source_reviews.json", e.Hijri, src)
-			}
-		}
+// CheckPreviewSlugs flags a source whose URL reads like a preview of the
+// meeting, and passes it once a review entry says the article was rewritten
+// after the announcement. The check lives in slugs.go so cmd/hijri-audit runs
+// it against any file too; this pins the behaviour against a synthetic set.
+func TestCheckPreviewSlugs(t *testing.T) {
+	const preview = "https://www.app.com.pk/national/ruet-e-hilal-committee-meeting-underway-for-shaban-moon/"
+	s, err := overrides.Parse([]byte(`{
+		"1448-07-01": {"date": "2026-12-11", "sources": [
+			"` + preview + `",
+			"https://www.jang.com.pk/shaban-moon-sighting"
+		]}
+	}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	errs := CheckPreviewSlugs(s, SourceReviews{})
+	if len(errs) != 1 {
+		t.Fatalf("got %v, want the meeting-underway URL flagged", errs)
+	}
+	reviews := SourceReviews{PreviewSlugs: map[string]string{
+		preview: "article rewritten after the announcement",
+	}}
+	if errs := CheckPreviewSlugs(s, reviews); len(errs) != 0 {
+		t.Fatalf("got %v, want no problems once reviewed", errs)
 	}
 }
 

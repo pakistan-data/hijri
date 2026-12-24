@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"regexp"
 	"strings"
 
 	"github.com/pakistan-data/hijri/internal/overrides"
@@ -16,7 +17,7 @@ import (
 type SourceReviews struct {
 	// PreviewSlugs: the URL reads like a preview ("meeting underway"), but the
 	// publisher rewrote the article after the announcement and it confirms the
-	// month start. Checked by TestOverridesIntegrity in data_test.go.
+	// month start. Checked by CheckPreviewSlugs.
 	PreviewSlugs map[string]string `json:"preview_slugs"`
 	// DirectionSlugs: the URL says "sighted" or "not sighted" against the month
 	// length the anchors imply, but the article gives the same start date.
@@ -90,4 +91,35 @@ func slugDirection(path string) int {
 		return 1
 	}
 	return 0
+}
+
+// previewSlugRe matches a URL path that reads like a preview of the committee
+// meeting rather than a report of its outcome.
+var previewSlugRe = regexp.MustCompile(`(?i)meeting|underway|meets-for|to-meet|will-meet`)
+
+// CheckPreviewSlugs reports sources whose URL reads like a preview of the
+// committee meeting ("meeting underway", "to meet", "will meet") rather than a
+// report of its outcome: such an article may predate the announcement, so the
+// entry is either mislabelled or wrong — unless reviews lists the URL (with a
+// reason), because a publisher may have rewritten the article after the
+// announcement. The check lives here so cmd/hijri-audit runs it against any
+// file too; the data tests pin it against the embedded data.
+func CheckPreviewSlugs(s *overrides.Set, reviews SourceReviews) []error {
+	var errs []error
+	for _, e := range s.Entries() {
+		for _, src := range e.Sources {
+			u, err := url.Parse(src)
+			if err != nil {
+				continue // Parse already rejected unparseable URLs
+			}
+			if previewSlugRe.MatchString(u.Path) && reviews.PreviewSlugs[src] == "" {
+				errs = append(errs, &overrides.ValidationError{
+					Key: e.Hijri.String(),
+					Reason: fmt.Sprintf("%s looks like a preview; open it, and if the article confirms "+
+						"the start date, add the URL to preview_slugs in source_reviews.json", src),
+				})
+			}
+		}
+	}
+	return errs
 }

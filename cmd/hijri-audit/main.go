@@ -1,6 +1,7 @@
 // Command hijri-audit checks override data the way the data tests and the
 // watcher's data gate do: format and continuity (overrides.Parse), source
-// independence (audit.Check), and source slugs against the month length the
+// independence (audit.Check), preview-shaped source slugs
+// (data.CheckPreviewSlugs), and source slugs against the month length the
 // anchors imply (data.CheckSourceSlugs). With no argument it audits the
 // embedded data; with a path it audits that file, so a candidate data change
 // can be checked before a pull request is opened. The source reviews come
@@ -55,6 +56,7 @@ Exits 0 when no problems are found, 1 when any are.
 
 	var problems []error
 	problems = append(problems, audit.Check(s)...)
+	problems = append(problems, data.CheckPreviewSlugs(s, reviews)...)
 	problems = append(problems, data.CheckSourceSlugs(s, reviews)...)
 
 	fmt.Printf("audited %s: %d entries, %s\n", source, s.Len(), s.Hash())

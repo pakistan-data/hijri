@@ -347,7 +347,7 @@ correct a month is in [CONTRIBUTING.md](CONTRIBUTING.md#adding-or-correcting-a-m
 The checks also run as a command: `cmd/hijri-audit` with no argument audits the
 embedded data, and with a path audits that file — handy for checking a proposal
 branch's `overrides.json` before merging. It covers format, continuity, source
-independence and slug-vs-month-length consistency.
+independence, preview slugs and slug-vs-month-length consistency.
 
 ### The watcher
 
