@@ -29,7 +29,7 @@ make help      # every target
 | `internal/site` | What `cmd/hijri-static` renders, and where each file goes |
 | `cmd/hijri-watch` | The watcher that looks for new month announcements |
 | `cmd/hijri-candidates` | Prints the plausible dates for the next month, for manual research |
-| `cmd/hijri-audit` | Checks an overrides file: format, continuity, source independence, slug consistency |
+| `cmd/hijri-audit` | Checks an overrides file: format, continuity, source independence, preview slugs, slug consistency |
 | `internal/api` | Handlers, middleware, caching headers, the error envelope, `openapi.json` (update it with any change to a response; tests compare it with the handlers) and the browser-facing landing page and icons (`web.go`, `web/`) |
 | `internal/audit` | Checks that every month has two independent, non-redirect sources |
 | `internal/data` | The embedded `overrides.json`, its JSON schema, reviewed source URLs and the data tests |
@@ -114,8 +114,8 @@ open a pull request instead, change only `overrides.json` (and
 `source_reviews.json` if a check asks for it), and put the links in the
 description so a reviewer can check them. To check the file quickly, run
 `go run ./cmd/hijri-audit internal/data/overrides.json`: format, continuity,
-source independence and slug consistency, without running the whole test
-suite. Pass another path to audit a file outside the tree.
+source independence, preview slugs and slug consistency, without running the
+whole test suite. Pass another path to audit a file outside the tree.
 
 A running service accepts a corrected start date only for the newest confirmed
 month. A remote file that changes an older month's date, drops a month or goes
