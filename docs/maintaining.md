@@ -203,6 +203,65 @@ the `watcher-run` artifact for 30 days. It holds every item read, the items that
 were rejected and why, and near misses, which is where to look when a night
 passes quietly.
 
+### When something goes wrong
+
+Symptom first; the rest of this guide explains the mechanisms.
+
+- **A Watch run failed (`degraded`).** Fewer than two publishers could be
+  read, so the two-source rule could not be met and nothing is proposed. Open
+  the run's `watcher-run` artifact and check each feed's `status` and
+  `item_count` as well as its `fetch_error` and `parse_error`: a feed that
+  parses cleanly but returns no items does not count as readable. Fix the
+  feed, or set `enabled: false` in `feeds.yaml` for one that is gone for
+  good. Until at least two publishers can be read again the watcher proposes
+  nothing. See *Statuses* — during an overdue month the same failure is
+  reported as `overdue` instead and the job stays green; an issue opens only
+  when no proposal for that month is open yet, so in that case the run
+  summary and `run.json`'s `fetch_errors` are the record.
+- **Issue "Watcher: conflict for …".** Independent publishers disagree about
+  the date, and the month's open proposal is held as a draft and commented on
+  so it cannot merge while the disagreement is live. Compare the evidence (the
+  run artifacts) with the proposal's sources, find the committee's
+  announcement, and settle the month by hand (*Adding a month by hand*).
+  Marking the held proposal ready does not stick: the watcher re-drafts it on
+  the next conflict run.
+- **Issue "Watcher: overdue for …".** The window passed without an agreed
+  date. The watcher keeps trying, and from day 34 it searches past news (*When
+  a month is missed*); you can also add the month by hand. The issue is opened
+  once per month — closing it does not open a new one, and it does not stop
+  the watcher working the month.
+- **A proposal pull request is a draft — "tests failed".** Usually a source
+  URL whose wording trips the data checks: it reads like a preview, or says
+  "sighted" against the month length. Run `go test ./...` on the branch and
+  open the article the check names. If it confirms the date, record the URL
+  and the reason in `internal/data/source_reviews.json`; otherwise replace the
+  source. Then mark the request ready. See *Reviewing a watcher pull
+  request*.
+- **A proposal pull request is a draft — Google News links.** Replace each
+  `news.google.com` redirect with the publisher's own article URL, then mark
+  it ready.
+- **A proposal pull request is a draft — "possible wire copy".** The two
+  counted sources read like one story. Open both: if it is one report carried
+  twice, find a genuinely independent source or add the month by hand. The
+  check compares word sets, so it can also flag two independent reports with
+  near-identical headlines.
+- **Issue "proposal for … needs attention".** An earlier proposal was closed
+  without merging, or its branch has no pull request behind it; the watcher
+  stays quiet about the month. Reopen or replace the pull request, or add the
+  month by hand.
+- **A comment or issue says the watcher "disagrees" with a proposal.** It now
+  agrees on a different date than the proposal adds. Resolve the difference by
+  hand; the watcher never replaces its own proposal.
+- **The watcher seems silent.** Check Actions → Watch first: GitHub disables
+  scheduled workflows after 60 days without repository activity (re-enable —
+  see *One-time repository setup*), and its scheduler fires hourly crons far
+  less often in practice, worst on low-traffic repositories. *Run workflow*
+  runs the watcher on demand. A run that misses the window is usually still
+  recoverable — `overdue` and the catch-up runs are the backstop — but
+  catching up depends on Google News, and the direct feeds only hold recent
+  items; if the watcher cannot find the announcement, add the month by hand
+  (*When a month is missed*).
+
 ### Adding a month by hand
 
 ```sh
