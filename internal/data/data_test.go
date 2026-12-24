@@ -1,12 +1,9 @@
 package data
 
 import (
-	"bytes"
-	"encoding/json"
 	"net/url"
 	"os"
 	"regexp"
-	"strings"
 	"testing"
 
 	"github.com/pakistan-data/hijri/internal/audit"
@@ -49,37 +46,15 @@ func TestOverridesParse(t *testing.T) {
 
 var previewSlug = regexp.MustCompile(`(?i)meeting|underway|meets-for|to-meet|will-meet`)
 
-// sourceReviews lists the source URLs a person has opened and accepted although
-// the wording of the URL trips one of the checks below. It is data, so a data
-// pull request never has to edit Go code. Each value records why.
-type sourceReviews struct {
-	// PreviewSlugs: the URL reads like a preview ("meeting underway"), but the
-	// publisher rewrote the article after the announcement and it confirms the
-	// month start.
-	PreviewSlugs map[string]string `json:"preview_slugs"`
-	// DirectionSlugs: the URL says "sighted" or "not sighted" against the month
-	// length the anchors imply, but the article gives the same start date.
-	DirectionSlugs map[string]string `json:"direction_slugs"`
-}
-
-func loadReviews(t *testing.T) sourceReviews {
+func loadReviews(t *testing.T) SourceReviews {
 	t.Helper()
 	raw, err := os.ReadFile("source_reviews.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	var r sourceReviews
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&r); err != nil {
-		t.Fatalf("source_reviews.json: %v", err)
-	}
-	for _, m := range []map[string]string{r.PreviewSlugs, r.DirectionSlugs} {
-		for src, reason := range m {
-			if strings.TrimSpace(reason) == "" {
-				t.Errorf("source_reviews.json: %s has no reason", src)
-			}
-		}
+	r, err := ParseSourceReviews(raw)
+	if err != nil {
+		t.Fatal(err)
 	}
 	return r
 }
@@ -128,50 +103,17 @@ func TestOverridesIntegrity(t *testing.T) {
 	}
 }
 
-// slugDirection guesses from a URL slug whether it reports a sighting:
-// +1 sighted, -1 not sighted, 0 unknown.
-func slugDirection(path string) int {
-	p := strings.ToLower(path)
-	switch {
-	case strings.Contains(p, "not-sighted") || strings.Contains(p, "no-sighting"):
-		return -1
-	case strings.Contains(p, "sighted"):
-		return 1
-	}
-	return 0
-}
-
 // A month whose start is 29 days after the previous anchor means the moon was
 // sighted on the 29th; 30 days means it was not. A source whose slug says the
-// opposite is either a mislabelled headline or a wrong entry.
+// opposite is either a mislabelled headline or a wrong entry. The check itself
+// lives in slugs.go so cmd/hijri-audit can run it against any file; this test
+// pins it against the embedded data.
 func TestSourceSlugsAgreeWithMonthLength(t *testing.T) {
 	s, err := overrides.Parse(OverridesJSON())
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := s.Entries()
-	reviews := loadReviews(t)
-	for i := 1; i < len(entries); i++ {
-		gap := entries[i].Start.ToJDN() - entries[i-1].Start.ToJDN()
-		want := -1 // 30 days: not sighted
-		if gap == 29 {
-			want = 1
-		}
-		for _, src := range entries[i].Sources {
-			u, err := url.Parse(src)
-			if err != nil {
-				continue
-			}
-			if got := slugDirection(u.Path); got != 0 && got != want {
-				if reason := reviews.DirectionSlugs[src]; reason != "" {
-					t.Logf("%s: %s contradicts the %d-day gap (reviewed: %s)",
-						entries[i].Hijri, src, gap, reason)
-					continue
-				}
-				t.Errorf("%s: slug of %s says %s but the previous month had %d days; "+
-					"check the article and, if the date is right, add it to direction_slugs in source_reviews.json",
-					entries[i].Hijri, src, map[int]string{1: "sighted", -1: "not sighted"}[got], gap)
-			}
-		}
+	for _, err := range CheckSourceSlugs(s, loadReviews(t)) {
+		t.Error(err)
 	}
 }
