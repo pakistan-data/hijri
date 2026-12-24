@@ -283,11 +283,16 @@ jobs:
             what="No agreed announcement was found and the window for it has passed."
           fi
           # Open the issue first: it is the durable record of the dispute, so
-          # the proposal handling below cannot suppress it by failing.
+          # the proposal handling below cannot suppress it by failing. The
+          # feed rows are publisher names and status counts from feeds.yaml
+          # and the watcher itself; the raw error text and the items stay in
+          # run.json, because feed text never enters an issue.
           body=$(jq -r --arg what "$what" --arg url "$RUN_URL" --arg month "$MONTH" '
             "\($what)\n\n"
             + "- Hijri month: `\($month)`\n"
             + "- Feeds read: \(.feeds | length), fetch errors: \(.fetch_errors)\n"
+            + "- Feeds with errors: \((.feeds | map(select(.status != "ok") | "\(.publisher) (\(.status))") | join(", ")) | if . == "" then "none" else . end)\n"
+            + "- Feeds returning items: \((.feeds | map(select(.status == "ok" and .item_count > 0) | "\(.publisher) (\(.item_count))") | join(", ")) | if . == "" then "none" else . end)\n"
             + "- Candidate dates: \(.candidates // [] | join(", "))\n\n"
             + "The full `run.json` is attached to [this run](\($url)).\n\n"
             + "To resolve it, find the committee announcement and open a pull request that adds the month to `internal/data/overrides.json` (see CONTRIBUTING.md)."
@@ -329,6 +334,54 @@ jobs:
                   "$marker" \
                   "The watcher now sees a conflict for \`$MONTH\`: independent publishers disagree about the date, so this proposal's date cannot be trusted until the disagreement is resolved." \
                   "Compare the evidence (the \`watcher-run\` artifact of [this run]($RUN_URL)) with the sources in this proposal and resolve it before merging; the watcher will not replace this proposal by itself. The proposal has been marked a draft so it cannot merge meanwhile.")"
+              fi
+            fi
+          fi
+
+      - name: Open an issue when the run is degraded
+        if: steps.result.outputs.status == 'degraded'
+        env:
+          MONTH: ${{ steps.result.outputs.month }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Watcher: degraded for $MONTH"
+          # The feed rows are publisher names and status counts from
+          # feeds.yaml and the watcher itself; the raw error text and the
+          # items stay in run.json, because feed text never enters an issue.
+          body=$(jq -r --arg month "$MONTH" --arg url "$RUN_URL" '
+            "Fewer than two publishers could be read, so the two-source rule could not be met: the watcher proposed nothing.\n\n"
+            + "- Hijri month: `\($month)`\n"
+            + "- Feeds read: \(.feeds | length), fetch errors: \(.fetch_errors)\n"
+            + "- Feed results:\n"
+            + (.feeds | map("  - \(.publisher): \(.status)\(if .status == "ok" and .item_count > 0 then ", \(.item_count) items" else "" end)") | join("\n"))
+            + "\n\n"
+            + "The full `run.json` is attached to [this run](\($url)).\n\n"
+            + "To resolve it, fix the feed or set `enabled: false` in `feeds.yaml` for one that is gone for good (see docs/maintaining.md, *When something goes wrong*). Until at least two publishers can be read again the watcher proposes nothing."
+          ' run.json)
+          # A closed degraded issue must not silence a month that is still
+          # degraded: comment on it once a day instead of opening a duplicate.
+          # This differs from the overdue/conflict issues, where closing means
+          # "resolved" and the month moves on anyway.
+          existing=$(
+            gh api --paginate "repos/{owner}/{repo}/issues?state=all&labels=watcher&per_page=100" \
+              | jq -s -r --arg t "$title" '
+                  (add // [])
+                  | map(select(.pull_request == null and .title == $t))
+                  | (.[0] // empty | "\(.number) \(.state)")
+                '
+          )
+          if [ -z "$existing" ]; then
+            bash scripts/open-watcher-issue.sh "$title" "$body"
+          else
+            num=${existing%% *}
+            state=${existing##* }
+            echo "Issue #$num ($state) already covers this."
+            if [ "$state" = closed ]; then
+              marker="<!-- watcher-degraded $MONTH $(date -u +%F) -->"
+              if ! gh issue view "$num" --json comments --jq '.comments[].body' | grep -qF "$marker"; then
+                gh issue comment "$num" --body "$(printf '%s\n\n%s\n' \
+                  "$marker" \
+                  "The watcher is still degraded for \`$MONTH\`: fewer than two publishers could be read, so nothing is proposed. The issue was closed, but the feeds are still unreadable — see the \`watcher-run\` artifact of [this run]($RUN_URL).")"
               fi
             fi
           fi

@@ -199,7 +199,7 @@ Mark the pull request ready once you have dealt with it.
 | `proposed` | Independent publishers agree | Review the pull request. If an earlier one was closed without merging, an issue says so; add the month by hand |
 | `conflict` | Independent publishers disagree | An issue is opened, and an open proposal for the month is held as a draft and commented on so it cannot merge until the disagreement is resolved. Find the committee's announcement and add the month by hand |
 | `overdue` | The window has passed without an agreed date | An issue is opened, once per month. The watcher keeps trying; you can also add the month by hand |
-| `degraded` | Fewer than two publishers could be read, so the two-source rule could not be met and a quiet night proves nothing | The job fails and GitHub emails you. Check the feeds and the run log. **Exception:** when the month is already `overdue`, a feed failure is reported as `overdue` instead — the issue is the louder signal, and `fetch_errors` in `run.json` records why |
+| `degraded` | Fewer than two publishers could be read, so the two-source rule could not be met and a quiet night proves nothing | The job fails and GitHub emails you, and an issue is opened once per month; closing it while the feeds are still unreadable brings back a daily comment on it instead of a new issue. Check the feeds and the run log. **Exception:** when the month is already `overdue`, a feed failure is reported as `overdue` instead — the issue is the louder signal, and `fetch_errors` in `run.json` records why |
 
 Each run uploads `run.json` (and the pull request text, when there is one) as
 the `watcher-run` artifact for 30 days. It holds every item read, the items that
@@ -211,16 +211,19 @@ passes quietly.
 Symptom first; the rest of this guide explains the mechanisms.
 
 - **A Watch run failed (`degraded`).** Fewer than two publishers could be
-  read, so the two-source rule could not be met and nothing is proposed. Open
-  the run's `watcher-run` artifact and check each feed's `status` and
-  `item_count` as well as its `fetch_error` and `parse_error`: a feed that
-  parses cleanly but returns no items does not count as readable. Fix the
-  feed, or set `enabled: false` in `feeds.yaml` for one that is gone for
-  good. Until at least two publishers can be read again the watcher proposes
-  nothing. See *Statuses* — during an overdue month the same failure is
-  reported as `overdue` instead and the job stays green; an issue opens only
-  when no proposal for that month is open yet, so in that case the run
-  summary and `run.json`'s `fetch_errors` are the record.
+  read, so the two-source rule could not be met and nothing is proposed. The
+  run also opens a "Watcher: degraded for …" issue; closing it while the
+  feeds are still unreadable brings back a daily comment on it instead of a
+  new issue. Open the run's `watcher-run` artifact and check each feed's
+  `status` and `item_count` as well as its `error` message (`fetch_error` or
+  `parse_error`): a feed that parses cleanly but returns no items does not
+  count as readable. Fix the feed, or set `enabled: false` in `feeds.yaml`
+  for one that is gone for good. Until at least two publishers can be read
+  again the watcher proposes nothing. See *Statuses* — during an overdue
+  month the same failure is reported as `overdue` instead and the job stays
+  green; an issue opens only when no proposal for that month is open yet, so
+  in that case the run summary and `run.json`'s `fetch_errors` are the
+  record.
 - **Issue "Watcher: conflict for …".** Independent publishers disagree about
   the date, and the month's open proposal is held as a draft and commented on
   so it cannot merge while the disagreement is live. Compare the evidence (the
