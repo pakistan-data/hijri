@@ -50,7 +50,7 @@ jobs:
       # Pinned for reproducible lint results, but it must be built with a Go
       # release at least as new as the one in go.mod; bump it when raising
       # the Go version.
-      - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+      - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: v2.16.0
 
