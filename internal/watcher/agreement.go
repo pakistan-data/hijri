@@ -35,20 +35,28 @@ func (a *Agreement) NeedsReview() bool {
 }
 
 // minDirections is how many counted sources must each state a direction
-// (sighted or not sighted). A source that only names the date can corroborate
-// the others, but cannot be one of the two the rule asks for.
+// (sighted or not sighted). Only direction-stating sightings are counted at
+// all, so every counted source states one; a source that only names the date
+// is not counted and never appears among the proposal's sources.
 const minDirections = 2
 
 // ResolveAgreement returns (agreement, conflictDates).
-// A date is eligible when at least two ownership families report it, at least
-// minDirections of them state a direction and the stated directions agree.
-// If more than one date is eligible it returns (nil, dates), which needs a
-// person.
+// A date is eligible when at least two ownership families state a direction
+// for it and the stated directions agree. If more than one date is eligible
+// it returns (nil, dates), which needs a person.
 func ResolveAgreement(sightings []Sighting) (*Agreement, []date.Date) {
 	byDate := make(map[date.Date]map[string]Sighting)
 	for _, s := range sightings {
 		pub := PublisherFamily(s.Item.Publisher)
 		if isAggregator(pub) {
+			continue
+		}
+		// Only sightings that state a direction are counted. A source that
+		// only names the date ("Rajab moon expected on December 11") may be
+		// a forecast, and the data should cite sources that state the
+		// outcome; such a sighting stays in run.json for review but never
+		// joins the proposal.
+		if !hasDirection(s) {
 			continue
 		}
 		// A source link that cannot be added to overrides.json must not count
@@ -109,12 +117,9 @@ func hasDirection(s Sighting) bool {
 }
 
 // betterSighting reports whether s should replace cur as a publisher's
-// representative: a sighting that states a direction beats one that does
-// not; among equals a direct link beats a Google News redirect.
+// representative. Only direction-stating sightings are counted, so this
+// decides between those: a direct link beats a Google News redirect.
 func betterSighting(s, cur Sighting) bool {
-	if hasDirection(s) != hasDirection(cur) {
-		return hasDirection(s)
-	}
 	return isGoogleLink(cur.Item.Link) && !isGoogleLink(s.Item.Link)
 }
 

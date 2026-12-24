@@ -284,8 +284,8 @@ func TestResolveAgreementNeedsAStatedDirection(t *testing.T) {
 	if agr, _ := ResolveAgreement([]Sighting{a, b}); agr == nil {
 		t.Fatal("two sources that each state the same direction must agree")
 	}
-	// A third source that only names the date may corroborate, but cannot
-	// stand in for a missing direction.
+	// A third source that only names the date is not counted at all: it can
+	// neither stand in for a missing direction nor join the proposal.
 	c := Sighting{Item: Item{Publisher: "c.example", Link: "https://c/1"}, Candidate: d11, Direction: "unknown"}
 	b.Direction = "unknown"
 	if agr, _ := ResolveAgreement([]Sighting{a, b, c}); agr != nil {
@@ -313,6 +313,8 @@ func TestResolveAgreementOneOutletTwoLabels(t *testing.T) {
 	}
 }
 
+// The date-only article from a.example is not counted, so its
+// direction-stating article is the one that represents the publisher.
 func TestResolveAgreementKeepsStatedDirectionPerPublisher(t *testing.T) {
 	s := []Sighting{
 		{Item: Item{Publisher: "a.example", Link: "https://a/1"}, Candidate: d11, Direction: "unknown"},
@@ -322,6 +324,31 @@ func TestResolveAgreementKeepsStatedDirectionPerPublisher(t *testing.T) {
 	agr, _ := ResolveAgreement(s)
 	if agr == nil || agr.Sources[0] != "https://a/2" {
 		t.Fatalf("want agreement keeping a.example's direction-stating article, got %+v", agr)
+	}
+}
+
+// A source that only names the date ("Rajab moon expected on December 11")
+// is not counted: it neither stands in for a missing direction nor joins the
+// proposal's sources, whatever else agrees. Such an item may be a forecast,
+// and the data should cite sources that state the outcome.
+func TestResolveAgreementCountsOnlyStatedDirections(t *testing.T) {
+	s := []Sighting{
+		{Item: Item{Publisher: "a.example", Link: "https://a/1"}, Candidate: d11, Direction: "sighted"},
+		{Item: Item{Publisher: "b.example", Link: "https://b/1"}, Candidate: d11, Direction: "sighted"},
+		{Item: Item{Publisher: "c.example", Link: "https://c/1"}, Candidate: d11, Direction: "unknown"},
+	}
+	agr, _ := ResolveAgreement(s)
+	if agr == nil {
+		t.Fatal("want agreement from the two direction-stating sources")
+	}
+	if len(agr.Sources) != 2 || len(agr.Families) != 2 || len(agr.Outlets) != 2 || len(agr.Sightings) != 2 {
+		t.Fatalf("counted sources=%v families=%v outlets=%v sightings=%d; want only the two direction-stating sources",
+			agr.Sources, agr.Families, agr.Outlets, len(agr.Sightings))
+	}
+	for _, src := range agr.Sources {
+		if src == "https://c/1" {
+			t.Fatal("a date-only source must not join the proposal")
+		}
 	}
 }
 
