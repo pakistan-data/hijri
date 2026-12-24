@@ -217,14 +217,16 @@ every date of the year in coverage.
 {
   "schema": "hijri-api/v1",
   "version": "dev",
-  "data_hash": "sha256:fc6d1ccbbfa92e3679adf301f066db339648f87bfa6b8417f2b75fe4e10232a4",
+  "data_hash": "sha256:...",
   "latest_confirmed": { "hijri": { "year": 1448, "month": 7 }, "gregorian": "2026-12-11" },
   "coverage": { "from": "2025-01-02", "to": "2028-12-17" },
   "prediction_hops_max": 24
 }
 ```
 
-`version` is `dev` for a source build and the release tag otherwise.
+`version` identifies the build: `dev` for a plain source build, the deployed
+commit (a short SHA) for the hosted API and the static copy, and the release
+tag for release binaries and container images.
 
 ## Confidence and coverage
 
