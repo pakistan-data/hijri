@@ -209,12 +209,15 @@ Symptom first; the rest of this guide explains the mechanisms.
 
 - **A Watch run failed (`degraded`).** Fewer than two publishers could be
   read, so the two-source rule could not be met and nothing is proposed. Open
-  the run's `watcher-run` artifact and look at each feed's `fetch_error` and
-  `parse_error`; fix the feed, or set `enabled: false` in `feeds.yaml` for one
-  that is gone for good. Until at least two publishers can be read again the
-  watcher proposes nothing. See *Statuses* — during an overdue month a feed
-  failure is reported as `overdue` instead, and that issue is the louder
-  signal.
+  the run's `watcher-run` artifact and check each feed's `status` and
+  `item_count` as well as its `fetch_error` and `parse_error`: a feed that
+  parses cleanly but returns no items does not count as readable. Fix the
+  feed, or set `enabled: false` in `feeds.yaml` for one that is gone for
+  good. Until at least two publishers can be read again the watcher proposes
+  nothing. See *Statuses* — during an overdue month the same failure is
+  reported as `overdue` instead and the job stays green; an issue opens only
+  when no proposal for that month is open yet, so in that case the run
+  summary and `run.json`'s `fetch_errors` are the record.
 - **Issue "Watcher: conflict for …".** Independent publishers disagree about
   the date, and the month's open proposal is held as a draft and commented on
   so it cannot merge while the disagreement is live. Compare the evidence (the
@@ -252,9 +255,12 @@ Symptom first; the rest of this guide explains the mechanisms.
 - **The watcher seems silent.** Check Actions → Watch first: GitHub disables
   scheduled workflows after 60 days without repository activity (re-enable —
   see *One-time repository setup*), and its scheduler fires hourly crons far
-  less often in practice, worst on low-traffic repositories. A run that misses
-  the window is not lost — `overdue` and the catch-up runs are the backstop —
-  and *Run workflow* runs the watcher on demand.
+  less often in practice, worst on low-traffic repositories. *Run workflow*
+  runs the watcher on demand. A run that misses the window is usually still
+  recoverable — `overdue` and the catch-up runs are the backstop — but
+  catching up depends on Google News, and the direct feeds only hold recent
+  items; if the watcher cannot find the announcement, add the month by hand
+  (*When a month is missed*).
 
 ### Adding a month by hand
 
