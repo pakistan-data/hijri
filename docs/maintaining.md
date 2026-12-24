@@ -164,6 +164,9 @@ Open every source link and check that:
 If the data checks fail because a source URL reads like a preview, or says
 "sighted" against the month length, open the article. If it confirms the
 date, add the URL and the reason to `internal/data/source_reviews.json`.
+When the failing check names the URL, the draft note also suggests the
+entry — the map to use, the URL as key and a placeholder reason; replace
+the placeholder with the real reason. The watcher never edits that file.
 
 A pull request opens as a **draft** for one of three reasons, and its description
 says which:
@@ -232,11 +235,14 @@ Symptom first; the rest of this guide explains the mechanisms.
   the watcher working the month.
 - **A proposal pull request is a draft — "tests failed".** Usually a source
   URL whose wording trips the data checks: it reads like a preview, or says
-  "sighted" against the month length. Run `go test ./...` on the branch and
-  open the article the check names. If it confirms the date, record the URL
-  and the reason in `internal/data/source_reviews.json`; otherwise replace the
-  source. Then mark the request ready. See *Reviewing a watcher pull
-  request*.
+  "sighted" against the month length. When the failing check names the URL,
+  the draft note suggests the `source_reviews.json` entry for it — the map,
+  the URL as key, a placeholder reason; verify the article, then replace the
+  placeholder with the real reason (the watcher never edits that file).
+  Otherwise run `go test ./...` on the branch and open the article the check
+  names. If it confirms the date, record the URL and the reason; otherwise
+  replace the source. Then mark the request ready. See *Reviewing a watcher
+  pull request*.
 - **A proposal pull request is a draft — Google News links.** Replace each
   `news.google.com` redirect with the publisher's own article URL, then mark
   it ready.

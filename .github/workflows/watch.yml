@@ -192,9 +192,47 @@ jobs:
           # breaks an internal/watcher test that reads overrides.json. That
           # needs a person, so it becomes a draft. Failing here instead would
           # leave no pull request and no issue.
-          if [ "$DRAFT" != true ] && ! go test ./...; then
-            DRAFT=true
-            printf '\n%s\n' '> **Draft: tests failed.** Run `go test ./...` on this branch to see why. If it names a source URL, open the article: when it confirms the date, record the URL and the reason in `internal/data/source_reviews.json`; otherwise replace the source. Mark the pull request ready once CI is green.' >> pr-body.md
+          if [ "$DRAFT" != true ]; then
+            # Capture the output so the note below can quote the checks that
+            # name a source URL; the status is kept separately because the
+            # redirect would otherwise hide the failure behind cat.
+            go_rc=0
+            go test ./... > go-test-output.txt 2>&1 || go_rc=$?
+            cat go-test-output.txt
+            if [ "$go_rc" -ne 0 ]; then
+              DRAFT=true
+              printf '\n%s\n' '> **Draft: tests failed.** Run `go test ./...` on this branch to see why. If it names a source URL, open the article: when it confirms the date, record the URL and the reason in `internal/data/source_reviews.json`; otherwise replace the source. Mark the pull request ready once CI is green.' >> pr-body.md
+              # When a failing check names a source URL — the data tests do —
+              # suggest the source_reviews.json entry: the map the check
+              # names, the URL as key, a placeholder reason. A suggestion
+              # only; the workflow never edits the file, and the reviewer
+              # must open the article first. The URL is only matched and
+              # quoted, never run, and jq JSON-escapes it into the note.
+              suggestions=$(
+                grep -F 'source_reviews.json' go-test-output.txt | while IFS= read -r line; do
+                  case "$line" in
+                    *preview_slugs*) map=preview_slugs ;;
+                    *direction_slugs*) map=direction_slugs ;;
+                    *) continue ;;
+                  esac
+                  url=$(printf '%s\n' "$line" | grep -oE 'https://[^ ]+' | head -n1)
+                  [ -n "$url" ] || continue
+                  printf '%s\t%s\n' "$map" "$url"
+                done | sort -u
+              )
+              if [ -n "$suggestions" ]; then
+                {
+                  printf '\n%s\n' '> The failing checks name these source URLs. If an article confirms the date, add the entry to the matching map of `internal/data/source_reviews.json` — a suggestion only; verify the article before merging:'
+                  printf '\n%s\n' '> ```json'
+                  printf '%s\n' "$suggestions" | jq -Rn --arg month "$MONTH" '
+                    [inputs | select(length > 0) | split("\t") | select(length == 2)]
+                    | group_by(.[0])
+                    | map({ (.[0][0]): (map({key: .[1], value: ($month + ": <open the article; if it confirms the date, say why here>")}) | from_entries) })
+                    | add // {}' | sed 's/^/> /'
+                  printf '\n%s\n' '> ```'
+                } >> pr-body.md
+              fi
+            fi
           fi
           if [ "$DRAFT" = true ]; then
             go test ./internal/data/ -run '^(TestOverridesParse|TestOverridesContinuity)$'
