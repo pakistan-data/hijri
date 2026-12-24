@@ -301,6 +301,18 @@ func TestResolveAgreementRejectsContradictoryDirections(t *testing.T) {
 	}
 }
 
+func TestResolveAgreementOneOutletTwoLabels(t *testing.T) {
+	// One outlet under its feed label and a Google News title label is one
+	// family: it cannot stand in for a second independent source.
+	s := []Sighting{
+		{Item: Item{Publisher: "thepakistanconnect.com", Link: "https://thepakistanconnect.com/a"}, Candidate: d11, Direction: "sighted"},
+		{Item: Item{Publisher: "The Pakistan Connect", Link: "https://b.example/1"}, Candidate: d11, Direction: "sighted"},
+	}
+	if agr, _ := ResolveAgreement(s); agr != nil {
+		t.Fatalf("one outlet under two labels must not agree, got %+v", agr)
+	}
+}
+
 func TestResolveAgreementKeepsStatedDirectionPerPublisher(t *testing.T) {
 	s := []Sighting{
 		{Item: Item{Publisher: "a.example", Link: "https://a/1"}, Candidate: d11, Direction: "unknown"},

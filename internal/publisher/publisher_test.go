@@ -47,6 +47,15 @@ func TestCanonical(t *testing.T) {
 		"Daily Express":           "express.pk",
 		"PTV World":               "ptv.com.pk",
 		"Pakistan TV":             "ptv.com.pk",
+		// Label variants: a leading "the" and unlisted spellings of the
+		// same outlets must resolve, never count as a second family.
+		"The Pakistan Connect":  "thepakistanconnect.com",
+		"The Pakistan Observer": "pakobserver.net",
+		"Geo Urdu":              "geo.tv",
+		"Tribune":               "tribune.com.pk",
+		"The Express Tribune":   "tribune.com.pk",
+		// Dropping "the" must not invent a match where none exists.
+		"The New Outlet": "the new outlet",
 	} {
 		if got := Canonical(in); got != want {
 			t.Errorf("Canonical(%q) = %q, want %q", in, got, want)
@@ -72,6 +81,25 @@ func TestFamily(t *testing.T) {
 	} {
 		if got := Family(in); got != want {
 			t.Errorf("Family(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestFamilyOneOutletOneFamily(t *testing.T) {
+	// The same outlet under its feed label and a Google News title label is
+	// one family, so it can never stand in for two independent sources.
+	for _, pair := range [][2]string{
+		{"thepakistanconnect.com", "The Pakistan Connect"},
+		{"pakobserver.net", "The Pakistan Observer"},
+		{"geo.tv", "Geo Urdu"},
+		{"geo.tv", "Geo News"},
+		{"tribune.com.pk", "Tribune"},
+		{"tribune.com.pk", "The Express Tribune"},
+	} {
+		a, b := Family(Canonical(pair[0])), Family(Canonical(pair[1]))
+		if a != b {
+			t.Errorf("Family(%q) = %q but Family(%q) = %q; want one family",
+				pair[0], a, pair[1], b)
 		}
 	}
 }

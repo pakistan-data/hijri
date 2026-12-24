@@ -38,12 +38,14 @@ var aliases = map[string]string{
 	"geo":                          "geo.tv",
 	"geo news":                     "geo.tv",
 	"geo tv":                       "geo.tv",
+	"geo urdu":                     "geo.tv",
 	"jang":                         "jang.com.pk",
 	"daily jang":                   "jang.com.pk",
 	"express news":                 "expressnews.tv",
 	"daily express":                "express.pk",
 	"the express tribune":          "tribune.com.pk",
 	"express tribune":              "tribune.com.pk",
+	"tribune":                      "tribune.com.pk",
 	"arab news pk":                 "arabnews.pk",
 	"arab news":                    "arabnews.pk",
 	"samaa tv":                     "samaa.tv",
@@ -63,8 +65,10 @@ var aliases = map[string]string{
 	"daily ausaf":                  "dailyausaf.com",
 	"bol news":                     "bolnews.com",
 	"pakistan observer":            "pakobserver.net",
+	"the pakistan observer":        "pakobserver.net",
 	"minute mirror":                "minutemirror.com.pk",
 	"pakistan connect":             "thepakistanconnect.com",
+	"the pakistan connect":         "thepakistanconnect.com",
 	"khyber news":                  "khybernews.tv",
 	// Must stay as its own identity: overrides.Audit detects Google News
 	// redirects by this canonical host.
@@ -98,8 +102,9 @@ func registrableDomain(host string) string {
 
 // Canonical returns the canonical identity of an outlet name or hostname:
 // lower-cased, without a trailing dot or a leading "www.", with known aliases
-// resolved, and with any subdomain of a known canonical outlet (en., urdu.,
-// m., ...) collapsed onto that outlet.
+// resolved (a leading "the" is dropped when that resolves one), and with any
+// subdomain of a known canonical outlet (en., urdu., m., ...) collapsed onto
+// that outlet.
 func Canonical(name string) string {
 	n := strings.ToLower(strings.TrimSpace(name))
 	// A trailing dot is a root-label artifact ("dawn.com."); without this it
@@ -109,6 +114,15 @@ func Canonical(name string) string {
 	n = strings.TrimPrefix(n, "www.")
 	if c, ok := aliases[n]; ok {
 		return c
+	}
+	// A leading definite article is a label variant: Google News titles one
+	// outlet "The Pakistan Connect" while its own feed says "Pakistan
+	// Connect". Retry without it so one outlet never counts as two
+	// independent sources.
+	if t := strings.TrimPrefix(n, "the "); t != n && t != "" {
+		if c, ok := aliases[t]; ok {
+			return c
+		}
 	}
 	best := ""
 	for c := range canonicalSet {
