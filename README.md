@@ -344,6 +344,11 @@ and source headlines that agree with the month length.
 editors and contributors; `overrides.Parse` and the tests are the authority. How to add or
 correct a month is in [CONTRIBUTING.md](CONTRIBUTING.md#adding-or-correcting-a-month-start).
 
+The checks also run as a command: `cmd/hijri-audit` with no argument audits the
+embedded data, and with a path audits that file — handy for checking a proposal
+branch's `overrides.json` before merging. It covers format, continuity, source
+independence and slug-vs-month-length consistency.
+
 ### The watcher
 
 `cmd/hijri-watch` reads the RSS feeds in [`feeds.yaml`](feeds.yaml) (and Google
@@ -450,6 +455,7 @@ that they are on the same data. `make static` renders the files into `_site/`.
 make check    # gofmt, go vet and the tests with the race detector
 make lint     # golangci-lint
 make run      # start the API
+make audit    # check the override data (embedded, or FILE=some.json)
 make help     # all targets
 ```
 

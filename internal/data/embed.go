@@ -3,14 +3,23 @@ package data
 
 import "embed"
 
-//go:embed overrides.json
-var overridesFS embed.FS
+//go:embed overrides.json source_reviews.json
+var dataFS embed.FS
 
 // OverridesJSON returns the raw embedded overrides JSON.
 func OverridesJSON() []byte {
-	raw, err := overridesFS.ReadFile("overrides.json")
+	return embedded("overrides.json")
+}
+
+// SourceReviewsJSON returns the raw embedded source_reviews.json.
+func SourceReviewsJSON() []byte {
+	return embedded("source_reviews.json")
+}
+
+func embedded(name string) []byte {
+	raw, err := dataFS.ReadFile(name)
 	if err != nil {
-		panic("internal/data: embedded overrides.json missing: " + err.Error())
+		panic("internal/data: embedded " + name + " missing: " + err.Error())
 	}
 	return raw
 }
