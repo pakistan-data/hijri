@@ -5,6 +5,7 @@
 /hijri-watch
 /hijri-candidates
 /hijri-static
+/hijri-audit
 /server
 
 # Static JSON copy and local Vercel state
