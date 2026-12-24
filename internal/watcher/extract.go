@@ -50,10 +50,16 @@ var (
 	sightedRe = regexp.MustCompile(`(?i)\bsighted\b`)
 	// "no moon sighted", "no Rajab moon sighted" and "no moon was sighted":
 	// one adjective may sit between "no" and the moon word, and auxiliaries
-	// may sit between the moon word and the outcome.
+	// may sit between the moon word and the outcome. "nowhere" can also
+	// follow the outcome — "moon sighted nowhere in Pakistan" is a denial
+	// ("not sighted anywhere"), not a sighting. There the negation must sit
+	// right next to the outcome word: a "nowhere" further away ("moon
+	// sighted, committee nowhere near a decision") must not flip a stated
+	// sighting into a denial.
 	notSightedRe = regexp.MustCompile(`(?i)\b(?:not|nowhere)\b(?:\W+\w+){0,3}?\W+(?:sighted|sighting|seen|visible)\b` +
 		`|\bno\W+(?:sighted|sighting|seen|visible)\b` +
-		`|\bno\b(?:\W+\w+){0,1}?\W+(?:moon|crescent|hilal)\b(?:\W+\w+){0,3}?\W+(?:sighted|sighting|seen|visible)\b`)
+		`|\bno\b(?:\W+\w+){0,1}?\W+(?:moon|crescent|hilal)\b(?:\W+\w+){0,3}?\W+(?:sighted|sighting|seen|visible)\b` +
+		`|\b(?:sighted|sighting|seen|visible)\b\W+nowhere\b`)
 	// Contractions hide "not" from notSightedRe: "wasn't sighted" and
 	// "couldn't be seen" must read as not-sighted, not as sighted by the
 	// leftover "sighted"/"seen".

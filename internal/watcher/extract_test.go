@@ -650,6 +650,15 @@ func TestSightingDirectionNo(t *testing.T) {
 		"Rajab moon wasn’t sighted in Pakistan":    dirNotSighted,
 		"Rajab moon couldn't be sighted in Lahore": dirNotSighted,
 		"Rajab moon cannot be sighted in Lahore":   dirNotSighted,
+		// The denial can follow the outcome: "sighted nowhere" says the moon
+		// was not sighted anywhere.
+		"Rajab moon sighted nowhere in Pakistan":   dirNotSighted,
+		"Shaban crescent seen nowhere in Pakistan": dirNotSighted,
+		"Rajab moon sighted, nowhere in Pakistan":  dirNotSighted,
+		// A "nowhere" away from the outcome word does not flip a stated
+		// sighting: the denial must sit next to the outcome.
+		"Rajab moon sighted, committee nowhere near a decision": dirSighted,
+		"Rajab moon sighted, announcement nowhere in sight":     dirSighted,
 	} {
 		if got := sightingDirection(text); got != want {
 			t.Errorf("sightingDirection(%q) = %v, want %v", text, got, want)
@@ -668,6 +677,15 @@ func TestExtractContractedNotSighted(t *testing.T) {
 		if len(got) != 1 || got[0].Candidate != d12 || got[0].Direction != "not-sighted" {
 			t.Errorf("%q: got %+v, want one not-sighted sighting for %s", title, got, d12)
 		}
+	}
+}
+
+// "sighted nowhere" states no sighting, so the item must take the 30-day
+// candidate, not the 29-day one the leftover word "sighted" would select.
+func TestExtractSightedNowhere(t *testing.T) {
+	got := Extract([]Item{art("a", "Rajab moon sighted nowhere in Pakistan", "https://a/1")}, decCands, rajab)
+	if len(got) != 1 || got[0].Candidate != d12 || got[0].Direction != "not-sighted" {
+		t.Errorf("got %+v, want one not-sighted sighting for %s", got, d12)
 	}
 }
 
