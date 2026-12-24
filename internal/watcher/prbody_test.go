@@ -23,6 +23,11 @@ func TestPRBody(t *testing.T) {
 		"Rajab 1448", "Friday / جمعہ", "Saturday / ہفتہ", "← proposed",
 		"https://a/1", "Rajab (moon) sighted", "c.example", "zonal committee", "29 days",
 		"pick it up when redeployed",
+		// The candidate table: each row shows the month length the start
+		// implies for the previous month, and the proposed one is marked.
+		"### Candidate dates",
+		"| 2026-12-11 (Friday / جمعہ) ← proposed | 29 days | sighted |",
+		"| 2026-12-12 (Saturday / ہفتہ) | 30 days | not sighted |",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("PR body missing %q:\n%s", want, body)
@@ -33,6 +38,32 @@ func TestPRBody(t *testing.T) {
 	}
 	if (&RunResult{}).PRBody() != "" {
 		t.Error("no agreement must give an empty body")
+	}
+}
+
+// The proposed date can be the 30-day candidate; the table's mark and the
+// checklist's implied length must follow it, not the first row.
+func TestPRBodyProposedSecondCandidate(t *testing.T) {
+	s1 := Sighting{Item: Item{Publisher: "a.example", Title: "Moon not sighted", Link: "https://a/1"},
+		Candidate: d12, MatchedStr: "December 12", Direction: "not-sighted"}
+	s2 := Sighting{Item: Item{Publisher: "b.example", Title: "Moon not sighted", Link: "https://b/1"},
+		Candidate: d12, MatchedStr: "tomorrow", Direction: "not-sighted"}
+	res := &RunResult{
+		WatchedMonth: "1448-07-01",
+		Candidates:   []string{"2026-12-11", "2026-12-12"},
+		Agreement: &Agreement{Date: d12, Families: []string{"a.example", "b.example"},
+			Outlets: []string{"a.example", "b.example"}, Sightings: []Sighting{s1, s2}},
+		Sightings: []Sighting{s1, s2},
+	}
+	body := res.PRBody()
+	for _, want := range []string{
+		"| 2026-12-11 (Friday / جمعہ) | 29 days | sighted |",
+		"| 2026-12-12 (Saturday / ہفتہ) ← proposed | 30 days | not sighted |",
+		"This implies the previous month had **30 days** (moon not sighted)",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("PR body missing %q:\n%s", want, body)
+		}
 	}
 }
 

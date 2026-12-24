@@ -81,19 +81,29 @@ func (r *RunResult) PRBody() string {
 	}
 
 	// Candidates are [29-day, 30-day]; the proposed one fixes the month length.
+	// The table shows what each candidate implies, so the two readings can be
+	// compared side by side instead of reconstructed from the checklist.
 	days := 30
-	b.WriteString("### Candidate dates\n")
+	b.WriteString("### Candidate dates\n\n")
+	b.WriteString("Each candidate implies a length for the previous month:\n\n")
+	b.WriteString("| Start of the new month | Previous month had | Moon |\n")
+	b.WriteString("| --- | --- | --- |\n")
 	for i, c := range r.Candidates {
 		d, err := date.Parse(c)
 		if err != nil {
 			continue
 		}
+		rowDays := 29 + i
 		mark := ""
 		if d == agr.Date {
 			mark = " ← proposed"
-			days = 29 + i
+			days = rowDays
 		}
-		fmt.Fprintf(&b, "- %s (%s)%s\n", d, weekdayLabel(d), mark)
+		rowVerdict := "not sighted"
+		if rowDays == 29 {
+			rowVerdict = "sighted"
+		}
+		fmt.Fprintf(&b, "| %s (%s)%s | %d days | %s |\n", d, weekdayLabel(d), mark, rowDays, rowVerdict)
 	}
 
 	b.WriteString("\n### Evidence\n")
