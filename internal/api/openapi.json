@@ -61,6 +61,9 @@
                 "schema": {
                   "$ref": "#/components/schemas/Index"
                 }
+              },
+              "text/html": {
+                "description": "The HTML landing page, served when the client asks for `text/html` (browsers). It has no JSON schema."
               }
             }
           },
@@ -86,6 +89,95 @@
           },
           "405": {
             "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "head": {
+        "summary": "Same as GET, without a body.",
+        "tags": [
+          "Service"
+        ],
+        "responses": {
+          "200": {
+            "description": "The index",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            }
+          },
+          "302": {
+            "description": "A query string on `/` redirects to the clean URL.",
+            "headers": {
+              "Location": {
+                "description": "The clean URL, `/`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "options": {
+        "summary": "CORS preflight. Answered for any path before routing.",
+        "description": "The CORS middleware answers every OPTIONS request with 204 and the CORS headers, whatever the path.",
+        "responses": {
+          "204": {
+            "description": "No content.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "description": "Any origin (`*`).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "`GET, HEAD, OPTIONS`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "description": "`If-None-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "description": "`ETag`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Max-Age": {
+                "description": "`86400`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
@@ -146,6 +238,103 @@
           },
           "405": {
             "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "head": {
+        "summary": "Same as GET, without a body.",
+        "tags": [
+          "Dates"
+        ],
+        "parameters": [
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "Asia/Karachi"
+            },
+            "example": "Asia/Karachi",
+            "description": "An IANA zone name, case-sensitive. Encode a literal `+` as `%2B`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Today",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "308": {
+            "$ref": "#/components/responses/CanonicalRedirect"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "options": {
+        "summary": "CORS preflight. Answered for any path before routing.",
+        "description": "The CORS middleware answers every OPTIONS request with 204 and the CORS headers, whatever the path.",
+        "responses": {
+          "204": {
+            "description": "No content.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "description": "Any origin (`*`).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "`GET, HEAD, OPTIONS`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "description": "`If-None-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "description": "`ETag`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Max-Age": {
+                "description": "`86400`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
@@ -220,6 +409,117 @@
           },
           "405": {
             "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "head": {
+        "summary": "Same as GET, without a body.",
+        "tags": [
+          "Dates"
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "gregorian",
+                "hijri"
+              ]
+            },
+            "example": "gregorian",
+            "description": "The calendar of `date`."
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "example": "2026-11-12",
+            "description": "`YYYY-MM-DD` in the calendar named by `from`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The converted date",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "308": {
+            "$ref": "#/components/responses/CanonicalRedirect"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "options": {
+        "summary": "CORS preflight. Answered for any path before routing.",
+        "description": "The CORS middleware answers every OPTIONS request with 204 and the CORS headers, whatever the path.",
+        "responses": {
+          "204": {
+            "description": "No content.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "description": "Any origin (`*`).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "`GET, HEAD, OPTIONS`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "description": "`If-None-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "description": "`ETag`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Max-Age": {
+                "description": "`86400`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
@@ -269,6 +569,92 @@
           },
           "405": {
             "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "head": {
+        "summary": "Same as GET, without a body.",
+        "tags": [
+          "Hijri calendar"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/yyyy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The year",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "options": {
+        "summary": "CORS preflight. Answered for any path before routing.",
+        "description": "The CORS middleware answers every OPTIONS request with 204 and the CORS headers, whatever the path.",
+        "responses": {
+          "204": {
+            "description": "No content.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "description": "Any origin (`*`).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "`GET, HEAD, OPTIONS`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "description": "`If-None-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "description": "`ETag`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Max-Age": {
+                "description": "`86400`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
@@ -321,6 +707,95 @@
           },
           "405": {
             "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "head": {
+        "summary": "Same as GET, without a body.",
+        "tags": [
+          "Hijri calendar"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/yyyy"
+          },
+          {
+            "$ref": "#/components/parameters/mm"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The month",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "options": {
+        "summary": "CORS preflight. Answered for any path before routing.",
+        "description": "The CORS middleware answers every OPTIONS request with 204 and the CORS headers, whatever the path.",
+        "responses": {
+          "204": {
+            "description": "No content.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "description": "Any origin (`*`).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "`GET, HEAD, OPTIONS`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "description": "`If-None-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "description": "`ETag`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Max-Age": {
+                "description": "`86400`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
@@ -376,6 +851,98 @@
           },
           "405": {
             "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "head": {
+        "summary": "Same as GET, without a body.",
+        "tags": [
+          "Hijri calendar"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/yyyy"
+          },
+          {
+            "$ref": "#/components/parameters/mm"
+          },
+          {
+            "$ref": "#/components/parameters/dd"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The day",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "options": {
+        "summary": "CORS preflight. Answered for any path before routing.",
+        "description": "The CORS middleware answers every OPTIONS request with 204 and the CORS headers, whatever the path.",
+        "responses": {
+          "204": {
+            "description": "No content.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "description": "Any origin (`*`).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "`GET, HEAD, OPTIONS`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "description": "`If-None-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "description": "`ETag`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Max-Age": {
+                "description": "`86400`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
@@ -433,6 +1000,100 @@
           },
           "405": {
             "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "head": {
+        "summary": "Same as GET, without a body.",
+        "tags": [
+          "Gregorian calendar"
+        ],
+        "parameters": [
+          {
+            "name": "yyyy",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}$"
+            },
+            "example": "2026",
+            "description": "Four-digit year."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The year",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "options": {
+        "summary": "CORS preflight. Answered for any path before routing.",
+        "description": "The CORS middleware answers every OPTIONS request with 204 and the CORS headers, whatever the path.",
+        "responses": {
+          "204": {
+            "description": "No content.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "description": "Any origin (`*`).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "`GET, HEAD, OPTIONS`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "description": "`If-None-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "description": "`ETag`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Max-Age": {
+                "description": "`86400`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
@@ -501,6 +1162,111 @@
           },
           "405": {
             "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "head": {
+        "summary": "Same as GET, without a body.",
+        "tags": [
+          "Gregorian calendar"
+        ],
+        "parameters": [
+          {
+            "name": "yyyy",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}$"
+            },
+            "example": "2026",
+            "description": "Four-digit year."
+          },
+          {
+            "name": "mm",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(0[1-9]|1[0-2])$"
+            },
+            "example": "12",
+            "description": "Two-digit month, 01 to 12."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The month",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "options": {
+        "summary": "CORS preflight. Answered for any path before routing.",
+        "description": "The CORS middleware answers every OPTIONS request with 204 and the CORS headers, whatever the path.",
+        "responses": {
+          "204": {
+            "description": "No content.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "description": "Any origin (`*`).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "`GET, HEAD, OPTIONS`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "description": "`If-None-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "description": "`ETag`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Max-Age": {
+                "description": "`86400`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
@@ -539,6 +1305,81 @@
           },
           "405": {
             "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "head": {
+        "summary": "Same as GET, without a body.",
+        "tags": [
+          "Data"
+        ],
+        "responses": {
+          "200": {
+            "description": "The data",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "options": {
+        "summary": "CORS preflight. Answered for any path before routing.",
+        "description": "The CORS middleware answers every OPTIONS request with 204 and the CORS headers, whatever the path.",
+        "responses": {
+          "204": {
+            "description": "No content.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "description": "Any origin (`*`).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "`GET, HEAD, OPTIONS`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "description": "`If-None-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "description": "`ETag`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Max-Age": {
+                "description": "`86400`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
@@ -577,6 +1418,81 @@
           },
           "405": {
             "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "head": {
+        "summary": "Same as GET, without a body.",
+        "tags": [
+          "Data"
+        ],
+        "responses": {
+          "200": {
+            "description": "The metadata",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "options": {
+        "summary": "CORS preflight. Answered for any path before routing.",
+        "description": "The CORS middleware answers every OPTIONS request with 204 and the CORS headers, whatever the path.",
+        "responses": {
+          "204": {
+            "description": "No content.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "description": "Any origin (`*`).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "`GET, HEAD, OPTIONS`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "description": "`If-None-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "description": "`ETag`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Max-Age": {
+                "description": "`86400`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
@@ -598,6 +1514,64 @@
                   "enum": [
                     "ok"
                   ]
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "head": {
+        "summary": "Same as GET, without a body.",
+        "tags": [
+          "Service"
+        ],
+        "responses": {
+          "200": {
+            "description": "ok"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "options": {
+        "summary": "CORS preflight. Answered for any path before routing.",
+        "description": "The CORS middleware answers every OPTIONS request with 204 and the CORS headers, whatever the path.",
+        "responses": {
+          "204": {
+            "description": "No content.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "description": "Any origin (`*`).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "`GET, HEAD, OPTIONS`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "description": "`If-None-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "description": "`ETag`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Max-Age": {
+                "description": "`86400`.",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -637,6 +1611,79 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "head": {
+        "summary": "Same as GET, without a body.",
+        "tags": [
+          "Service"
+        ],
+        "responses": {
+          "200": {
+            "description": "ok"
+          },
+          "503": {
+            "description": "The data is not loaded (`not_ready`).",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/CacheControl"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "options": {
+        "summary": "CORS preflight. Answered for any path before routing.",
+        "description": "The CORS middleware answers every OPTIONS request with 204 and the CORS headers, whatever the path.",
+        "responses": {
+          "204": {
+            "description": "No content.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "description": "Any origin (`*`).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "`GET, HEAD, OPTIONS`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "description": "`If-None-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "description": "`ETag`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Max-Age": {
+                "description": "`86400`.",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -976,7 +2023,7 @@
           "prediction_hops": {
             "type": "integer",
             "minimum": 0,
-            "description": "Predicted months between the newest confirmed month and this day. 0 when confirmed."
+            "description": "How many predicted month starts separate this day from the nearest confirmed anchor. 0 for every day in a confirmed month, including day 30 of the newest confirmed month, which is `predicted` (its length is unannounced) with `prediction_hops: 0`."
           },
           "bounding_anchors": {
             "type": "object",
@@ -1307,6 +2354,21 @@
       },
       "MethodNotAllowed": {
         "description": "Only GET, HEAD and OPTIONS are supported (`method_not_allowed`).",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/CacheControl"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "InternalServerError": {
+        "description": "An internal error (`internal`).",
         "headers": {
           "Cache-Control": {
             "$ref": "#/components/headers/CacheControl"
