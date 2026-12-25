@@ -5,8 +5,10 @@
 ## Checklist
 
 - [ ] `make check` passes (gofmt, vet, `go test -race`)
+- [ ] `golangci-lint run` passes
 - [ ] Tests added or updated for any behaviour change
 - [ ] README or `docs/` updated if behaviour or configuration changed
+- [ ] `internal/api/openapi.json` updated if a response shape changed
 
 ### Data changes only (`internal/data/`)
 
