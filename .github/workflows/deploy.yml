@@ -94,3 +94,16 @@ jobs:
           done
           echo "::error::$SITE did not report version $want within 2 minutes (last seen: ${got:-none}). Check the deployment, that Vercel supports the Go version in go.mod, and that GO_BUILD_FLAGS reached the build."
           exit 1
+
+      # The static backup is published by another workflow and only proxied
+      # here, so a failure warns instead of failing the API deploy.
+      - name: Check the static backup proxy
+        env:
+          SITE: https://hijri.vercel.app
+        run: |
+          if curl -fsS --max-time 10 --retry 3 --retry-all-errors "$SITE/static/v1/meta.json" |
+            jq -e '.schema == "hijri-api/v1"' >/dev/null; then
+            echo "$SITE/static/ serves the static copy"
+          else
+            echo "::warning::$SITE/static/v1/meta.json is not serving the static copy. Check the rewrites in vercel.json and the Static copy workflow."
+          fi
