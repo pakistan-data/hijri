@@ -1064,3 +1064,20 @@ func TestExtractNoMonthMoonSighted(t *testing.T) {
 		t.Fatalf("got %+v, want one not-sighted sighting for %s", got, d12)
 	}
 }
+
+func TestMonthRegexpParticlesAndVariants(t *testing.T) {
+	tests := map[int][]string{
+		4:  {"Rabi al-Sani", "Rabi-us-Thani"},
+		5:  {"Jamadi al-Awwal", "Jumadi us Awal"},
+		8:  {"Shabban"},
+		11: {"Zi Qad"},
+		12: {"Dhul Hajj"},
+	}
+	for month, names := range tests {
+		for _, name := range names {
+			if !monthRegexp(month).MatchString(name + " moon sighted") {
+				t.Errorf("month %d: %q not matched", month, name)
+			}
+		}
+	}
+}
