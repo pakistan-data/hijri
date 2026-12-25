@@ -28,7 +28,7 @@ make help      # every target
 | `cmd/hijri-static` | Renders the static JSON copy of the API |
 | `internal/site` | What `cmd/hijri-static` renders, and where each file goes |
 | `cmd/hijri-watch` | The watcher that looks for new month announcements |
-| `cmd/hijri-candidates` | Prints the plausible dates for the next month, for manual research |
+| `cmd/hijri-candidates` | Prints the plausible dates before and after the current override range, for manual research |
 | `cmd/hijri-audit` | Checks an overrides file: format, continuity, source independence, preview slugs, slug consistency |
 | `internal/api` | Handlers, middleware, caching headers, the error envelope, `openapi.json` (update it with any change to a response; tests compare it with the handlers) and the browser-facing landing page and icons (`web.go`, `web/`) |
 | `internal/audit` | Checks that every month has two independent, non-redirect sources |
@@ -125,7 +125,8 @@ binaries).
 
 The watcher normally proposes new months itself; see
 [docs/maintaining.md](docs/maintaining.md). `go run ./cmd/hijri-candidates`
-prints the dates to research when you add a month by hand.
+prints the plausible dates before and after the current override range,
+to research when you add a month by hand.
 
 ## Adding a feed to the watcher
 

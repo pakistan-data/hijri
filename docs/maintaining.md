@@ -173,6 +173,9 @@ date, add the URL and the reason to `internal/data/source_reviews.json`.
 When the failing check names the URL, the draft note also suggests the
 entry — the map to use, the URL as key and a placeholder reason; replace
 the placeholder with the real reason. The watcher never edits that file.
+(`hijri-audit` always applies the `source_reviews.json` embedded in the
+build, so audit a branch's data with a binary built from that branch —
+`go run ./cmd/hijri-audit` rebuilds, a prebuilt `bin/hijri-audit` does not.)
 
 A pull request opens as a **draft** for one of three reasons, and its description
 says which:
