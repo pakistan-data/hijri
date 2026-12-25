@@ -104,8 +104,11 @@ for a central-committee reference — "central Ruet-e-Hilal Committee",
 both read the headline only (summaries carry datelines and quote zonal
 bodies as context); both fail closed like the rest. A summary
 that reads like a preview, or names a private committee, rejects the item
-even if the headline announces a sighting. This is deliberate; look for such
-items under `rejected` in `run.json`.
+even if the headline announces a sighting. The one exception is the
+`meets`/`meeting today|tonight|on` wording: in a summary it counts only when
+the headline states no outcome, because reports of the announcement recall
+the meeting that way ("meeting underway" still vetoes from either place).
+This is deliberate; look for rejected items under `rejected` in `run.json`.
 
 A date is matched by one of three rules: an explicit date in the text
 (`explicit-date`); the direction alone when the item names no candidate date
