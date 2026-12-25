@@ -1081,3 +1081,26 @@ func TestMonthRegexpParticlesAndVariants(t *testing.T) {
 		}
 	}
 }
+
+// Reports of the announcement often recall the meeting in their summary, which
+// must not veto a headline that states the outcome.
+func TestMeetingWordingInSummary(t *testing.T) {
+	const outcome = "Shaban moon sighted in Pakistan"
+	const noOutcome = "Shaban moon: Ruet-e-Hilal committee in Peshawar"
+	tests := []struct {
+		title, summary, want string
+	}{
+		{outcome, "The chairman announced the decision after a meeting tonight in Peshawar.", ""},
+		{outcome, "The committee, which meets on the 29th of every lunar month, confirmed it.", ""},
+		{outcome, "The committee meeting underway in Peshawar.", reasonPreview},
+		{outcome, "The committee will meet in Peshawar.", reasonPreview},
+		{noOutcome, "A meeting tonight will decide the date.", reasonPreview},
+		{outcome + " as committee meets today", "", reasonPreview},
+	}
+	for _, tc := range tests {
+		item := Item{Title: tc.title, Summary: tc.summary, Link: "https://example.com/a"}
+		if _, _, _, got := screen(item, monthRegexp(8)); got != tc.want {
+			t.Errorf("screen(%q, %q) reason = %q, want %q", tc.title, tc.summary, got, tc.want)
+		}
+	}
+}

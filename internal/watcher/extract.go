@@ -84,9 +84,13 @@ var (
 
 	// "to be sighted tonight" reads as a sighting to sightedRe, so future-tense
 	// forms are previews too. "could not be sighted" does not match: "not" sits
-	// between the words. "meets on Friday" / "meets on December 11" announces
-	// the meeting, not its outcome, so it is a preview as well.
-	tentativeRe = regexp.MustCompile(`(?i)\b(?:will meet|to meet|meets? (?:today|tonight|on\b)|meeting (?:underway|today|tonight)|(?:to|will|may|might|can|could|should|would) be sighted)\b`)
+	// between the words.
+	tentativeRe = regexp.MustCompile(`(?i)\b(?:will meet|to meet|meeting underway|(?:to|will|may|might|can|could|should|would) be sighted)\b`)
+
+	// "meets on Friday" / "meeting tonight" announces the meeting, not its
+	// outcome. Reports of the outcome often recall the meeting the same way in
+	// their summary, so see meetingPreview for when this wording counts.
+	meetingTimeRe = regexp.MustCompile(`(?i)\b(?:meets? (?:today|tonight|on)|meeting (?:today|tonight))\b`)
 
 	// Hedges are previews only when no outcome comes before them:
 	// "Shaban moon sighted, Ramadan expected to start March 1" reports a
@@ -371,6 +375,17 @@ func hedgedPreview(title, text string) bool {
 	return m == nil || m[1] > h[0]
 }
 
+// meetingPreview reports whether meeting-time wording marks the item as a
+// preview. In the headline it always does. In the summary it does only when the
+// headline states no outcome: "the decision was announced after a meeting
+// tonight" must not veto "Shaban moon sighted".
+func meetingPreview(title, text string) bool {
+	if meetingTimeRe.MatchString(title) {
+		return true
+	}
+	return meetingTimeRe.MatchString(text) && sightingDirection(title) == dirUnknown
+}
+
 // screen applies the context gates to one item. It returns the headline
 // (outlet suffix removed for Google News items), the searchable text, whether
 // the text names the watched month, and the reason the item was rejected ("" if
@@ -408,7 +423,7 @@ func screen(item Item, monthRe *regexp.Regexp) (title, text string, mentionedMon
 		// references the central committee ("…central…zonal…") recalls zonal
 		// reports and still passes
 		return title, text, false, reasonZonal
-	case tentativeTitleRe.MatchString(title) || strings.Contains(title, "?") || tentativeRe.MatchString(text) ||
+	case tentativeTitleRe.MatchString(title) || strings.Contains(title, "?") || tentativeRe.MatchString(text) || meetingPreview(title, text) ||
 		forecastRe.MatchString(norm) || disputeRe.MatchString(title) || preDecisionRe.MatchString(norm) ||
 		questionStartRe.MatchString(title) || hedgedPreview(title, text):
 		return title, text, false, reasonPreview
