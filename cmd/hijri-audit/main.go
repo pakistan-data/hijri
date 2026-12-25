@@ -25,6 +25,8 @@ func main() {
 		_, _ = fmt.Fprintf(flag.CommandLine.Output(), `usage: hijri-audit [overrides.json]
 
 Audits the embedded override data, or the JSON file given as an argument.
+Source reviews always come from the source_reviews.json embedded in the
+build, not from a file beside the one being audited.
 Exits 0 when no problems are found, 1 when any are.
 `)
 		flag.PrintDefaults()

@@ -349,14 +349,20 @@ correct a month is in [CONTRIBUTING.md](CONTRIBUTING.md#adding-or-correcting-a-m
 The checks also run as a command: `cmd/hijri-audit` with no argument audits the
 embedded data, and with a path audits that file — handy for checking a proposal
 branch's `overrides.json` before merging. It covers format, continuity, source
-independence, preview slugs and slug-vs-month-length consistency.
+independence, preview slugs, slug-vs-month-length consistency and stale
+review entries. The source reviews it applies always come from the
+`source_reviews.json` embedded in the build, not from a file beside the one
+being audited — so when auditing a proposal branch's data with a binary built
+from another branch, a URL whose review lives only on the proposal branch
+still flags.
 
 ### The watcher
 
 `cmd/hijri-watch` reads the RSS feeds in [`feeds.yaml`](feeds.yaml) (and Google
 News searches) around the time the next month is announced. When at least two
 independent publishers report the same date for the Central committee's
-decision, it writes a proposal, and the [Watch
+decision and state a direction (sighted or not sighted), it writes a proposal,
+and the [Watch
 workflow](.github/workflows/watch.yml) turns that into a pull request for a
 person to review. It never changes the data by itself. If no agreed
 announcement turns up, or sources disagree, it opens an issue instead, and it
