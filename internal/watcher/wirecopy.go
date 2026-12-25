@@ -22,9 +22,17 @@ const (
 	// more of each outlet's own wording.
 	wireSummaryThreshold = 0.6
 	// The shortest texts that are compared, in words. A very short headline
-	// overlaps with anything.
+	// overlaps with anything by chance, so near-duplicates below these
+	// minima are not evidence of one story.
 	wireTitleMinWords   = 6
 	wireSummaryMinWords = 20
+	// Below those minima only a verbatim word-set duplicate counts: an
+	// identical five-word APP headline carried by two outlets is one story,
+	// and flagging costs only a draft for a person to check. A three-word
+	// headline ("Rajab moon sighted") is still too generic to flag even
+	// when identical.
+	wireTitleExactMinWords   = 4
+	wireSummaryExactMinWords = 8
 )
 
 // findWireCopies compares the counted sources pairwise. Ownership families
@@ -46,9 +54,12 @@ func findWireCopies(families []string, sightings []Sighting) []WireCopy {
 
 func wireSimilarity(a, b Sighting) (float64, bool) {
 	best, flagged := 0.0, false
-	check := func(x, y string, minWords int, threshold float64) {
+	check := func(x, y string, minWords, exactMin int, threshold float64) {
 		wx, wy := words(x), words(y)
 		if len(wx) < minWords || len(wy) < minWords {
+			if len(wx) >= exactMin && len(wy) >= exactMin && jaccard(wx, wy) == 1.0 {
+				best, flagged = 1.0, true
+			}
 			return
 		}
 		sim := jaccard(wx, wy)
@@ -60,11 +71,11 @@ func wireSimilarity(a, b Sighting) (float64, bool) {
 		}
 	}
 	check(stripPublisherSuffix(stripTags(a.Item.Title)), stripPublisherSuffix(stripTags(b.Item.Title)),
-		wireTitleMinWords, wireTitleThreshold)
+		wireTitleMinWords, wireTitleExactMinWords, wireTitleThreshold)
 	// Google News summaries are clusters of other outlets' headlines, so two
 	// of them on one story always overlap. Extract never reads them either.
 	if !isGoogleLink(a.Item.Link) && !isGoogleLink(b.Item.Link) {
-		check(stripTags(a.Item.Summary), stripTags(b.Item.Summary), wireSummaryMinWords, wireSummaryThreshold)
+		check(stripTags(a.Item.Summary), stripTags(b.Item.Summary), wireSummaryMinWords, wireSummaryExactMinWords, wireSummaryThreshold)
 	}
 	return best, flagged
 }
