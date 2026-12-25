@@ -285,8 +285,13 @@ jobs:
           title="Watcher: $STATUS for $MONTH"
           # Only this repository's open proposal suppresses the issue; the
           # search behind gh pr list --head also matches a fork's branch name.
-          if [ "$STATUS" = overdue ] \
-             && [ "$(gh api --paginate "repos/$repo/pulls?state=open&head=$owner:watch/$MONTH&per_page=100" | jq -s --arg b "watch/$MONTH" --arg r "$repo" 'add | map(select(.head.ref == $b and .head.repo.full_name == $r)) | length')" != "0" ]; then
+          # The count is assigned on its own, with pipefail, so a failed
+          # lookup fails the step instead of reading as a waiting proposal.
+          open_prs=0
+          if [ "$STATUS" = overdue ]; then
+            open_prs=$(set -o pipefail; gh api --paginate "repos/$repo/pulls?state=open&head=$owner:watch/$MONTH&per_page=100" | jq -s --arg b "watch/$MONTH" --arg r "$repo" 'add | map(select(.head.ref == $b and .head.repo.full_name == $r)) | length')
+          fi
+          if [ "$open_prs" != 0 ]; then
             echo "A proposal for $MONTH is waiting for review."
             exit 0
           fi
