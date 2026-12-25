@@ -85,6 +85,9 @@ func TestOverridesIntegrity(t *testing.T) {
 	for _, err := range CheckPreviewSlugs(s, reviews) {
 		t.Error(err)
 	}
+	for _, err := range CheckStaleReviews(s, reviews) {
+		t.Error(err)
+	}
 }
 
 // CheckPreviewSlugs flags a source whose URL reads like a preview of the

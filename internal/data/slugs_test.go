@@ -137,3 +137,102 @@ func TestCheckSourceSlugs(t *testing.T) {
 		}
 	})
 }
+
+// Truncated and bare forms of the direction stems still carry direction:
+// "not-sigh" and "sighting" must not read as directionless.
+func TestSlugDirectionTruncatedForms(t *testing.T) {
+	for _, tc := range []struct {
+		path string
+		want int
+	}{
+		{"/rajab-moon-not-sighted", -1},
+		{"/rajab-moon-not-sight", -1},
+		{"/rajab-moon-not-sigh", -1},
+		{"/no-sighting-of-moon", -1},
+		{"/no-sight-of-moon", -1},
+		{"/rajab-moon-sighted", 1},
+		{"/rajab-moon-sighting", 1},
+		{"/rajab-moon", 0},
+		{"/committee-meeting-today", 0},
+	} {
+		if got := slugDirection(tc.path); got != tc.want {
+			t.Errorf("slugDirection(%q) = %d, want %d", tc.path, got, tc.want)
+		}
+	}
+
+	// A 29-day gap expects "sighted": a truncated "not-sigh" slug
+	// contradicts it, and a "sighting" slug agrees.
+	const raw = `{
+	  "1448-07-01": {"date": "2026-12-11", "sources": ["https://a.example/1"]},
+	  "1448-08-01": {"date": "2027-01-09", "sources": [
+	    "https://a.example/shaaban-moon-not-sigh",
+	    "https://a.example/shaaban-moon-sighting"
+	  ]}
+	}`
+	errs := checkSlugsSet(t, raw, SourceReviews{})
+	if len(errs) != 1 || !strings.Contains(errs[0].Error(), "shaaban-moon-not-sigh") {
+		t.Errorf("want 1 error naming the truncated not-sigh slug, got %v", errs)
+	}
+}
+
+// Meeting-time slugs in the "meets <when>" / "convenes <when>" forms are
+// previews too; a bare "meets and announces" reports an outcome.
+func TestCheckPreviewSlugsMeetingTimeForms(t *testing.T) {
+	s, err := overrides.Parse([]byte(`{
+		"1448-07-01": {"date": "2026-12-11", "sources": [
+			"https://a.example/ruet-e-hilal-committee-meets-today",
+			"https://a.example/ruet-e-hilal-committee-meets-on-friday",
+			"https://a.example/ruet-e-hilal-committee-convenes-tomorrow",
+			"https://a.example/ruet-e-hilal-committee-convening",
+			"https://a.example/ruet-e-hilal-committee-meets-and-announces-moon-sighted",
+			"https://a.example/ruet-e-hilal-committee-meets-today",
+			"https://a.example/ruet-e-hilal-committee-meets-only",
+			"https://a.example/ruet-e-hilal-committee-meets-onwards",
+			"https://a.example/moon-sighted"
+		]}
+	}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	errs := CheckPreviewSlugs(s, SourceReviews{})
+	if len(errs) != 5 {
+		t.Fatalf("want 5 preview errors (meets-today, meets-on, convenes-tomorrow, convening, meets-today at path end), got %v", errs)
+	}
+	joined := errs[0].Error() + errs[1].Error() + errs[2].Error() + errs[3].Error() + errs[4].Error()
+	for _, unwanted := range []string{"meets-and-announces", "/moon-sighted", "meets-only", "meets-onwards"} {
+		if strings.Contains(joined, unwanted) {
+			t.Errorf("outcome-reporting slug %q must not be flagged: %v", unwanted, errs)
+		}
+	}
+}
+
+// A review entry whose URL no longer appears in overrides.json is stale:
+// it suppresses nothing and should be removed, not left to rot.
+func TestCheckStaleReviews(t *testing.T) {
+	s, err := overrides.Parse([]byte(`{
+		"1448-07-01": {"date": "2026-12-11", "sources": [
+			"https://a.example/meeting-underway",
+			"https://a.example/moon-not-sighted"
+		]}
+	}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reviews := SourceReviews{
+		PreviewSlugs: map[string]string{
+			"https://a.example/meeting-underway": "rewritten after the announcement",
+			"https://a.example/gone-article":     "the month was corrected and this URL left the data",
+		},
+		DirectionSlugs: map[string]string{
+			"https://a.example/moon-not-sighted": "loose headline",
+		},
+	}
+	errs := CheckStaleReviews(s, reviews)
+	if len(errs) != 1 || !strings.Contains(errs[0].Error(), "preview_slugs") ||
+		!strings.Contains(errs[0].Error(), "https://a.example/gone-article") {
+		t.Errorf("want 1 stale error naming the gone preview_slugs entry, got %v", errs)
+	}
+	if errs := CheckStaleReviews(s, SourceReviews{}); len(errs) != 0 {
+		t.Errorf("no reviews means no stale reviews, got %v", errs)
+	}
+}

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"sort"
 	"strings"
 
 	"github.com/pakistan-data/hijri/internal/overrides"
@@ -81,21 +82,25 @@ func CheckSourceSlugs(s *overrides.Set, reviews SourceReviews) []error {
 }
 
 // slugDirection guesses from a URL slug whether it reports a sighting:
-// +1 sighted, -1 not sighted, 0 unknown.
+// +1 sighted, -1 not sighted, 0 unknown. The stems match truncated slugs
+// too ("not-sigh", "moon-sighting"), and negations are checked first
+// because "no-sighting" contains "sighting".
 func slugDirection(path string) int {
 	p := strings.ToLower(path)
 	switch {
-	case strings.Contains(p, "not-sighted") || strings.Contains(p, "no-sighting"):
+	case strings.Contains(p, "not-sigh") || strings.Contains(p, "no-sight"):
 		return -1
-	case strings.Contains(p, "sighted"):
+	case strings.Contains(p, "sighting") || strings.Contains(p, "sighted"):
 		return 1
 	}
 	return 0
 }
 
 // previewSlugRe matches a URL path that reads like a preview of the committee
-// meeting rather than a report of its outcome.
-var previewSlugRe = regexp.MustCompile(`(?i)meeting|underway|meets-for|to-meet|will-meet`)
+// meeting rather than a report of its outcome: "meeting underway", "meets
+// today", "meets on Friday", "convening", "to meet", "will meet". A bare
+// "meets" is not enough — "meets and announces" reports an outcome.
+var previewSlugRe = regexp.MustCompile(`(?i)meeting|underway|meets-for|meets-(?:today|tonight|tomorrow|on)(?:[-/]|$)|convenes-(?:today|tonight|tomorrow|on)(?:[-/]|$)|convening|to-meet|will-meet`)
 
 // CheckPreviewSlugs reports sources whose URL reads like a preview of the
 // committee meeting ("meeting underway", "to meet", "will meet") rather than a
@@ -118,6 +123,41 @@ func CheckPreviewSlugs(s *overrides.Set, reviews SourceReviews) []error {
 					Reason: fmt.Sprintf("%s looks like a preview; open it, and if the article confirms "+
 						"the start date, add the URL to preview_slugs in source_reviews.json", src),
 				})
+			}
+		}
+	}
+	return errs
+}
+
+// CheckStaleReviews reports review entries whose URL no longer appears in
+// any month's sources. A review only earns its keep while it suppresses a
+// check on a live entry, so a leftover entry (the month or the URL was
+// corrected) hides a future regression in the same wording. The check
+// lives here so cmd/hijri-audit runs it against any file too.
+func CheckStaleReviews(s *overrides.Set, reviews SourceReviews) []error {
+	present := make(map[string]bool)
+	for _, e := range s.Entries() {
+		for _, src := range e.Sources {
+			present[src] = true
+		}
+	}
+	var errs []error
+	for _, m := range []struct {
+		kind    string
+		entries map[string]string
+	}{
+		{"preview_slugs", reviews.PreviewSlugs},
+		{"direction_slugs", reviews.DirectionSlugs},
+	} {
+		keys := make([]string, 0, len(m.entries))
+		for src := range m.entries {
+			keys = append(keys, src)
+		}
+		sort.Strings(keys)
+		for _, src := range keys {
+			if !present[src] {
+				errs = append(errs, fmt.Errorf("source_reviews.json: %s entry %s matches no source "+
+					"in overrides.json; remove the entry or fix the URL", m.kind, src))
 			}
 		}
 	}
