@@ -126,18 +126,25 @@ var (
 	// context all the time.
 	zonalRe = regexp.MustCompile(`(?i)\bzonal\b`)
 	// centralCommitteeRe is a reference to the central committee — "central
-	// Ruet-e-Hilal Committee", "central committee" — not the geographic
+	// Ruet-e-Hilal Committee", "central committee", or the Urdu
+	// transliteration "Markazi Ruet-e-Hilal Committee" — not the geographic
 	// "central" of a city or region. The zonal gate's exception and the city
 	// gate's national scope both need the reference: an isolated "central"
 	// would let "not sighted in central Karachi: zonal …" through.
-	centralCommitteeRe = regexp.MustCompile(`(?i)\bcentral\s+(?:ruet|hilal|committee|body)\b`)
+	centralCommitteeRe = regexp.MustCompile(`(?i)\b(?:central|markazi)\s+(?:ruet|hilal|committee|body)\b`)
 	// majorCityRe names the major cities whose "not sighted" headlines are
 	// interim local reports, not the central announcement: central
 	// announcements are national ("not sighted in Pakistan", "in the country"),
-	// and a city-scoped one is the interim-report signature. The list is small
-	// and maintained by hand. Headline only: summaries carry datelines for
-	// every story ("KARACHI: …").
-	majorCityRe = regexp.MustCompile(`(?i)\b(?:karachi|lahore|islamabad|rawalpindi|peshawar|quetta|multan)\b`)
+	// and a city-scoped one is the interim-report signature. It also names
+	// the cities a "city committee" headline can be scoped to. The list is
+	// small and maintained by hand. Headline only: summaries carry datelines
+	// for every story ("KARACHI: …").
+	majorCityRe = regexp.MustCompile(`(?i)\b(?:karachi|lahore|islamabad|rawalpindi|peshawar|quetta|multan|faisalabad|abbottabad|sialkot|gujranwala|hyderabad)\b`)
+	// cityCommitteeRe names a committee word; a city and this word in the
+	// same clause name a city committee ("Peshawar Ruet-e-Hilal Committee"),
+	// as opposed to a central announcement that merely mentions a sighting
+	// city in a separate clause.
+	cityCommitteeRe = regexp.MustCompile(`(?i)\b(?:ruet|hilal|committee)\b`)
 	// nationalScopeRe is the country scope a not-sighted headline may name;
 	// a central-committee reference counts as scope too, checked separately
 	// with centralCommitteeRe.
@@ -167,6 +174,18 @@ var (
 // cannot match the pronoun "us".
 func namesForeignCountry(text string) bool {
 	return foreignRe.MatchString(text) || usRe.MatchString(text)
+}
+
+// cityCommitteeMentioned reports whether a clause names a city together with
+// a committee word, i.e. a city committee rather than the central committee
+// mentioned alongside a sighting city in a separate clause.
+func cityCommitteeMentioned(title string) bool {
+	for _, clause := range clauseRe.Split(title, -1) {
+		if majorCityRe.MatchString(clause) && cityCommitteeRe.MatchString(clause) {
+			return true
+		}
+	}
+	return false
 }
 
 // target is a candidate date with its compiled date patterns.
@@ -352,7 +371,7 @@ const (
 	reasonForeign    = "foreign"           // the headline names another country
 	reasonPrivate    = "private-committee" // Popalzai / Qasim Ali Khan
 	reasonZonal      = "zonal"             // the headline names a zonal body, not the central committee
-	reasonCityScoped = "city-scoped"       // a not-sighted headline scoped to a city, not the country
+	reasonCityScoped = "city-scoped"       // a headline scoped to a city or city committee, not the central announcement
 	reasonPreview    = "preview"           // if/whether, "?", "expected to", "to be sighted", forecasts, disputes and denials, "not … yet", "so far", leading Will/Can questions
 	reasonNoKeyword  = "no-keyword"        // no moon/sighting/hilal word
 	reasonNoContext  = "no-month-or-hilal" // names neither the watched month nor Ruet/Hilal
@@ -427,6 +446,13 @@ func screen(item Item, monthRe *regexp.Regexp) (title, text string, mentionedMon
 		forecastRe.MatchString(norm) || disputeRe.MatchString(title) || preDecisionRe.MatchString(norm) ||
 		questionStartRe.MatchString(title) || hedgedPreview(title, text):
 		return title, text, false, reasonPreview
+	case sightingDirection(title) != dirUnknown && cityCommitteeMentioned(title) &&
+		!centralCommitteeRe.MatchString(title):
+		// a city committee's decision is not the central announcement, even
+		// when it claims a national scope ("sighted in Pakistan"): only a
+		// central-committee reference lets such a headline through, as with
+		// the zonal gate above
+		return title, text, false, reasonCityScoped
 	case sightingDirection(title) == dirNotSighted && majorCityRe.MatchString(title) &&
 		!nationalScopeRe.MatchString(title) && !centralCommitteeRe.MatchString(title):
 		// a city-scoped "not sighted" is an interim local report; the central

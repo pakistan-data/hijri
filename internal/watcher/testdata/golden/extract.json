@@ -3785,6 +3785,209 @@
       }
     },
     {
+      "name": "city-committee-sighted-peshawar",
+      "note": "A city committee's sighting is not the central announcement, even when it names the first day.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Peshawar Ruet-e-Hilal Committee announces Shaban moon sighted, first day January 9",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Peshawar Ruet-e-Hilal Committee announces Shaban moon sighted, first day January 9",
+        "mentioned_month": false,
+        "reason": "city-scoped",
+        "sightings": []
+      }
+    },
+    {
+      "name": "city-committee-sighted-pakistan-claim",
+      "note": "A national scope does not save a city committee's sighting: only a central-committee reference does.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Peshawar Ruet-e-Hilal Committee announces Shaban moon sighted in Pakistan, first day January 9",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Peshawar Ruet-e-Hilal Committee announces Shaban moon sighted in Pakistan, first day January 9",
+        "mentioned_month": false,
+        "reason": "city-scoped",
+        "sightings": []
+      }
+    },
+    {
+      "name": "city-committee-sighted-faisalabad",
+      "note": "The added major cities scope a city committee too, not just the original seven.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Faisalabad Ruet-e-Hilal Committee announces Shaban moon sighted, first day January 9",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Faisalabad Ruet-e-Hilal Committee announces Shaban moon sighted, first day January 9",
+        "mentioned_month": false,
+        "reason": "city-scoped",
+        "sightings": []
+      }
+    },
+    {
+      "name": "city-committee-not-sighted-pakistan",
+      "note": "A city committee's not-sighted report naming Pakistan is still not the central announcement.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Peshawar Ruet-e-Hilal Committee announces Shaban moon not sighted in Pakistan",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Peshawar Ruet-e-Hilal Committee announces Shaban moon not sighted in Pakistan",
+        "mentioned_month": false,
+        "reason": "city-scoped",
+        "sightings": []
+      }
+    },
+    {
+      "name": "city-committee-with-central-passes",
+      "note": "A central-committee reference lets a headline that recalls a city committee through.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Central Ruet committee: Shaban moon sighted in Pakistan after Peshawar Ruet committee reports, first day January 9",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Central Ruet committee: Shaban moon sighted in Pakistan after Peshawar Ruet committee reports, first day January 9",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2027-01-09",
+            "matched_str": "January 9",
+            "direction": "sighted",
+            "rule": "explicit-date"
+          }
+        ]
+      }
+    },
+    {
+      "name": "markazi-central-passes",
+      "note": "The Urdu transliteration \"Markazi\" is a central-committee reference like \"central\".",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Markazi Ruet-e-Hilal Committee announces Shaban moon sighted in Pakistan, first day January 9",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Markazi Ruet-e-Hilal Committee announces Shaban moon sighted in Pakistan, first day January 9",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2027-01-09",
+            "matched_str": "January 9",
+            "direction": "sighted",
+            "rule": "explicit-date"
+          }
+        ]
+      }
+    },
+    {
+      "name": "city-and-committee-separate-clauses-passes",
+      "note": "A sighting city and the committee in separate clauses is a central announcement, not a city committee.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon sighted in Karachi, Ruet-e-Hilal Committee announces first day January 9",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Shaban moon sighted in Karachi, Ruet-e-Hilal Committee announces first day January 9",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2027-01-09",
+            "matched_str": "January 9",
+            "direction": "sighted",
+            "rule": "explicit-date"
+          }
+        ]
+      }
+    },
+    {
       "name": "foreign-saudia-spelling",
       "note": "\"Saudia\" must read as foreign even though \\bsaudi\\b cannot match it: a Saudi announcement beside a Pakistan cue is never evidence.",
       "watched_month": "1448-08",
