@@ -27,16 +27,16 @@ func MonthNameVariants(month int) []string {
 	case 7:
 		return []string{"Rajab", "Rajab al-Murajjab", "Rajab ul Murajjab"}
 	case 8:
-		return []string{"Shaban", "Shaaban", "Shabaan"}
+		return []string{"Shaban", "Shaaban", "Shabaan", "Shabban"}
 	case 9:
 		return []string{"Ramadan", "Ramazan", "Ramzan", "Ramadhan"}
 	case 10:
 		return []string{"Shawwal", "Shawal", "Eid ul Fitr", "Eid al-Fitr"}
 	case 11:
-		return []string{"Dhul Qadah", "Zilqad", "Ziqad", "Ziqaad", "Zilqaad", "Zeeqad", "Zil Qad", "Zil Qadah", "Dhu al-Qadah",
+		return []string{"Dhul Qadah", "Zilqad", "Ziqad", "Ziqaad", "Zilqaad", "Zeeqad", "Zil Qad", "Zil Qadah", "Zi Qad", "Dhu al-Qadah",
 			"Zil Qada", "Zul Qad", "Zul Qadah", "Zul Qada", "Dhul Qada", "Dhu al-Qada"}
 	case 12:
-		return []string{"Dhul Hijjah", "Zil Hajj", "Zilhaj", "Zul Hijjah", "Zil Hijjah", "Dhu al-Hijjah", "Eid ul Adha", "Eid al-Adha", "Eid ul Azha", "Eid al-Azha", "Zil Haj",
+		return []string{"Dhul Hijjah", "Dhul Hajj", "Zil Hajj", "Zilhaj", "Zul Hijjah", "Zil Hijjah", "Dhu al-Hijjah", "Eid ul Adha", "Eid al-Adha", "Eid ul Azha", "Eid al-Azha", "Zil Haj",
 			"Zil Hijja", "Zul Hijja", "Zul Hajj", "Dhul Hijja", "Dhu al-Hijja"}
 	default:
 		return nil

@@ -282,7 +282,14 @@ func monthRegexp(month int) *regexp.Regexp {
 	for _, v := range hijri.MonthNameVariants(month) {
 		fields := strings.FieldsFunc(v, func(r rune) bool { return r == ' ' || r == '-' })
 		for i := range fields {
-			fields[i] = regexp.QuoteMeta(fields[i])
+			// Outlets use the particle interchangeably ("Jamadi al-Awwal",
+			// "Jamadi ul Awwal"), so any of them matches any other.
+			switch strings.ToLower(fields[i]) {
+			case "al", "ul", "us":
+				fields[i] = `(?:al|ul|us)`
+			default:
+				fields[i] = regexp.QuoteMeta(fields[i])
+			}
 		}
 		parts = append(parts, strings.Join(fields, `[\s\-]*`))
 	}
