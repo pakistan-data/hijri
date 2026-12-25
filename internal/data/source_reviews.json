@@ -6,6 +6,8 @@
   "direction_slugs": {
     "https://www.nation.com.pk/23-Sep-2025/rabi-ul-sani-moon-sighted-pakistan-month-begin-september-25": "1447-04: loose headline; the article gives the same start date",
     "https://www.nation.com.pk/19-Jan-2026/shaban-moon-sighted-first-shaban-fall-january-21-ruet-e-hilal-committee": "1447-08: loose headline; the article gives the same start date",
-    "https://www.nation.com.pk/13-Sep-2026/moon-sighted-rabi-ul-sani-begin-tomorrow": "1448-04: loose headline; the article gives the same start date"
+    "https://www.nation.com.pk/20-Mar-2026/pakistan-celebrate-eid-saturday-shawwal-moon-sighting": "1447-10: the Shawwal crescent was sighted on day 30 of Ramadan, so the slug names the sighting event, not a day-29 sighting; the article gives the same start date",
+    "https://www.nation.com.pk/13-Sep-2026/moon-sighted-rabi-ul-sani-begin-tomorrow": "1448-04: loose headline; the article gives the same start date",
+    "https://tribune.com.pk/story/2613306/ruet-e-hilal-committee-meets-for-muharram-moon-sighting": "1448-01: already reviewed in preview_slugs — article rewritten after the announcement and gives the same start date"
   }
 }
