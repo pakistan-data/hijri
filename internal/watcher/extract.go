@@ -157,11 +157,16 @@ var (
 	pakistanRe = regexp.MustCompile(`(?i)\bpakistan\b`)
 	// Announcements from other countries are never evidence about Pakistan's
 	// month start, whatever date they name.
-	foreignRe = regexp.MustCompile(`(?i)\b(?:saudia?|ksa|uae|emirates|gulf|oman|kuwait|qatar|bahrain|indonesia|malaysia|india|indian|bangladesh|afghanistan|iran|egypt|` +
+	foreignRe = regexp.MustCompile(`(?i)\b(?:saudi\w*|ksa|uae|emirates|gulf|oman|kuwait|qatar|bahrain|gcc|indonesia|malaysia|india|indian|bangladesh|afghanistan|iran|egypt|` +
 		`makkah|mecca|madinah|medina|haramain|arab|turkey|turkiye|morocco|brunei|singapore|sri\s+lanka|uk|britain|south\s+africa|jordan|iraq|yemen|middle\s+east|` +
 		`emirati|omani|kuwaiti|qatari|bahraini|turkish|iranian|afghan|bangladeshi|malaysian|indonesian|british|lankan|egyptian|moroccan|jordanian|iraqi|yemeni|` +
 		`australia|australian|canada|canadian|japan|japanese|nigeria|nigerian|tunisia|tunisian|` +
-		`riyadh|jeddah|dubai|abu\s+dhabi|sharjah|muscat|doha|cairo|tehran|kabul|dhaka|delhi|mumbai|colombo|london|ankara|istanbul|jakarta|kuala\s+lumpur)\b`)
+		`riyadh|jeddah|dubai|abu\s+dhabi|sharjah|muscat|doha|cairo|tehran|kabul|dhaka|delhi|mumbai|colombo|london|ankara|istanbul|jakarta|kuala\s+lumpur|` +
+		`america\w*|united\s+states|new\s+york|los\s+angeles|chicago|houston|washington|california|texas|florida|toronto|ottawa|vancouver|sydney|melbourne|auckland|` +
+		`england|scotland|wales|ireland|irish|europe|european|africa|african|brazil|brazilian|mexico|mexican|argentina|chile|peru|colombia|venezuela|` +
+		`spain|spanish|france|french|germany|german|italy|italian|portugal|portuguese|netherlands|dutch|belgium|switzerland|sweden|swedish|norway|norwegian|denmark|danish|finland|finnish|poland|polish|greece|greek|russia|russian|ukraine|china|chinese|` +
+		`thailand|thai|vietnam|philippines|filipino|nepal|bhutan|mongolia|uzbekistan|kazakhstan|turkmenistan|kyrgyzstan|tajikistan|azerbaijan|armenia|georgia|somalia|somaliland|ethiopia|kenya|zimbabwe|ghana|senegal|algeria|libya|sudan|lebanon|lebanese|syria|syrian|palestine|palestinian|` +
+		`tokyo|beijing|shanghai|hong\s+kong|seoul|bangkok|manila|madrid|paris|berlin|rome|amsterdam|stockholm|oslo|copenhagen|helsinki|warsaw|athens|moscow|kyiv|lagos|accra|nairobi)\b`)
 	// "US"/"U.S." need their own case-sensitive pattern: inside the (?i) list
 	// above, "US" would also match the pronoun "us".
 	usRe        = regexp.MustCompile(`\b(?:US|U\.S)\b`)
