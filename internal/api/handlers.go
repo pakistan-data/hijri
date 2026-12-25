@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/pakistan-data/hijri/internal/date"
@@ -169,9 +170,15 @@ func plausibleZoneName(s string) bool {
 	return true
 }
 
-// tzCache memoizes successfully loaded locations. Only valid IANA names are
-// stored, so it is bounded by the size of the tz database.
+// tzCache memoizes successfully loaded locations. The tz database holds far
+// fewer names than maxCachedZones, but on a case-insensitive file system
+// (macOS) every casing of a name loads too, so the cache stops growing there.
+// Names past the limit still resolve, uncached.
 var tzCache sync.Map // string -> *time.Location
+
+const maxCachedZones = 1000
+
+var tzCached atomic.Int32
 
 // loadLocation is time.LoadLocation with a cache, rejecting names that load
 // from a host's zoneinfo directory but do not name a place, so the answer
@@ -187,7 +194,11 @@ func loadLocation(name string) (*time.Location, error) {
 	if err != nil {
 		return nil, err
 	}
-	tzCache.Store(name, loc)
+	if tzCached.Load() < maxCachedZones {
+		if _, loaded := tzCache.LoadOrStore(name, loc); !loaded {
+			tzCached.Add(1)
+		}
+	}
 	return loc, nil
 }
 
