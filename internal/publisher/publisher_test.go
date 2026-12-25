@@ -52,8 +52,22 @@ func TestCanonical(t *testing.T) {
 		"The Pakistan Connect":  "thepakistanconnect.com",
 		"The Pakistan Observer": "pakobserver.net",
 		"Geo Urdu":              "geo.tv",
+		"Geo News English":      "geo.tv",
 		"Tribune":               "tribune.com.pk",
 		"The Express Tribune":   "tribune.com.pk",
+		// Short Google News labels for outlets whose direct feed uses the
+		// full name; each must resolve to the feed's domain, not fall
+		// through to a distinct lower-cased identity.
+		"Express":     "expressnews.tv",
+		"The Express": "expressnews.tv",
+		"ARY":         "arynews.tv",
+		"The ARY":     "arynews.tv",
+		"Dunya":       "dunyanews.tv",
+		"The Dunya":   "dunyanews.tv",
+		"24 News":     "24newshd.tv",
+		"24News":      "24newshd.tv",
+		"mmnews":      "mmnews.tv",
+		"MMNews":      "mmnews.tv",
 		// Dropping "the" must not invent a match where none exists.
 		"The New Outlet": "the new outlet",
 	} {
@@ -93,6 +107,12 @@ func TestFamilyOneOutletOneFamily(t *testing.T) {
 		{"pakobserver.net", "The Pakistan Observer"},
 		{"geo.tv", "Geo Urdu"},
 		{"geo.tv", "Geo News"},
+		{"geo.tv", "Geo News English"},
+		{"arynews.tv", "ARY"},
+		{"dunyanews.tv", "Dunya"},
+		{"24newshd.tv", "24 News"},
+		{"mmnews.tv", "mmnews"},
+		{"expressnews.tv", "Express"},
 		{"tribune.com.pk", "Tribune"},
 		{"tribune.com.pk", "The Express Tribune"},
 	} {
