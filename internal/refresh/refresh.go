@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/pakistan-data/hijri/internal/audit"
@@ -56,8 +57,19 @@ func New(rawURL string, resolver *hijri.Resolver) *Refresher {
 	return r
 }
 
+// stripDefaultPort drops an explicit :443, so api.github.com:443 is
+// api.github.com. Other ports stay: a redirect to the same hostname on a
+// different port is a different endpoint, and the token must not follow it.
+func stripDefaultPort(host string) string {
+	return strings.TrimSuffix(host, ":443")
+}
+
 func (r *Refresher) bearerHostAllowed(host string) bool {
-	return host == githubAPIHost || host == r.bearerHost
+	host = stripDefaultPort(host)
+	if host == "" {
+		return false
+	}
+	return host == githubAPIHost || (r.bearerHost != "" && host == stripDefaultPort(r.bearerHost))
 }
 
 // WithBearer sends "Authorization: Bearer <token>". The token never appears in
@@ -146,7 +158,7 @@ func (r *Refresher) once(ctx context.Context) error {
 		}
 		req.Header.Set("Authorization", "Bearer "+r.bearer)
 	}
-	if req.URL.Host == githubAPIHost {
+	if stripDefaultPort(req.URL.Host) == githubAPIHost {
 		req.Header.Set("Accept", "application/vnd.github.raw+json")
 	}
 	resp, err := r.client.Do(req)
@@ -190,12 +202,26 @@ func (r *Refresher) once(ctx context.Context) error {
 	if errs := audit.Check(set); len(errs) > 0 {
 		return fmt.Errorf("rejecting remote overrides: %w", errors.Join(errs...))
 	}
-	cur, _ := v.Latest()
+	cur, curOK := v.Latest()
 	next, ok := set.Latest()
+	if !ok {
+		return fmt.Errorf("refusing remote overrides with no months")
+	}
 	// Compare Hijri months, not dates, so correcting the latest month's start
-	// is accepted while a real roll-back is still refused.
-	if !ok || next.Hijri.Year*12+next.Hijri.Month < cur.Hijri.Year*12+cur.Hijri.Month {
-		return fmt.Errorf("refusing to roll back from %s", cur.Hijri)
+	// is accepted while a real roll-back is still refused. With no current
+	// data there is no baseline, so the first valid file is accepted as-is.
+	if curOK {
+		if next.Hijri.Year*12+next.Hijri.Month < cur.Hijri.Year*12+cur.Hijri.Month {
+			return fmt.Errorf("refusing to roll back from %s", cur.Hijri)
+		}
+		// Backfilling before the earliest confirmed month is refused too:
+		// refresh only ever moves the front forward, never behind the start
+		// of the confirmed range (that needs a redeploy, like rewriting an
+		// older month's start). Entries are ascending, so the first entry
+		// of each set is its earliest month.
+		if first, nextFirst := v.Entries()[0], set.Entries()[0]; nextFirst.Hijri.Year*12+nextFirst.Hijri.Month < first.Hijri.Year*12+first.Hijri.Month {
+			return fmt.Errorf("refusing remote overrides that backfill %s (earliest confirmed month is %s)", nextFirst.Hijri, first.Hijri)
+		}
 	}
 
 	var rewritten []string

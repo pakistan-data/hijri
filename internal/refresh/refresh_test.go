@@ -538,6 +538,106 @@ func TestRunRetriesSoonAfterFailure(t *testing.T) {
 	waitForHits(t, r, hits, time.Hour, 2)
 }
 
+// The bearer host check treats an explicit default port as the same host,
+// while a lookalike or a non-default port is not.
+func TestBearerHostAllowedIgnoresDefaultPort(t *testing.T) {
+	r := &Refresher{}
+	for _, host := range []string{"api.github.com", "api.github.com:443"} {
+		if !r.bearerHostAllowed(host) {
+			t.Errorf("bearerHostAllowed(%q) = false, want true", host)
+		}
+	}
+	for _, host := range []string{"api.github.com:8443", "api.github.com.evil.example", "evil.github.com", "github.com", ""} {
+		if r.bearerHostAllowed(host) {
+			t.Errorf("bearerHostAllowed(%q) = true, want false", host)
+		}
+	}
+	// A test bearer host with its own port still matches only that port.
+	r.bearerHost = "127.0.0.1:1234"
+	if !r.bearerHostAllowed("127.0.0.1:1234") || r.bearerHostAllowed("127.0.0.1:5678") {
+		t.Error("bearerHost with a port must match only that port")
+	}
+}
+
+// A token to api.github.com:443 must be sent, not refused for its port.
+func TestOnceSendsBearerToGitHubWithExplicitPort(t *testing.T) {
+	base, err := overrides.Parse([]byte(baseFixture))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var auth, accept string
+	r := New("https://api.github.com:443/repos/pakistan-data/hijri/contents/internal/data/overrides.json", hijri.NewResolver(base, nil)).WithBearer("tok")
+	r.client.Transport = roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		auth = req.Header.Get("Authorization")
+		accept = req.Header.Get("Accept")
+		return &http.Response{StatusCode: http.StatusNotModified, Header: http.Header{}, Body: http.NoBody}, nil
+	})
+	if err := r.Once(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if auth != "Bearer tok" {
+		t.Errorf("Authorization = %q, want %q", auth, "Bearer tok")
+	}
+	if accept != "application/vnd.github.raw+json" {
+		t.Errorf("Accept = %q, want the GitHub raw media type", accept)
+	}
+}
+
+// With no current data there is no baseline to roll back from, so the
+// first valid remote file is accepted as-is.
+func TestOnceAcceptsFirstSetWhenCurrentEmpty(t *testing.T) {
+	empty, err := overrides.Parse([]byte("{}"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resolver := hijri.NewResolver(empty, nil)
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(baseFixture))
+	}))
+	defer srv.Close()
+	r := New(srv.URL, resolver)
+	r.client.Transport = srv.Client().Transport
+
+	if err := r.Once(context.Background()); err != nil {
+		t.Fatalf("first set on empty current data must be accepted: %v", err)
+	}
+	if l, ok := resolver.Latest(); !ok || l.Hijri.Month != 6 {
+		t.Errorf("Latest = %+v, %v; want 1448-06", l, ok)
+	}
+}
+
+// Refresh moves the front forward only: a remote file adding a month
+// before the earliest confirmed one is refused, even when it is otherwise
+// valid and contiguous.
+func TestOnceRefusesBackfillBeforeFirstMonth(t *testing.T) {
+	const backfilled = `{
+  "1448-04-01": {"date": "2026-09-14", "sources": ["https://a.example/0", "https://b.example/0"]},
+  "1448-05-01": {"date": "2026-10-13", "sources": ["https://a.example/1", "https://b.example/2"]},
+  "1448-06-01": {"date": "2026-11-12", "sources": ["https://c.example/3", "https://d.example/4"]},
+  "1448-07-01": {"date": "2026-12-11", "sources": ["https://e.example/5", "https://f.example/6"]}
+}`
+	base, err := overrides.Parse([]byte(baseFixture))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resolver := hijri.NewResolver(base, nil)
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(backfilled))
+	}))
+	defer srv.Close()
+	r := New(srv.URL, resolver)
+	r.client.Transport = srv.Client().Transport
+
+	before := resolver.Raw()
+	err = r.Once(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "backfill 1448-04") {
+		t.Fatalf("err = %v, want a refusal naming the backfilled month", err)
+	}
+	if string(resolver.Raw()) != string(before) {
+		t.Error("data changed after a refused backfill")
+	}
+}
+
 // The retry delay doubles after every failure up to the poll period; the
 // first failure after boot starts at retryFirst and the next waits twice that.
 func TestNextRetryDoubles(t *testing.T) {
