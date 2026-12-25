@@ -185,6 +185,9 @@ func TestCheckPreviewSlugsMeetingTimeForms(t *testing.T) {
 			"https://a.example/ruet-e-hilal-committee-convenes-tomorrow",
 			"https://a.example/ruet-e-hilal-committee-convening",
 			"https://a.example/ruet-e-hilal-committee-meets-and-announces-moon-sighted",
+			"https://a.example/ruet-e-hilal-committee-meets-today",
+			"https://a.example/ruet-e-hilal-committee-meets-only",
+			"https://a.example/ruet-e-hilal-committee-meets-onwards",
 			"https://a.example/moon-sighted"
 		]}
 	}`))
@@ -192,12 +195,14 @@ func TestCheckPreviewSlugsMeetingTimeForms(t *testing.T) {
 		t.Fatal(err)
 	}
 	errs := CheckPreviewSlugs(s, SourceReviews{})
-	if len(errs) != 4 {
-		t.Fatalf("want 4 preview errors (meets-today, meets-on, convenes-tomorrow, convening), got %v", errs)
+	if len(errs) != 5 {
+		t.Fatalf("want 5 preview errors (meets-today, meets-on, convenes-tomorrow, convening, meets-today at path end), got %v", errs)
 	}
-	joined := errs[0].Error() + errs[1].Error() + errs[2].Error() + errs[3].Error()
-	if strings.Contains(joined, "meets-and-announces") || strings.Contains(joined, "/moon-sighted") {
-		t.Errorf("outcome-reporting slugs must not be flagged: %v", errs)
+	joined := errs[0].Error() + errs[1].Error() + errs[2].Error() + errs[3].Error() + errs[4].Error()
+	for _, unwanted := range []string{"meets-and-announces", "/moon-sighted", "meets-only", "meets-onwards"} {
+		if strings.Contains(joined, unwanted) {
+			t.Errorf("outcome-reporting slug %q must not be flagged: %v", unwanted, errs)
+		}
 	}
 }
 

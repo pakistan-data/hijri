@@ -100,7 +100,7 @@ func slugDirection(path string) int {
 // meeting rather than a report of its outcome: "meeting underway", "meets
 // today", "meets on Friday", "convening", "to meet", "will meet". A bare
 // "meets" is not enough — "meets and announces" reports an outcome.
-var previewSlugRe = regexp.MustCompile(`(?i)meeting|underway|meets-for|meets-(?:today|tonight|tomorrow|on)|convenes-(?:today|tonight|tomorrow|on)|convening|to-meet|will-meet`)
+var previewSlugRe = regexp.MustCompile(`(?i)meeting|underway|meets-for|meets-(?:today|tonight|tomorrow|on)(?:[-/]|$)|convenes-(?:today|tonight|tomorrow|on)(?:[-/]|$)|convening|to-meet|will-meet`)
 
 // CheckPreviewSlugs reports sources whose URL reads like a preview of the
 // committee meeting ("meeting underway", "to meet", "will meet") rather than a
