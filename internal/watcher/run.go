@@ -45,6 +45,12 @@ type RunResult struct {
 	Now        time.Time `json:"now"` // the PKT-normalized clock the run evaluated, in UTC
 	FinishedAt time.Time `json:"finished_at"`
 	Status     string    `json:"status"`
+	// Degraded records that fewer than two fresh publishers were available,
+	// even when Status is "overdue": the overdue status is the louder
+	// signal, but the reason is preserved here (with FetchErrors) so an
+	// overdue run still shows whether feeds failed or fresh coverage was
+	// insufficient.
+	Degraded bool `json:"degraded,omitempty"`
 
 	Feeds       []FeedResult `json:"feeds"`
 	Items       []Item       `json:"items"`
@@ -201,13 +207,6 @@ func (w *Watcher) Run(ctx context.Context, set *overrides.Set, now time.Time) (*
 	}
 	res.Feeds, res.Items = results, items
 
-	// With fewer than two reachable publishers the two-source rule can never
-	// be met, so reporting "no-announcement" would be a silent false negative.
-	// Fail loudly instead (the binary exits non-zero on "degraded"). Extraction
-	// still runs below, so a human sees the single-source sightings, near misses
-	// and rejected items of a degraded night; nothing is proposed.
-	degraded := okFeeds == 0 || distinctPublishers(items) < 2
-
 	var (
 		fresh    []Item
 		excluded int
@@ -218,6 +217,16 @@ func (w *Watcher) Run(ctx context.Context, set *overrides.Set, now time.Time) (*
 	} else {
 		fresh, excluded = freshItems(items, now, last.Start)
 	}
+
+	// With fewer than two fresh publishers the two-source rule can never be
+	// met, so reporting "no-announcement" would be a silent false negative.
+	// Stale items do not count here: they can never become sightings, so
+	// counting them would mask a degraded night behind old junk from a
+	// second family. Fail loudly instead (the binary exits non-zero on
+	// "degraded"). Extraction still runs below, so a human sees the
+	// single-source sightings, near misses and rejected items of a degraded
+	// night; nothing is proposed.
+	degraded := okFeeds == 0 || distinctPublishers(fresh) < 2
 	res.ExcludedItems = excluded
 	res.Sightings = Extract(fresh, cands, watched)
 	sort.Slice(res.Sightings, func(i, j int) bool {
@@ -235,9 +244,10 @@ func (w *Watcher) Run(ctx context.Context, set *overrides.Set, now time.Time) (*
 	res.Rejected = RejectedItems(fresh, watched, maxRejected)
 
 	if degraded {
+		res.Degraded = true
 		res.Status = "degraded"
 		if overdue {
-			res.Status = "overdue" // the Issue is the louder signal; fetch_errors says why
+			res.Status = "overdue" // the Issue is the louder signal; the degraded flag says why
 		}
 		return res, nil
 	}
