@@ -106,7 +106,7 @@ redirects to `/` with 302, so the page still opens.
 
 Browsers also ask for a few files on their own, so the server answers them
 instead of returning a 404: `/favicon.ico`, `/favicon.svg`,
-`/apple-touch-icon.png` and `/robots.txt` (which keeps crawlers out of `/v1/`).
+`/apple-touch-icon.png` and `/robots.txt` (which keeps crawlers out of `/v1/` and `/static/v1/`).
 They are not part of the API: they are not in the index or in `openapi.json`,
 and they reject query strings. Only `/` and non-canonical query spellings on
 `/v1/today` and `/v1/convert` redirect; the health probes ignore queries. The

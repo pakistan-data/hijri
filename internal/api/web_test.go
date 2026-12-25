@@ -294,7 +294,10 @@ func TestBrowserAssets(t *testing.T) {
 func TestRobotsKeepsCrawlersOffTheData(t *testing.T) {
 	ts := newServer(t)
 	defer ts.Close()
-	if body := readBody(t, get(t, ts, "/robots.txt", nil)); !strings.Contains(body, "Disallow: /v1/") {
-		t.Errorf("robots.txt = %q", body)
+	body := readBody(t, get(t, ts, "/robots.txt", nil))
+	for _, rule := range []string{"Disallow: /v1/\n", "Disallow: /static/v1/\n"} {
+		if !strings.Contains(body, rule) {
+			t.Errorf("robots.txt = %q, missing %q", body, rule)
+		}
 	}
 }

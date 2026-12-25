@@ -49,8 +49,9 @@ var faviconICO []byte
 var appleTouchIcon []byte
 
 // robotsTXT keeps crawlers on the landing page and off the data URLs, of
-// which there are thousands. API clients are not crawlers and are unaffected.
-const robotsTXT = "User-agent: *\nDisallow: /v1/\n"
+// which there are thousands, both live and in the static copy that vercel.json
+// proxies under /static/. API clients are not crawlers and are unaffected.
+const robotsTXT = "User-agent: *\nDisallow: /v1/\nDisallow: /static/v1/\n"
 
 // BrowserAssets returns the icons the live API serves at its root, keyed by
 // file name, so the static copy (internal/site) ships the same ones.
