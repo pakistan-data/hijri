@@ -300,7 +300,7 @@ go run ./cmd/hijri-watch -now 2027-01-08T18:00:00+05:00 -out run.json -pr-body p
 1448-07 (starting 2026-12-11) is the newest confirmed month; in general use
 17:00 PKT on the newest start date plus 28 days. It does fetch the real feeds.
 The same clock override is an input on the Watch workflow's *Run workflow*
-button.
+button. A run with it set is a rehearsal: it opens no pull request or issue.
 
 ## Releasing
 

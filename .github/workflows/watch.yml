@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       now:
-        description: "Pretend it is this time (RFC 3339), e.g. 2027-01-08T18:00:00+05:00"
+        description: "Rehearse as if it were this time (RFC 3339), e.g. 2027-01-08T18:00:00+05:00; opens no PR or issue"
         required: false
         default: ""
 
@@ -115,7 +115,7 @@ jobs:
           retention-days: 30
 
       - name: Open a pull request for the proposed month
-        if: steps.result.outputs.status == 'proposed'
+        if: steps.result.outputs.status == 'proposed' && !inputs.now
         env:
           MONTH: ${{ steps.result.outputs.month }}
           DRAFT: ${{ steps.result.outputs.draft }}
@@ -261,7 +261,7 @@ jobs:
           fi
 
       - name: Open an issue when the announcement is missing or disputed
-        if: steps.result.outputs.status == 'overdue' || steps.result.outputs.status == 'conflict'
+        if: (steps.result.outputs.status == 'overdue' || steps.result.outputs.status == 'conflict') && !inputs.now
         env:
           STATUS: ${{ steps.result.outputs.status }}
           MONTH: ${{ steps.result.outputs.month }}
@@ -339,7 +339,7 @@ jobs:
           fi
 
       - name: Open an issue when the run is degraded
-        if: steps.result.outputs.status == 'degraded'
+        if: steps.result.outputs.status == 'degraded' && !inputs.now
         env:
           MONTH: ${{ steps.result.outputs.month }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
