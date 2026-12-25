@@ -120,7 +120,8 @@ whole test suite. Pass another path to audit a file outside the tree.
 A running service accepts a corrected start date only for the newest confirmed
 month. A remote file that changes an older month's date, drops a month or goes
 backwards is refused (a replaced source link is fine). Correcting an older month
-therefore needs a new release.
+therefore needs a redeploy (or a new release, for the container images and
+binaries).
 
 The watcher normally proposes new months itself; see
 [docs/maintaining.md](docs/maintaining.md). `go run ./cmd/hijri-candidates`
