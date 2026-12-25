@@ -44,7 +44,9 @@ func TestScreenKeepsReportsThatRecallAForecast(t *testing.T) {
 }
 
 // Before the committee meets there is nothing to report, so an item published
-// earlier never counts, even when it is worded like an announcement.
+// earlier never counts, even when it is worded like an announcement. With no
+// fresh items the run is degraded (fewer than two fresh publishers), not a
+// quiet no-announcement; in catch-up the overdue status still takes over.
 func TestRunIgnoresItemsPublishedBeforeTheMeeting(t *testing.T) {
 	published := func(pubDate string) Fetcher {
 		return fetchFunc(func(u string) ([]byte, error) {
@@ -62,8 +64,8 @@ func TestRunIgnoresItemsPublishedBeforeTheMeeting(t *testing.T) {
 		now           time.Time
 		status        string
 	}{
-		{"the day before", "Wed, 09 Dec 2026 18:00:00 +0500", dueNow, "no-announcement"},
-		{"the morning of day 29", "Thu, 10 Dec 2026 10:00:00 +0500", dueNow, "no-announcement"},
+		{"the day before", "Wed, 09 Dec 2026 18:00:00 +0500", dueNow, "degraded"},
+		{"the morning of day 29", "Thu, 10 Dec 2026 10:00:00 +0500", dueNow, "degraded"},
 		{"after the meeting", "Thu, 10 Dec 2026 18:00:00 +0500", dueNow, "proposed"},
 		{"catch-up, the morning of day 29", "Thu, 10 Dec 2026 10:00:00 +0500",
 			time.Date(2026, 12, 20, 10, 0, 0, 0, pktLoc), "overdue"},

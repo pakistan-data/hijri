@@ -201,13 +201,6 @@ func (w *Watcher) Run(ctx context.Context, set *overrides.Set, now time.Time) (*
 	}
 	res.Feeds, res.Items = results, items
 
-	// With fewer than two reachable publishers the two-source rule can never
-	// be met, so reporting "no-announcement" would be a silent false negative.
-	// Fail loudly instead (the binary exits non-zero on "degraded"). Extraction
-	// still runs below, so a human sees the single-source sightings, near misses
-	// and rejected items of a degraded night; nothing is proposed.
-	degraded := okFeeds == 0 || distinctPublishers(items) < 2
-
 	var (
 		fresh    []Item
 		excluded int
@@ -218,6 +211,16 @@ func (w *Watcher) Run(ctx context.Context, set *overrides.Set, now time.Time) (*
 	} else {
 		fresh, excluded = freshItems(items, now, last.Start)
 	}
+
+	// With fewer than two fresh publishers the two-source rule can never be
+	// met, so reporting "no-announcement" would be a silent false negative.
+	// Stale items do not count here: they can never become sightings, so
+	// counting them would mask a degraded night behind old junk from a
+	// second family. Fail loudly instead (the binary exits non-zero on
+	// "degraded"). Extraction still runs below, so a human sees the
+	// single-source sightings, near misses and rejected items of a degraded
+	// night; nothing is proposed.
+	degraded := okFeeds == 0 || distinctPublishers(fresh) < 2
 	res.ExcludedItems = excluded
 	res.Sightings = Extract(fresh, cands, watched)
 	sort.Slice(res.Sightings, func(i, j int) bool {

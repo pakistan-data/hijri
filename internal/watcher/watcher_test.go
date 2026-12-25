@@ -101,6 +101,47 @@ func TestRunSinglePublisherIsDegraded(t *testing.T) {
 	}
 }
 
+// staleNoise returns RSS whose only item predates the meeting, so it can
+// never be fresh even though its feed is reachable.
+func staleNoise(publisher, link string) []byte {
+	return []byte(`<?xml version="1.0"?>
+ <rss version="2.0">
+  <channel>
+    <title>` + publisher + ` Feed</title>
+    <item>
+      <title>Budget talks continue</title>
+      <link>` + link + `</link>
+      <pubDate>Wed, 09 Dec 2026 10:00:00 +0500</pubDate>
+      <description>Nothing to see here.</description>
+    </item>
+  </channel>
+</rss>`)
+}
+
+// One fresh publisher plus a second family's stale items is still a
+// single-source night: stale items can never be sightings, so they must
+// not mask "degraded" behind a quiet "no-announcement".
+func TestRunStaleSecondPublisherIsDegraded(t *testing.T) {
+	cfg := &Config{Feeds: []Feed{
+		{URL: "https://a.example/feed", Publisher: "a.example", Enabled: true},
+		{URL: "https://b.example/feed", Publisher: "b.example", Enabled: true},
+	}}
+	w := NewWatcher(cfg, mockFetcher{
+		"https://a.example/feed": {body: fixture("a", "https://a.example/article")},
+		"https://b.example/feed": {body: staleNoise("b", "https://b.example/article")},
+	})
+	res, err := w.Run(context.Background(), testSet(t), dueNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Status != "degraded" || res.Agreement != nil {
+		t.Fatalf("status = %q, agreement = %v; want degraded and no proposal (only one fresh publisher)", res.Status, res.Agreement)
+	}
+	if len(res.Sightings) != 1 {
+		t.Errorf("Sightings = %d, want the one fresh sighting", len(res.Sightings))
+	}
+}
+
 // A degraded run proposes nothing, but still reads what it fetched so
 // the single-source sighting reaches run.json and the job summary.
 func TestRunDegradedStillExtracts(t *testing.T) {
