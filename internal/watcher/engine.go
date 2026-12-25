@@ -1,6 +1,7 @@
 package watcher
 
 import (
+	"regexp"
 	"time"
 
 	"github.com/pakistan-data/hijri/internal/overrides"
@@ -20,12 +21,19 @@ import (
 type features struct {
 	direction  direction
 	searchText string
-	dirOnly    bool
-	published  time.Time
+	// explicitContext reports whether the searchable text itself names the
+	// watched month, Pakistan or Ruet/Hilal. Screen guarantees one of them
+	// in the full text, but when a foreign mention restricts the searchable
+	// text to the headline, the headline alone must supply the context —
+	// otherwise a bare foreign headline's date could count on a summary's
+	// domestic context.
+	explicitContext bool
+	dirOnly         bool
+	published       time.Time
 }
 
 // extractFeatures reads the features the match rules decide on.
-func extractFeatures(item Item, title, text string, mentionedMonth bool, targets []target) features {
+func extractFeatures(item Item, title, text string, mentionedMonth bool, monthRe *regexp.Regexp, targets []target) features {
 	foreign := namesForeignCountry(text)
 
 	// The headline states the outcome; a summary often quotes other
@@ -49,6 +57,8 @@ func extractFeatures(item Item, title, text string, mentionedMonth bool, targets
 	if foreign {
 		searchText = title
 	}
+	explicitContext := pakistanRe.MatchString(searchText) || hilalRe.MatchString(searchText) ||
+		(monthRe != nil && monthRe.MatchString(apostrophes.Replace(searchText)))
 
 	// Date-less headlines ("Rajab moon sighted in Pakistan"): the direction
 	// alone picks the candidate. Fails closed: needs the watched month,
@@ -64,10 +74,11 @@ func extractFeatures(item Item, title, text string, mentionedMonth bool, targets
 		!foreign
 
 	return features{
-		direction:  dir,
-		searchText: searchText,
-		dirOnly:    dirOnly,
-		published:  item.Published,
+		direction:       dir,
+		searchText:      searchText,
+		explicitContext: explicitContext,
+		dirOnly:         dirOnly,
+		published:       item.Published,
 	}
 }
 
@@ -92,8 +103,14 @@ var matchRules = []matchRule{
 }
 
 // ruleExplicitDate matches the candidate's compiled date patterns — the
-// spellings datePatterns builds for it — in the searchable text.
+// spellings datePatterns builds for it — in the searchable text, but only
+// when that text itself names the watched month, Pakistan or Ruet/Hilal:
+// unlike direction-only it must not take its context from a summary that
+// the foreign-mention restriction has cut out of the searchable text.
 func ruleExplicitDate(f features, t target) string {
+	if !f.explicitContext {
+		return ""
+	}
 	for _, re := range t.pats {
 		if m := re.FindString(f.searchText); m != "" {
 			return m
@@ -140,7 +157,7 @@ func Extract(items []Item, cands []Candidate, month overrides.HijriMonth) []Sigh
 		if !ok {
 			continue
 		}
-		f := extractFeatures(item, title, text, mentionedMonth, targets)
+		f := extractFeatures(item, title, text, mentionedMonth, monthRe, targets)
 		for _, t := range targets {
 			if contradicts(f.direction, t.c) {
 				continue

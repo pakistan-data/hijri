@@ -4012,6 +4012,137 @@
         "reason": "foreign",
         "sightings": []
       }
+    },
+    {
+      "name": "foreign-saudis-title-rejected",
+      "note": "The plural \"Saudis\" is foreign too: \\bsaudi\\b cannot match it, but saudi\\w* does.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Saudis announce Rajab moon sighted, first day December 11",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Saudis announce Rajab moon sighted, first day December 11",
+        "mentioned_month": false,
+        "reason": "foreign",
+        "sightings": []
+      }
+    },
+    {
+      "name": "foreign-gcc-title-rejected",
+      "note": "A GCC announcement is not Pakistan's decision, whatever date it names.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "GCC announces Rajab moon sighted, first day December 11",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "GCC announces Rajab moon sighted, first day December 11",
+        "mentioned_month": false,
+        "reason": "foreign",
+        "sightings": []
+      }
+    },
+    {
+      "name": "foreign-new-york-title-rejected",
+      "note": "A US city announcement is foreign, even beside a Pakistan cue in the same headline.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon sighted in New York, first day January 9; Pakistan awaits Ruet-e-Hilal",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Shaban moon sighted in New York, first day January 9; Pakistan awaits Ruet-e-Hilal",
+        "mentioned_month": false,
+        "reason": "foreign",
+        "sightings": []
+      }
+    },
+    {
+      "name": "foreign-england-title-rejected",
+      "note": "A European country announcement is foreign, whatever date it names.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon sighted in England, first day January 9",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Shaban moon sighted in England, first day January 9",
+        "mentioned_month": false,
+        "reason": "foreign",
+        "sightings": []
+      }
+    },
+    {
+      "name": "foreign-summary-bare-title-date-ignored",
+      "note": "When a foreign mention restricts the searchable text to the headline, a headline naming no month, Pakistan or Ruet/Hilal cannot take its context from the summary.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Moon sighted, first day December 11",
+        "summary": "Saudi Arabia also sighted the Rajab moon on Thursday.",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Moon sighted, first day December 11",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": []
+      }
     }
   ]
 }
