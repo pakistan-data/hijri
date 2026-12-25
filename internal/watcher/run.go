@@ -45,6 +45,12 @@ type RunResult struct {
 	Now        time.Time `json:"now"` // the PKT-normalized clock the run evaluated, in UTC
 	FinishedAt time.Time `json:"finished_at"`
 	Status     string    `json:"status"`
+	// Degraded records that fewer than two fresh publishers were available,
+	// even when Status is "overdue": the overdue status is the louder
+	// signal, but the reason is preserved here (with FetchErrors) so an
+	// overdue run still shows whether feeds failed or fresh coverage was
+	// insufficient.
+	Degraded bool `json:"degraded,omitempty"`
 
 	Feeds       []FeedResult `json:"feeds"`
 	Items       []Item       `json:"items"`
@@ -238,9 +244,10 @@ func (w *Watcher) Run(ctx context.Context, set *overrides.Set, now time.Time) (*
 	res.Rejected = RejectedItems(fresh, watched, maxRejected)
 
 	if degraded {
+		res.Degraded = true
 		res.Status = "degraded"
 		if overdue {
-			res.Status = "overdue" // the Issue is the louder signal; fetch_errors says why
+			res.Status = "overdue" // the Issue is the louder signal; the degraded flag says why
 		}
 		return res, nil
 	}

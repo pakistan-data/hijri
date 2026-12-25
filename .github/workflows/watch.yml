@@ -99,6 +99,7 @@ jobs:
             echo "### Watcher: \`${STATUS:-none}\` for \`${MONTH:-unknown}\`"
             if [ -s run.json ]; then
               jq -r '"- feeds read: \(.feeds | length), fetch errors: \(.fetch_errors)\n- items: \(.items | length)\n- sightings: \(.sightings // [] | length)"' run.json
+              jq -r 'if .degraded then "- degraded: fewer than two fresh publishers (fetch errors: \(.fetch_errors))" else empty end' run.json
               jq -r 'if .catch_up then "- catch-up run: the announcement window had passed, so past news was searched" else empty end' run.json
             fi
           } >> "$GITHUB_STEP_SUMMARY"
@@ -308,6 +309,7 @@ jobs:
           body=$(jq -r --arg what "$what" --arg url "$RUN_URL" --arg month "$MONTH" '
             "\($what)\n\n"
             + "- Hijri month: `\($month)`\n"
+            + (if .degraded then "- Degraded: fewer than two fresh publishers, so the two-source rule could not be met (fetch errors: \(.fetch_errors)).\n" else "" end)
             + "- Feeds read: \(.feeds | length), fetch errors: \(.fetch_errors)\n"
             + "- Feeds with errors: \((.feeds | map(select(.status != "ok") | "\(.publisher) (\(.status))") | join(", ")) | if . == "" then "none" else . end)\n"
             + "- Feeds returning items: \((.feeds | map(select(.status == "ok" and .item_count > 0) | "\(.publisher) (\(.item_count))") | join(", ")) | if . == "" then "none" else . end)\n"
@@ -367,14 +369,14 @@ jobs:
           # feeds.yaml and the watcher itself; the raw error text and the
           # items stay in run.json, because feed text never enters an issue.
           body=$(jq -r --arg month "$MONTH" --arg url "$RUN_URL" '
-            "Fewer than two publishers could be read, so the two-source rule could not be met: the watcher proposed nothing.\n\n"
+            (if .fetch_errors > 0 then "Fewer than two publishers could be read, so the two-source rule could not be met: the watcher proposed nothing." else "The feeds read successfully, but fewer than two publishers had fresh items in the search window, so the two-source rule could not be met: the watcher proposed nothing." end) + "\n\n"
             + "- Hijri month: `\($month)`\n"
             + "- Feeds read: \(.feeds | length), fetch errors: \(.fetch_errors)\n"
             + "- Feed results:\n"
             + (.feeds | map("  - \(.publisher): \(.status)\(if .status == "ok" and .item_count > 0 then ", \(.item_count) items" else "" end)") | join("\n"))
             + "\n\n"
             + "The full `run.json` is attached to [this run](\($url)).\n\n"
-            + "To resolve it, fix the feed or set `enabled: false` in `feeds.yaml` for one that is gone for good (see docs/maintaining.md, *When something goes wrong*). Until at least two publishers can be read again the watcher proposes nothing."
+            + "To resolve it, check the feed results above: a `fetch_error` or `parse_error` means fixing the feed or setting `enabled: false` in `feeds.yaml` for one that is gone for good, while working feeds with no fresh items mean their items are stale or predate the meeting, so the next run's window may clear it (see docs/maintaining.md, *When something goes wrong*). Until at least two publishers have fresh items the watcher proposes nothing."
           ' run.json)
           # A closed degraded issue must not silence a month that is still
           # degraded: comment on it once a day instead of opening a duplicate.
@@ -399,7 +401,7 @@ jobs:
               if ! gh issue view "$num" --json comments --jq '.comments[].body' | grep -qF "$marker"; then
                 gh issue comment "$num" --body "$(printf '%s\n\n%s\n' \
                   "$marker" \
-                  "The watcher is still degraded for \`$MONTH\`: fewer than two publishers could be read, so nothing is proposed. The issue was closed, but the feeds are still unreadable — see the \`watcher-run\` artifact of [this run]($RUN_URL).")"
+                  "The watcher is still degraded for \`$MONTH\`: fewer than two fresh publishers, so nothing is proposed. The issue was closed, but the run is still degraded — see the \`watcher-run\` artifact of [this run]($RUN_URL).")"
               fi
             fi
           fi

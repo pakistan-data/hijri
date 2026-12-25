@@ -134,8 +134,9 @@ func TestRunStaleSecondPublisherIsDegraded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Status != "degraded" || res.Agreement != nil {
-		t.Fatalf("status = %q, agreement = %v; want degraded and no proposal (only one fresh publisher)", res.Status, res.Agreement)
+	if res.Status != "degraded" || !res.Degraded || res.Agreement != nil {
+		t.Fatalf("status = %q, degraded = %v, agreement = %v; want degraded and no proposal (only one fresh publisher)",
+			res.Status, res.Degraded, res.Agreement)
 	}
 	if len(res.Sightings) != 1 {
 		t.Errorf("Sightings = %d, want the one fresh sighting", len(res.Sightings))
@@ -351,8 +352,29 @@ func TestOverdueFetchFailureStaysOverdue(t *testing.T) {
 	}
 	// Every feed fails: the two configured ones plus the dynamic Google News queries.
 	wantErrors := len(BuildSources(twoFeedConfig(), rajab))
-	if res.Status != "overdue" || res.FetchErrors != wantErrors {
-		t.Errorf("status = %q, fetch_errors = %d, want overdue and %d", res.Status, res.FetchErrors, wantErrors)
+	if res.Status != "overdue" || res.FetchErrors != wantErrors || !res.Degraded {
+		t.Errorf("status = %q, fetch_errors = %d, degraded = %v; want overdue, %d errors and degraded",
+			res.Status, res.FetchErrors, res.Degraded, wantErrors)
+	}
+}
+
+// Working feeds whose only items predate the meeting leave no fresh
+// publisher in the catch-up window: the status is overdue, but the
+// degraded reason survives in run.json with zero fetch errors.
+func TestOverdueFreshInsufficientStaysOverdue(t *testing.T) {
+	f := fetchFunc(func(u string) ([]byte, error) {
+		return []byte(`<rss version="2.0"><channel><item>` +
+			`<title>Moon sighted for Rajab, first day December 11</title>` +
+			`<link>` + u + `/article</link><pubDate>Thu, 10 Dec 2026 10:00:00 +0500</pubDate>` +
+			`</item></channel></rss>`), nil
+	})
+	res, err := NewWatcher(twoFeedConfig(), f).Run(context.Background(), testSet(t), overdueNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Status != "overdue" || !res.Degraded || res.FetchErrors != 0 {
+		t.Errorf("status = %q, degraded = %v, fetch_errors = %d; want overdue, degraded and 0 errors",
+			res.Status, res.Degraded, res.FetchErrors)
 	}
 }
 
