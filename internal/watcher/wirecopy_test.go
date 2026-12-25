@@ -1,6 +1,9 @@
 package watcher
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func wireSighting(pub, title, summary string) Sighting {
 	return Sighting{
@@ -43,6 +46,40 @@ func TestWireCopyIgnoresShortHeadlines(t *testing.T) {
 	b := wireSighting("b.example", "Rajab moon sighted", "")
 	if _, ok := wireSimilarity(a, b); ok {
 		t.Fatal("a headline under the minimum length overlaps with everything and must not be compared")
+	}
+}
+
+func TestWireCopyFlagsIdenticalShortHeadlines(t *testing.T) {
+	// Five words is below the comparison minimum, but a verbatim duplicate
+	// of a short headline is one wire story, not two independent reports.
+	for _, title := range []string{"Rajab moon sighted in Pakistan", "Moon sighted in Pakistan"} {
+		a := wireSighting("a.example", title, "")
+		b := wireSighting("b.example", title, "")
+		if _, ok := wireSimilarity(a, b); !ok {
+			t.Errorf("identical %d-word headline %q must be flagged", len(strings.Fields(title)), title)
+		}
+	}
+	// A near-duplicate below the minimum is still not evidence: short
+	// headlines share their formulaic wording by chance.
+	a := wireSighting("a.example", "Rajab moon sighted in Pakistan", "")
+	b := wireSighting("b.example", "Rajab moon sighted Pakistan", "")
+	if _, ok := wireSimilarity(a, b); ok {
+		t.Fatal("a near-duplicate short headline must not be flagged")
+	}
+}
+
+func TestWireCopyFlagsIdenticalShortSummaries(t *testing.T) {
+	const shortBody = "The committee met in Islamabad and announced the start of Rajab."
+	a := wireSighting("a.example", "Rajab on December 11", shortBody)
+	b := wireSighting("b.example", "First of Rajab is Friday", shortBody)
+	if _, ok := wireSimilarity(a, b); !ok {
+		t.Fatal("identical short summaries must be flagged")
+	}
+	// Below the exact-match floor even a verbatim summary is too generic.
+	a = wireSighting("a.example", "Rajab on December 11", "Rajab begins on December 11.")
+	b = wireSighting("b.example", "First of Rajab is Friday", "Rajab begins on December 11.")
+	if _, ok := wireSimilarity(a, b); ok {
+		t.Fatal("a verbatim summary under the exact-match floor must not be flagged")
 	}
 }
 
@@ -93,6 +130,18 @@ func TestWireSimilarityCases(t *testing.T) {
 			"short identical headlines ignored",
 			wireSighting("a.example", "Rajab moon sighted", ""),
 			wireSighting("b.example", "Rajab moon sighted", ""),
+			false,
+		},
+		{
+			"identical five-word headlines",
+			wireSighting("a.example", "Rajab moon sighted in Pakistan", ""),
+			wireSighting("b.example", "Rajab moon sighted in Pakistan", ""),
+			true,
+		},
+		{
+			"near-duplicate five-word headlines",
+			wireSighting("a.example", "Rajab moon sighted in Pakistan", ""),
+			wireSighting("b.example", "Rajab moon sighted Pakistan", ""),
 			false,
 		},
 		{
