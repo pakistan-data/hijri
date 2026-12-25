@@ -53,6 +53,10 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ghcr.io/${{ github.repository }}
+          # latest=auto (the metadata-action default) tags the newest
+          # semver release as :latest; written out so the README's quick
+          # start does not silently depend on a default flavour.
+          flavors: latest=auto
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
