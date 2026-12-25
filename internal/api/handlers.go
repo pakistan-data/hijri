@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/pakistan-data/hijri/internal/date"
@@ -178,7 +177,11 @@ var tzCache sync.Map // string -> *time.Location
 
 const maxCachedZones = 1000
 
-var tzCached atomic.Int32
+// tzCacheMu serializes admission so the capacity check, insertion and
+// tzCached increment cannot race: two concurrent misses for distinct names
+// must not both slip past the limit.
+var tzCacheMu sync.Mutex
+var tzCached int
 
 // loadLocation is time.LoadLocation with a cache, rejecting names that load
 // from a host's zoneinfo directory but do not name a place, so the answer
@@ -194,11 +197,13 @@ func loadLocation(name string) (*time.Location, error) {
 	if err != nil {
 		return nil, err
 	}
-	if tzCached.Load() < maxCachedZones {
+	tzCacheMu.Lock()
+	if tzCached < maxCachedZones {
 		if _, loaded := tzCache.LoadOrStore(name, loc); !loaded {
-			tzCached.Add(1)
+			tzCached++
 		}
 	}
+	tzCacheMu.Unlock()
 	return loc, nil
 }
 
