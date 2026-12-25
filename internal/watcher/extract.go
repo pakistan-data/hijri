@@ -87,10 +87,11 @@ var (
 	// between the words.
 	tentativeRe = regexp.MustCompile(`(?i)\b(?:will meet|to meet|meeting underway|(?:to|will|may|might|can|could|should|would) be sighted)\b`)
 
-	// "meets on Friday" / "meeting tonight" announces the meeting, not its
-	// outcome. Reports of the outcome often recall the meeting the same way in
-	// their summary, so see meetingPreview for when this wording counts.
-	meetingTimeRe = regexp.MustCompile(`(?i)\b(?:meets? (?:today|tonight|on)|meeting (?:today|tonight))\b`)
+	// "meets on Friday" / "meeting tonight" / "meets tomorrow" / "committee
+	// convenes tomorrow" announces the meeting, not its outcome. Reports of
+	// the outcome often recall the meeting the same way in their summary, so
+	// see meetingPreview for when this wording counts.
+	meetingTimeRe = regexp.MustCompile(`(?i)\b(?:meets? (?:today|tonight|tomorrow|on)|meeting (?:today|tonight|tomorrow|on)|convenes? (?:today|tonight|tomorrow|on)|convening)\b`)
 
 	// Hedges are previews only when no outcome comes before them:
 	// "Shaban moon sighted, Ramadan expected to start March 1" reports a

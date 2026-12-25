@@ -1292,6 +1292,170 @@
       }
     },
     {
+      "name": "preview-meeting-tomorrow",
+      "note": "\"Meeting tomorrow\" announces the meeting, not its outcome, even beside a sighted word.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet-e-Hilal Committee meeting tomorrow, Shaban moon sighted, first day January 9",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Ruet-e-Hilal Committee meeting tomorrow, Shaban moon sighted, first day January 9",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-meets-tomorrow",
+      "note": "\"Meets tomorrow\" announces the meeting, not the sighting.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet-e-Hilal Committee meets tomorrow to sight Shaban moon, first day January 9",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Ruet-e-Hilal Committee meets tomorrow to sight Shaban moon, first day January 9",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-convenes-tomorrow",
+      "note": "\"Convenes tomorrow\" announces the meeting, not the sighting.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet-e-Hilal Committee convenes tomorrow to sight Shaban moon, first day January 9",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Ruet-e-Hilal Committee convenes tomorrow to sight Shaban moon, first day January 9",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-convening-tomorrow",
+      "note": "\"Convening tomorrow\" announces the meeting, not the sighting.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet-e-Hilal Committee convening tomorrow to sight Shaban moon, first day January 9",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Ruet-e-Hilal Committee convening tomorrow to sight Shaban moon, first day January 9",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-meeting-on-weekday",
+      "note": "\"Meeting on Friday\" announces the meeting, not the sighting.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet-e-Hilal Committee meeting on Friday to sight Shaban moon",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Ruet-e-Hilal Committee meeting on Friday to sight Shaban moon",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "meeting-tomorrow-in-summary-passes",
+      "note": "Meeting-time wording in the summary does not veto a headline that states the outcome.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon sighted in Pakistan, first day January 9",
+        "summary": "The committee meets tomorrow to discuss the next month.",
+        "link": "https://a.example/1"
+      },
+      "want": {
+        "title": "Shaban moon sighted in Pakistan, first day January 9",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2027-01-09",
+            "matched_str": "January 9",
+            "direction": "sighted",
+            "rule": "explicit-date"
+          }
+        ]
+      }
+    },
+    {
       "name": "preview-to-be-sighted",
       "note": "Future-tense \"to be sighted\" is a preview.",
       "watched_month": "1448-07",
