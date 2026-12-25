@@ -131,9 +131,10 @@ The workflow makes one proposal per month, so a pull request you reject is not
 proposed again every hour. What happens next depends on the pull request:
 
 - **Open or merged**: the watcher leaves the month alone — unless it now
-  agrees on a different date than the proposal adds. Then it says so once: a
-  comment on the open pull request, or a "disagrees with the watcher" issue
-  for a merged one (the merged data was evidently reverted or corrected).
+  agrees on a different date than the proposal adds. An open pull request is
+  then held as a draft and commented on once; a merged one gets a "disagrees
+  with the watcher" issue (the merged data was evidently reverted or
+  corrected).
   Resolve the difference by hand; the watcher never replaces its own proposal.
 - **Closed without merging, or a `watch/<month>` branch with no pull request**:
   the month is still missing from the data, so the watcher opens one issue,
@@ -191,7 +192,8 @@ says which:
 
 An open proposal can also be turned into a draft after the fact: while a
 month's publishers disagree, a `conflict` run holds the open proposal as a draft
-and comments on it until the disagreement is resolved (see *Statuses*).
+and comments on it until the disagreement is resolved (see *Statuses*). The same
+happens when the watcher agrees on a different date than the proposal adds.
 
 Mark the pull request ready once you have dealt with it.
 
@@ -264,8 +266,9 @@ Symptom first; the rest of this guide explains the mechanisms.
   stays quiet about the month. Reopen or replace the pull request, or add the
   month by hand.
 - **A comment or issue says the watcher "disagrees" with a proposal.** It now
-  agrees on a different date than the proposal adds. Resolve the difference by
-  hand; the watcher never replaces its own proposal.
+  agrees on a different date than the proposal adds, and an open proposal is
+  held as a draft. Resolve the difference by hand; the watcher never replaces
+  its own proposal.
 - **The watcher seems silent.** Check Actions → Watch first: GitHub disables
   scheduled workflows after 60 days without repository activity (re-enable —
   see *One-time repository setup*), and its scheduler fires hourly crons far

@@ -136,8 +136,9 @@ jobs:
               echo "A proposal for $MONTH already exists ($state)."
               # A different date must not hide behind the existing proposal:
               # if the watcher now agrees on a date the proposal does not
-              # add, say so — a comment on the open pull request, an issue
-              # for a merged one. Both dates are checked against a fixed
+              # add, say so — hold an open pull request as a draft and
+              # comment on it, or open an issue for a merged one. Both
+              # dates are checked against a fixed
               # pattern; when either is unknown the step stays quiet as
               # before.
               current=$(jq -r '.agreement.date // empty' run.json)
@@ -152,12 +153,24 @@ jobs:
                     jq -s -r --arg b "$branch" --arg r "$repo" '
                       add | map(select(.head.ref == $b and .head.repo.full_name == $r)) | .[0].number // empty')
                   if [ -n "$num" ]; then
+                    # Draft first, so a failed comment cannot leave the
+                    # disputed date mergeable.
+                    if ! is_draft=$(gh pr view "$num" --json isDraft --jq .isDraft); then
+                      echo "::error::could not read the draft state of PR #$num; it may stay mergeable" >&2
+                      exit 1
+                    fi
+                    if [ "$is_draft" = false ]; then
+                      if ! gh pr ready "$num" --undo; then
+                        echo "::error::could not hold PR #$num as a draft" >&2
+                        exit 1
+                      fi
+                    fi
                     marker="<!-- watcher-date-mismatch $current -->"
                     if ! gh pr view "$num" --json comments --jq '.comments[].body' | grep -qF "$marker"; then
                       gh pr comment "$num" --body "$(printf '%s\n\n%s\n%s\n' \
                         "$marker" \
                         "The watcher now agrees on a different date for \`$MONTH\`: \`$current\`. This proposal adds \`$proposed\`." \
-                        "One of the two is wrong, or the announcement was corrected after this proposal was opened. Compare the evidence (the \`watcher-run\` artifacts of recent runs) with the sources in this proposal and resolve it before merging; the watcher will not replace this proposal by itself.")"
+                        "One of the two is wrong, or the announcement was corrected after this proposal was opened. Compare the evidence (the \`watcher-run\` artifacts of recent runs) with the sources in this proposal and resolve it before merging; the watcher will not replace this proposal by itself. It has been marked a draft meanwhile.")"
                     fi
                   fi
                 else
