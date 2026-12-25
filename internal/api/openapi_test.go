@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"regexp"
 	"sort"
@@ -321,6 +322,148 @@ func TestOpenAPIResponsesMatchHandlers(t *testing.T) {
 				if resp.Header.Get(h) == "" {
 					t.Errorf("GET %s: no %s header", target, h)
 				}
+			}
+		})
+	}
+}
+
+func requestMethod(t *testing.T, ts *httptest.Server, method, path string) *http.Response {
+	t.Helper()
+	req, err := http.NewRequest(method, ts.URL+path, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return resp
+}
+
+// Every documented path has a head and an options operation, and the
+// handlers answer those methods as documented, with no body.
+func TestOpenAPIHeadAndOptionsMatchHandlers(t *testing.T) {
+	d := loadSpec(t)
+	ts := newServerAt(t, time.Date(2026, 12, 18, 12, 0, 0, 0, time.UTC))
+	defer ts.Close()
+
+	for _, tmpl := range specPaths(d.root) {
+		item := d.root["paths"].(map[string]any)[tmpl].(map[string]any)
+		getOp := item["get"].(map[string]any)
+		for _, method := range []string{"get", "head"} {
+			if op, ok := item[method].(map[string]any); ok {
+				if responses := op["responses"].(map[string]any); responses["500"] == nil {
+					t.Errorf("%s %s: 500 is not documented", strings.ToUpper(method), tmpl)
+				}
+			}
+		}
+		headOp, ok := item["head"].(map[string]any)
+		if !ok {
+			t.Errorf("%s: no head operation", tmpl)
+			continue
+		}
+		optionsOp, ok := item["options"].(map[string]any)
+		if !ok {
+			t.Errorf("%s: no options operation", tmpl)
+			continue
+		}
+		target := d.exampleURL(t, tmpl, getOp)
+		for _, tc := range []struct {
+			method string
+			op     map[string]any
+		}{
+			{"HEAD", headOp},
+			{"OPTIONS", optionsOp},
+		} {
+			t.Run(tmpl+"/"+tc.method, func(t *testing.T) {
+				resp := requestMethod(t, ts, tc.method, target)
+				body, err := io.ReadAll(resp.Body)
+				closeBody(t, resp)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if responses := tc.op["responses"].(map[string]any); responses[strconv.Itoa(resp.StatusCode)] == nil {
+					t.Errorf("%s %s: status %d is not documented", tc.method, target, resp.StatusCode)
+				}
+				if len(body) != 0 {
+					t.Errorf("%s %s: body %q, want empty", tc.method, target, body)
+				}
+			})
+		}
+	}
+}
+
+// The HTML variant of "/" is documented alongside the JSON one.
+func TestOpenAPIIndexHTMLVariant(t *testing.T) {
+	d := loadSpec(t)
+	ts := newServer(t)
+	defer ts.Close()
+
+	op := d.root["paths"].(map[string]any)["/"].(map[string]any)["get"].(map[string]any)
+	content := d.resolve(t, op["responses"].(map[string]any)["200"].(map[string]any))["content"].(map[string]any)
+	if content["text/html"] == nil {
+		t.Fatal("GET /: 200 does not document a text/html variant")
+	}
+	resp := get(t, ts, "/", map[string]string{"Accept": "text/html"})
+	body, err := io.ReadAll(resp.Body)
+	closeBody(t, resp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("GET / (text/html): status %d", resp.StatusCode)
+	}
+	if ct := resp.Header.Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
+		t.Errorf("GET / (text/html): Content-Type %q", ct)
+	}
+	if !strings.HasPrefix(string(body), "<!doctype html>") {
+		t.Errorf("GET / (text/html): body %q", string(body[:min(40, len(body))]))
+	}
+}
+
+// Predicted days are schema-checked like confirmed ones: the spec examples
+// are all confirmed, so a predicted shape (day 30 of the newest confirmed
+// month, the first predicted month) must be exercised explicitly.
+func TestOpenAPIHijriDayPredictedShapes(t *testing.T) {
+	d := loadSpec(t)
+	ts := newServer(t)
+	defer ts.Close()
+	daySchema := map[string]any{"$ref": "#/components/schemas/HijriDay"}
+
+	cases := []struct {
+		path       string
+		confidence string
+		hops       int
+	}{
+		{"/v1/hijri/1448/07/01", "confirmed", 0},
+		{"/v1/hijri/1448/07/29", "confirmed", 0},
+		// Day 30 of the newest confirmed month: predicted, yet 0 hops.
+		{"/v1/hijri/1448/07/30", "predicted", 0},
+		{"/v1/hijri/1448/08/01", "predicted", 1},
+		{"/v1/hijri/1448/08/15", "predicted", 1},
+	}
+	for _, c := range cases {
+		t.Run(c.path, func(t *testing.T) {
+			resp := get(t, ts, c.path, nil)
+			body, err := io.ReadAll(resp.Body)
+			closeBody(t, resp)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if resp.StatusCode != http.StatusOK {
+				t.Fatalf("GET %s: status %d", c.path, resp.StatusCode)
+			}
+			var v any
+			if err := json.Unmarshal(body, &v); err != nil {
+				t.Fatalf("GET %s: %v", c.path, err)
+			}
+			for _, e := range d.validate(t, daySchema, v, "$", true) {
+				t.Errorf("GET %s: %s", c.path, e)
+			}
+			m := v.(map[string]any)
+			if m["confidence"] != c.confidence || int(m["prediction_hops"].(float64)) != c.hops {
+				t.Errorf("GET %s: confidence %v, prediction_hops %v; want %q, %d",
+					c.path, m["confidence"], m["prediction_hops"], c.confidence, c.hops)
 			}
 		})
 	}
