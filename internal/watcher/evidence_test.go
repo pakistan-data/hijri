@@ -116,6 +116,15 @@ func TestEvidenceBodyAttribution(t *testing.T) {
 	}
 }
 
+// A date in a clause separated from any month-start context by another
+// proposition must not evidence a candidate.
+func TestExtractDateNeedsStartContext(t *testing.T) {
+	items := []Item{art("a", "Rajab moon sighted in Pakistan, weather improves, Eid festival on December 11", "https://a/1")}
+	if got := Extract(items, decCands, rajab); len(got) != 0 {
+		t.Fatalf("unrelated date clause gave %+v, want no sightings", got)
+	}
+}
+
 // Forecast wording in a clause about something else must not veto a
 // reported outcome stated in another clause.
 func TestScreenForecastClauseAboutOtherThings(t *testing.T) {

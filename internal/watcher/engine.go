@@ -22,6 +22,7 @@ import (
 type features struct {
 	direction  direction
 	searchText string
+	monthRe    *regexp.Regexp
 	// explicitContext reports whether the searchable text itself names the
 	// watched month, Pakistan or Ruet/Hilal. Screen guarantees one of them
 	// in the full text, but when a foreign mention restricts the searchable
@@ -77,11 +78,17 @@ func extractFeatures(item Item, title, text string, mentionedMonth bool, monthRe
 	return features{
 		direction:       dir,
 		searchText:      searchText,
+		monthRe:         monthRe,
 		explicitContext: explicitContext,
 		dirOnly:         dirOnly,
 		published:       item.Published,
 	}
 }
+
+// dateClauseRe splits searchable text for explicit-date matching. Unlike
+// clauseRe it does not split on '.', which would break "Dec. 11" and
+// "11.12.2026" into pieces no date pattern can match.
+var dateClauseRe = regexp.MustCompile(`[,;:!?—–\n]+`)
 
 // matchRule is one way a candidate date can be matched. run returns the
 // evidence text it matched, or "" when the rule does not match. The rules are
@@ -108,16 +115,37 @@ var matchRules = []matchRule{
 // when that text itself names the watched month, Pakistan or Ruet/Hilal:
 // unlike direction-only it must not take its context from a summary that
 // the foreign-mention restriction has cut out of the searchable text.
+// The date must also sit in a clause that is about a month start: a start
+// cue ("first", "begins", "falls"), the watched month, Ruet/Hilal or
+// Pakistan. A bare date in an unrelated clause (an event date, a meeting
+// date) must not evidence a candidate just because it equals +29/+30.
 func ruleExplicitDate(f features, t target) string {
 	if !f.explicitContext {
 		return ""
 	}
-	for _, re := range t.pats {
-		if m := re.FindString(f.searchText); m != "" {
-			return m
+	clauses := dateClauseRe.Split(f.searchText, -1)
+	for i, clause := range clauses {
+		if !hasDateContext(clause, f.monthRe) && (i == 0 || !hasDateContext(clauses[i-1], f.monthRe)) {
+			continue
+		}
+		for _, re := range t.pats {
+			if m := re.FindString(clause); m != "" {
+				return m
+			}
 		}
 	}
 	return ""
+}
+
+// hasDateContext reports whether a clause is about a month start: a start
+// cue ("first", "begins", "falls"), the watched month, Ruet/Hilal or
+// Pakistan. The preceding clause counts too ("first Rajab on Friday,
+// December 11"), but a date separated from any context by a proposition
+// clause does not.
+func hasDateContext(clause string, monthRe *regexp.Regexp) bool {
+	return startCueRe.MatchString(clause) || hilalRe.MatchString(clause) ||
+		pakistanRe.MatchString(clause) ||
+		(monthRe != nil && monthRe.MatchString(apostrophes.Replace(clause)))
 }
 
 // ruleDirectionOnly lets the direction alone pick the candidate, for headlines

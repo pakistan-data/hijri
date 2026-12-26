@@ -129,7 +129,10 @@ results: `direction-only` requires the item to name no date at all, so it never
 fires where either date rule can match — when a headline carries both an
 explicit date and a weekday, the explicit date wins. Each sighting in
 `run.json` records which rule matched it, so the evidence behind a proposed
-date can be checked against how it was read.
+date can be checked against how it was read. An explicit date counts only
+when its clause (or the one immediately before it) is about a month start —
+a start cue, the watched month, Ruet/Hilal or Pakistan — so a bare date in
+an unrelated clause does not evidence a candidate.
 
 Google News is recognised by host (`news.google.com`), not by a substring in
 the URL. Its titles are stripped of the " - Outlet" suffix before reading and
