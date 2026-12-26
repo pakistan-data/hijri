@@ -4,6 +4,9 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/pakistan-data/hijri/internal/date"
 )
 
 // The run fetches the linked article for candidate items and records its
@@ -113,6 +116,228 @@ func TestEvidenceBodyAttribution(t *testing.T) {
 	got = Extract(items, decCands, rajab)
 	if len(got) != 1 || got[0].Evidence != "direction-only" {
 		t.Fatalf("direction-only with boilerplate body = %+v, want direction-only evidence", got)
+	}
+}
+
+// The noun form states an outcome only with an announcement verb; a bare
+// "moon sighting" names the event, not its result. A future or conditional
+// passive ("to be observed", "sighting to be announced") forecasts an
+// outcome and states none; a negation next to an outcome word reads as not
+// sighted, never as the opposite.
+func TestSightingDirectionOutcomeForms(t *testing.T) {
+	for text, want := range map[string]direction{
+		"Ruet-e-Hilal Committee announces Shaban moon sighting": dirSighted,
+		"Shaban moon sighting announced, first day January 9":   dirSighted,
+		"Shaban crescent was seen in Pakistan":                  dirSighted,
+		"The moon has been visible in Pakistan":                 dirSighted,
+		"Crescent spotted in Pakistan":                          dirSighted,
+		"Shaban moon was observed in Pakistan":                  dirSighted,
+		"Shaban moon has been observed in Pakistan":             dirSighted,
+		// The real December 2026 headline: the outcome is stated in the
+		// first clause; the future passive about Shab-e-Meraj in the
+		// second must not flip it.
+		"Rajab Moon Sighted in Pakistan; Shab-e-Meraj to Be Observed on January 5, 2027": dirSighted,
+		"Rajab moon not observed in Pakistan":                                            dirNotSighted,
+		"Rajab moon wasn't observed in Pakistan":                                         dirNotSighted,
+		"Rajab moon observed nowhere in Pakistan":                                        dirNotSighted,
+		"No crescent observed in Pakistan":                                               dirNotSighted,
+		"Shaban moon sighting":                                                           dirUnknown,
+		"Committee meets for Shaban moon sighting":                                       dirUnknown,
+		"No evidence of Shaban moon sighting":                                            dirUnknown,
+		"Shaban moon fails to be sighted":                                                dirUnknown,
+		"Shaban moon is visible tonight":                                                 dirUnknown,
+		"Hilal to be observed on December 11":                                            dirUnknown,
+		"Shaban moon will be observed on December 11":                                    dirUnknown,
+		"Hilal sighting to be announced in Pakistan":                                     dirUnknown,
+		"Shaban moon to be sighted tonight":                                              dirUnknown,
+	} {
+		if got := sightingDirection(text); got != want {
+			t.Errorf("sightingDirection(%q) = %v, want %v", text, got, want)
+		}
+	}
+}
+
+// The widened outcome words fail closed end to end: a negation next to one
+// reads as not sighted, a future passive states no outcome (a candidate date
+// it names stays an uncounted, direction-less sighting), and a headline that
+// states an outcome in one clause is not vetoed by a future passive about
+// another event in a second clause.
+func TestExtractNegatedAndFutureOutcomeForms(t *testing.T) {
+	for _, c := range []struct {
+		title string
+		want  int
+		date  date.Date
+		dir   string
+	}{
+		{"Rajab moon not observed in Pakistan", 1, d12, "not-sighted"},
+		{"Rajab moon wasn't observed in Pakistan", 1, d12, "not-sighted"},
+		{"Rajab moon observed nowhere in Pakistan", 1, d12, "not-sighted"},
+		// "will not be observed" is a forecast gate rejection, not a sighting.
+		{"Rajab moon will not be observed on December 11", 0, date.Date{}, ""},
+		// "to be observed" states no outcome; the date it names is recorded
+		// without a direction and never joins a proposal.
+		{"Hilal to be observed on December 11", 1, d11, "unknown"},
+		{"Hilal sighting to be announced in Pakistan", 0, date.Date{}, ""},
+		{"Rajab moon was observed in Pakistan, first day December 11", 1, d11, "sighted"},
+		{"Rajab Moon Sighted in Pakistan; Shab-e-Meraj to Be Observed on January 5, 2027", 1, d11, "sighted"},
+	} {
+		got := Extract([]Item{art("a", c.title, "https://a/1")}, decCands, rajab)
+		if len(got) != c.want {
+			t.Errorf("Extract(%q) gave %d sightings, want %d", c.title, len(got), c.want)
+			continue
+		}
+		if c.want == 1 && (got[0].Candidate != c.date || got[0].Direction != c.dir) {
+			t.Errorf("Extract(%q) gave %+v, want %s %s", c.title, got[0], c.date, c.dir)
+		}
+	}
+}
+
+func TestExtractTodayAndYesterday(t *testing.T) {
+	// Published on the first day itself: "first Rajab today".
+	items := []Item{{Publisher: "a", Title: "Rajab moon sighted in Pakistan, first Rajab today",
+		Link: "https://a/1", Published: time.Date(2026, 12, 11, 9, 0, 0, 0, pktLoc)}}
+	got := Extract(items, decCands, rajab)
+	if len(got) != 1 || got[0].Candidate != d11 || got[0].Rule != "relative-date" {
+		t.Fatalf("today: got %+v, want one relative-date sighting for %s", got, d11)
+	}
+	// Published the day after: "first Rajab yesterday".
+	items = []Item{{Publisher: "a", Title: "Rajab moon sighted in Pakistan, first Rajab yesterday",
+		Link: "https://a/1", Published: time.Date(2026, 12, 12, 9, 0, 0, 0, pktLoc)}}
+	got = Extract(items, decCands, rajab)
+	if len(got) != 1 || got[0].Candidate != d11 || got[0].Rule != "relative-date" {
+		t.Fatalf("yesterday: got %+v, want one relative-date sighting for %s", got, d11)
+	}
+	// A negated mention does not resolve: "not today" published on the
+	// first day itself must not evidence that day through the
+	// relative-date rule, in either spelling.
+	for _, title := range []string{
+		"Rajab moon sighted in Pakistan, first Rajab is not today but tomorrow",
+		"Rajab moon sighted in Pakistan, first Rajab isn't today",
+	} {
+		items = []Item{{Publisher: "a", Title: title,
+			Link: "https://a/1", Published: time.Date(2026, 12, 11, 9, 0, 0, 0, pktLoc)}}
+		for _, s := range Extract(items, decCands, rajab) {
+			if s.Candidate == d11 && s.Rule == "relative-date" {
+				t.Fatalf("%q evidenced %s through the relative-date rule: %+v", title, d11, s)
+			}
+		}
+	}
+}
+
+// A sentence end separates clauses even without clause punctuation: a date
+// in a later sentence does not inherit the headline's context. Month
+// abbreviations and dotted dates are not sentence ends and stay whole.
+func TestExtractDateSentenceEnds(t *testing.T) {
+	items := []Item{art("a", "Rajab moon sighted in Pakistan. Weather clear. The exam is on December 11.", "https://a/1")}
+	if got := Extract(items, decCands, rajab); len(got) != 0 {
+		t.Fatalf("date in a later sentence gave %+v, want no sightings", got)
+	}
+	items = []Item{art("a", "Rajab moon sighted in Pakistan, first day Dec. 11", "https://a/2")}
+	if got := Extract(items, decCands, rajab); len(got) != 1 || got[0].Candidate != d11 {
+		t.Fatalf("Dec. 11 was split: %+v", got)
+	}
+	items = []Item{art("a", "Rajab moon sighted in Pakistan, first day 11.12.2026", "https://a/3")}
+	if got := Extract(items, decCands, rajab); len(got) != 1 || got[0].Candidate != d11 {
+		t.Fatalf("11.12.2026 was split: %+v", got)
+	}
+}
+
+// Modifiers between a future auxiliary and an outcome word do not change
+// the forecast, "have" does not either, and neither does a future
+// auxiliary governing an announcement verb from outside the pair.
+func TestExtractForecastGuards(t *testing.T) {
+	for _, title := range []string{
+		"Hilal to be officially observed on December 11",
+		"Rajab moon would have been sighted in Pakistan",
+		"Committee to announce Rajab moon sighting in Pakistan",
+		"Committee will announce Rajab moon sighting in Pakistan",
+		"No evidence of Rajab moon sighting in Pakistan",
+	} {
+		for _, s := range Extract([]Item{art("a", title, "https://a/x")}, decCands, rajab) {
+			if s.Direction != "unknown" {
+				t.Errorf("%q read as %s: %+v", title, s.Direction, s)
+			}
+		}
+	}
+}
+
+// Negations reach the widened positive forms ("never seen"), while
+// unnegated past forms and unstated announcement pairs still read as
+// sightings.
+func TestExtractNegatedAndStatedOutcomes(t *testing.T) {
+	for _, tc := range []struct {
+		title string
+		want  string
+	}{
+		{"Rajab moon was never seen in Pakistan", "not-sighted"},
+		{"Rajab moon was never observed in Pakistan", "not-sighted"},
+		{"Rajab moon was seen in Pakistan", "sighted"},
+		{"Rajab moon was observed in Pakistan", "sighted"},
+		{"Ruet-e-Hilal Committee announces Rajab moon sighting in Pakistan", "sighted"},
+		{"Rajab moon sighting announced in Pakistan", "sighted"},
+	} {
+		got := Extract([]Item{art("a", tc.title, "https://a/x")}, decCands, rajab)
+		if len(got) == 0 {
+			t.Errorf("%q: no sightings, want direction %s", tc.title, tc.want)
+			continue
+		}
+		for _, s := range got {
+			if s.Direction != tc.want {
+				t.Errorf("%q: direction %s, want %s", tc.title, s.Direction, tc.want)
+			}
+		}
+	}
+}
+
+// No-outcome wording cancels a stated outcome only in its own clause:
+// wording about something else must not.
+func TestExtractNoOutcomeScoping(t *testing.T) {
+	got := Extract([]Item{art("a", "Rajab moon sighted in Pakistan, first day December 11; officials unable to attend briefing", "https://a/1")}, decCands, rajab)
+	if len(got) != 1 || got[0].Candidate != d11 || got[0].Direction != "sighted" {
+		t.Fatalf("unrelated no-outcome wording changed the reading: %+v", got)
+	}
+}
+
+// A date in a clause separated from any month-start context by another
+// proposition must not evidence a candidate.
+func TestExtractDateNeedsStartContext(t *testing.T) {
+	items := []Item{art("a", "Rajab moon sighted in Pakistan, weather improves, Eid festival on December 11", "https://a/1")}
+	if got := Extract(items, decCands, rajab); len(got) != 0 {
+		t.Fatalf("unrelated date clause gave %+v, want no sightings", got)
+	}
+}
+
+// Forecast wording in a clause about something else must not veto a
+// reported outcome stated in another clause, in either order: a bare
+// attribution carries relevance forward, but a proposition does not.
+func TestScreenForecastClauseAboutOtherThings(t *testing.T) {
+	monthRe := monthRegexp(rajab.Month)
+	it := Item{Title: "Rajab moon sighted in Pakistan, first day December 11; Suparco had predicted clear skies",
+		Link: "https://a.example/x"}
+	if _, _, _, reason := screen(it, monthRe); reason != "" {
+		t.Errorf("forecast clause about the sky rejected item as %q", reason)
+	}
+	it = Item{Title: "Suparco predicted clear skies; Rajab moon sighted in Pakistan, first day December 11",
+		Link: "https://a.example/y"}
+	if _, _, _, reason := screen(it, monthRe); reason != "" {
+		t.Errorf("forecast clause ahead of the outcome rejected item as %q", reason)
+	}
+}
+
+// A dispute trailing a relevant claim binds back to it and vetoes; a
+// dispute about something else, separated from the claim by another
+// proposition, does not.
+func TestScreenDisputeBinding(t *testing.T) {
+	monthRe := monthRegexp(rajab.Month)
+	it := Item{Title: "Rajab moon sighted in Pakistan; reports unconfirmed",
+		Link: "https://a.example/x"}
+	if _, _, _, reason := screen(it, monthRe); reason == "" {
+		t.Error("trailing dispute qualifier passed screening, want a preview rejection")
+	}
+	it = Item{Title: "Rajab moon sighted in Pakistan; economy improves; officials deny inflation claims",
+		Link: "https://a.example/y"}
+	if _, _, _, reason := screen(it, monthRe); reason != "" {
+		t.Errorf("unrelated dispute rejected item as %q", reason)
 	}
 }
 

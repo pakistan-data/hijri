@@ -97,7 +97,16 @@ claims, "fake" or "unconfirmed" reports, "hopes", a meeting that "continues"
 or is "underway", a decision "awaited", or a moon "to be" seen. Like the
 forecast gate, it reads the headline only and is fail-closed — a genuine
 announcement that recalls a fake claim in its headline is rejected too, and
-the month falls back to the overdue and catch-up path. Two more gates guard
+the month falls back to the overdue and catch-up path. Both gates are
+clause-scoped: forecast and dispute wording vetoes only when it sits in a
+clause about the watched month's outcome (an outcome word, the month, or
+Ruet/Hilal), when a bare attribution clause ("PMD") introduces such a
+clause, or — for disputes only — when it qualifies the relevant clause
+immediately before it ("… moon sighted in Pakistan; reports unconfirmed"),
+because a dispute trailing a claim disputes it. A full proposition never
+inherits relevance, so a forecast clause about the sky or a dispute about
+another subject does not reject a reported outcome stated elsewhere in the
+headline, in either clause order. Two more gates guard
 the source itself. A headline naming a **zonal** body is rejected unless it
 also references the **central** committee — a genuine central announcement
 that recalls zonal reports still passes. And a "not sighted" headline scoped
@@ -124,14 +133,34 @@ results: `direction-only` requires the item to name no date at all, so it never
 fires where either date rule can match — when a headline carries both an
 explicit date and a weekday, the explicit date wins. Each sighting in
 `run.json` records which rule matched it, so the evidence behind a proposed
-date can be checked against how it was read.
+date can be checked against how it was read. An explicit date counts only
+when its clause (or the one immediately before it) is about a month start —
+a start cue, the watched month, Ruet/Hilal or Pakistan — so a bare date in
+an unrelated clause does not evidence a candidate. Clauses end at sentence
+boundaries too, so a date in a later sentence does not inherit the
+headline's context; abbreviations ("Dec. 11") and dotted dates
+("11.12.2026") stay whole. Relative dates also
+resolve "today" and "yesterday" against the publish date, under the same
+start-cue-in-the-same-clause rule as weekdays; a negated mention ("not
+today") does not resolve to that day. The direction reader accepts
+more than "sighted": "spotted"/"observed", past-tense "was seen" /
+"has been visible", and the noun "sighting" with an announcement verb
+("sighting announced"). A bare "moon sighting", no-outcome wording sitting
+in the same clause as an outcome expression ("no evidence of a sighting",
+"fails to be sighted"), a future passive ("to be observed",
+"to be officially observed", "sighting to be announced") or a planned
+announcement ("Committee to announce … sighting") states no direction and
+fails closed, and a negation next to one of these outcome words ("not
+observed", "was never seen", "spotted nowhere") reads as not sighted.
+Wording about something else ("officials unable to attend briefing") does
+not cancel a stated sighting.
 
 Google News is recognised by host (`news.google.com`), not by a substring in
 the URL. Its titles are stripped of the " - Outlet" suffix before reading and
 its summaries are never searched; an item in a Google News feed uses the outlet
-suffix as its publisher even when the link is a direct publisher URL. One known
-parser limit: a positive headline that says only "visible" without "sighted"
-states no direction.
+suffix as its publisher even when the link is a direct publisher URL. A
+present-tense "moon is visible" states no direction; only past-tense forms
+("was seen", "has been visible") do.
 
 The workflow makes one proposal per month, so a pull request you reject is not
 proposed again every hour. What happens next depends on the pull request:

@@ -51,21 +51,61 @@ type Sighting struct {
 var pktLoc = time.FixedZone("PKT", 5*3600)
 
 var (
-	tagRe     = regexp.MustCompile(`<[^>]*>`)
-	hilalRe   = regexp.MustCompile(`(?i)\b(?:ruet|hilal)\b`)
-	sightedRe = regexp.MustCompile(`(?i)\bsighted\b`)
+	tagRe   = regexp.MustCompile(`<[^>]*>`)
+	hilalRe = regexp.MustCompile(`(?i)\b(?:ruet|hilal)\b`)
+	// Positive outcome forms beyond "sighted". notSightedRe is checked
+	// first, so negated forms of these still read as not-sighted.
+	// "sighted", "spotted" and "observed" are past-tense outcome words and
+	// stand alone; "seen"/"visible" need a past auxiliary ("was seen",
+	// "has been visible"), since present/future forms are forecasts
+	// ("moon visible tonight"); the noun "sighting" needs an announcement
+	// verb nearby ("sighting announced"), since a bare "moon sighting"
+	// names the event, not its outcome.
+	outcomeVerbRe   = regexp.MustCompile(`(?i)\b(?:sighted|spotted|observed)\b`)
+	outcomePastRe   = regexp.MustCompile(`(?i)\b(?:was|were|has been|have been|had been)\s+(?:\w+\s+){0,2}?(?:seen|visible)\b`)
+	nounAnnouncedRe = regexp.MustCompile(`(?i)\bsighting\b[^.!?]{0,40}?\b(?:announc\w*|report\w*|confirm\w*|declar\w*)\b` +
+		`|\b(?:announc\w*|report\w*|confirm\w*|declar\w*)\b[^.!?]{0,40}?\bsighting\b`)
+	// outcomeWordRe is the loose form used only to tell whether a clause
+	// is about an outcome at all (clause relevance, hedge position).
+	outcomeWordRe = regexp.MustCompile(`(?i)\b(?:sighted|sighting|seen|visible|spotted|observed)\b`)
+	// "No evidence of a sighting" and "fails to be sighted" mention an
+	// outcome word without stating an outcome; leave them unknown (they
+	// fail closed at agreement) rather than reading them as sightings —
+	// but only where the wording sits with the outcome expression it
+	// governs (noOutcomeGoverns): wording about something else ("officials
+	// unable to attend briefing") must not cancel a stated sighting.
+	noOutcomeRe = regexp.MustCompile(`(?i)\b(?:no evidence|no sign|fails? to|failed to|unable to)\b`)
+	// A future or conditional auxiliary governs an outcome word into a
+	// forecast: "to be observed", "will be spotted", "sighting to be
+	// announced" — modifiers between the auxiliary and the word ("to be
+	// officially observed") and "have" ("would have been observed") do not
+	// change that. Past auxiliaries ("was observed", "has been sighted")
+	// and bare past forms ("moon spotted", "sighting announced") are
+	// outcomes. The anchored form governs the word right after it; the
+	// in-span form covers the announcement pair, whose auxiliary sits
+	// between the two words.
+	futurePassiveRe       = regexp.MustCompile(`(?i)\b(?:to|will|may|might|can|could|should|would)\s+(?:have\s+)?(?:be|been)\s+(?:\w+\s+){0,2}$`)
+	futurePassiveWithinRe = regexp.MustCompile(`(?i)\b(?:to|will|may|might|can|could|should|would)\s+(?:have\s+)?(?:be|been)\b`)
+	// plannedRe governs an announcement verb into a plan: "Committee to
+	// announce … sighting", "will report", "is to confirm". The
+	// announcement pair states an outcome only when no future auxiliary
+	// plans it.
+	plannedRe = regexp.MustCompile(`(?i)\b(?:to|will|may|might|can|could|should|would)\s+(?:\w+\s+){0,2}$`)
 	// "no moon sighted", "no Rajab moon sighted" and "no moon was sighted":
 	// one adjective may sit between "no" and the moon word, and auxiliaries
-	// may sit between the moon word and the outcome. "nowhere" can also
+	// may sit between the moon word and the outcome. "never" negates the
+	// same way ("was never seen"). "nowhere" can also
 	// follow the outcome — "moon sighted nowhere in Pakistan" is a denial
 	// ("not sighted anywhere"), not a sighting. There the negation must sit
 	// right next to the outcome word: a "nowhere" further away ("moon
 	// sighted, committee nowhere near a decision") must not flip a stated
-	// sighting into a denial.
-	notSightedRe = regexp.MustCompile(`(?i)\b(?:not|nowhere)\b(?:\W+\w+){0,3}?\W+(?:sighted|sighting|seen|visible)\b` +
-		`|\bno\W+(?:sighted|sighting|seen|visible)\b` +
-		`|\bno\b(?:\W+\w+){0,1}?\W+(?:moon|crescent|hilal)\b(?:\W+\w+){0,3}?\W+(?:sighted|sighting|seen|visible)\b` +
-		`|\b(?:sighted|sighting|seen|visible)\b\W+nowhere\b`)
+	// sighting into a denial. The outcome list covers every positive form
+	// outcomeVerbRe reads, or a negated "not observed" would fall through
+	// to the positive reader and invert.
+	notSightedRe = regexp.MustCompile(`(?i)\b(?:not|nowhere|never)\b(?:\W+\w+){0,3}?\W+(?:sighted|sighting|seen|visible|spotted|observed)\b` +
+		`|\bno\W+(?:sighted|sighting|seen|visible|spotted|observed)\b` +
+		`|\bno\b(?:\W+\w+){0,1}?\W+(?:moon|crescent|hilal)\b(?:\W+\w+){0,3}?\W+(?:sighted|sighting|seen|visible|spotted|observed)\b` +
+		`|\b(?:sighted|sighting|seen|visible|spotted|observed)\b\W+nowhere\b`)
 	// Contractions hide "not" from notSightedRe: "wasn't sighted" and
 	// "couldn't be seen" must read as not-sighted, not as sighted by the
 	// leftover "sighted"/"seen".
@@ -88,7 +128,7 @@ var (
 	// "?": "Will Shaban moon be sighted in Pakistan today".
 	questionStartRe = regexp.MustCompile(`(?i)^(?:will|can)\b`)
 
-	// "to be sighted tonight" reads as a sighting to sightedRe, so future-tense
+	// "to be sighted tonight" reads as a sighting to outcomeVerbRe, so future-tense
 	// forms are previews too. "could not be sighted" does not match: "not" sits
 	// between the words.
 	tentativeRe = regexp.MustCompile(`(?i)\b(?:will meet|to meet|meeting underway|(?:to|will|may|might|can|could|should|would) be sighted)\b`)
@@ -112,7 +152,7 @@ var (
 	// because reports of the announcement often recall the forecast in their
 	// summary.
 	forecastRe = regexp.MustCompile(`(?i)\b(?:suparco|pmd|met\s+(?:office|department)|meteorologi\w*|forecast\w*|predict\w*|chances?|possibility|unlikely|impossible)\b` +
-		`|\b(?:will|wo|can|ca|may|might)\s+(?:not\s+)?be\s+(?:\w+\s+)?(?:visible|seen|sighted)\b`)
+		`|\b(?:will|wo|can|ca|may|might)\s+(?:not\s+)?be\s+(?:\w+\s+)?(?:visible|seen|sighted|spotted|observed)\b`)
 
 	// disputeRe marks a headline that disputes or defers the decision instead
 	// of reporting it: denials ("Officials deny reports … sighted"), fake or
@@ -157,8 +197,14 @@ var (
 	// with centralCommitteeRe.
 	nationalScopeRe = regexp.MustCompile(`(?i)\b(?:pakistan|country)\b`)
 
-	weekdayRe  = regexp.MustCompile(`(?i)\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b`)
-	tomorrowRe = regexp.MustCompile(`(?i)\b(day\s+after\s+)?tomorrow\b`)
+	weekdayRe   = regexp.MustCompile(`(?i)\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b`)
+	tomorrowRe  = regexp.MustCompile(`(?i)\b(day\s+after\s+)?tomorrow\b`)
+	todayRe     = regexp.MustCompile(`(?i)\btoday\b`)
+	yesterdayRe = regexp.MustCompile(`(?i)\byesterday\b`)
+	// A negation governing "today"/"yesterday" excludes that day: "first
+	// Rajab is not today but tomorrow" must not evidence the publish day.
+	// normalizeNegations runs first, so contractions are expanded here too.
+	negRelativeRe = regexp.MustCompile(`(?i)\b(?:not|never)\b(?:\W+\w+){0,2}?\W+(?:today|yesterday)\b`)
 	// "1st" is a start cue like "first": "1st Rajab on Sunday".
 	startCueRe = regexp.MustCompile(`(?i)\b(?:begin|begins|start|starts|commence|commences|fall|falls|observed|first|1st)\b`)
 	pakistanRe = regexp.MustCompile(`(?i)\bpakistan\b`)
@@ -239,14 +285,26 @@ func relativeMatch(text string, published time.Time, target date.Date) string {
 	}
 	p := published.In(pktLoc)
 	pubDay := date.Date{Year: p.Year(), Month: int(p.Month()), Day: p.Day()}
-	if ahead := target.ToJDN() - pubDay.ToJDN(); ahead < 0 || ahead > 2 {
-		return ""
-	}
+	ahead := target.ToJDN() - pubDay.ToJDN()
 
 	wd := strings.ToLower(time.Date(target.Year, time.Month(target.Month), target.Day,
 		0, 0, 0, 0, time.UTC).Weekday().String())
 	for _, clause := range clauseRe.Split(text, -1) {
 		if !startCueRe.MatchString(clause) {
+			continue
+		}
+		// "today"/"yesterday" name the publish day itself, so they can
+		// match a candidate one day behind publication, which the
+		// 0-2-day window below excludes for weekdays and "tomorrow".
+		// A negation governing them ("not today") excludes the day.
+		norm := normalizeNegations(clause)
+		if todayRe.MatchString(clause) && pubDay == target && !negRelativeRe.MatchString(norm) {
+			return "today"
+		}
+		if yesterdayRe.MatchString(clause) && pubDay.AddDays(-1) == target && !negRelativeRe.MatchString(norm) {
+			return "yesterday"
+		}
+		if ahead < 0 || ahead > 2 {
 			continue
 		}
 		for _, m := range weekdayRe.FindAllString(clause, -1) {
@@ -281,10 +339,84 @@ func sightingDirection(text string) direction {
 	switch {
 	case notSightedRe.MatchString(text):
 		return dirNotSighted
-	case sightedRe.MatchString(text):
+	case noOutcomeGoverns(text):
+		return dirUnknown
+	case statesOutcomeVerb(text) || outcomePastRe.MatchString(text) ||
+		statesAnnouncedSighting(text):
 		return dirSighted
 	}
 	return dirUnknown
+}
+
+// noOutcomeGoverns reports whether no-outcome wording sits with the outcome
+// expression it governs: in the same clause ("no evidence of a sighting",
+// "moon fails to be sighted", "moon sighted — no evidence of sighting").
+// Wording about something else ("officials unable to attend briefing")
+// mentions no outcome expression and must not cancel a stated sighting.
+func noOutcomeGoverns(text string) bool {
+	for _, clause := range clauseRe.Split(text, -1) {
+		if noOutcomeRe.MatchString(clause) &&
+			(outcomeWordRe.MatchString(clause) || outcomePastRe.MatchString(clause) ||
+				statesAnnouncedSighting(clause)) {
+			return true
+		}
+	}
+	return false
+}
+
+// statesOutcomeVerb reports whether text carries an outcome word that a
+// future or conditional passive does not govern: "moon spotted" states an
+// outcome, "moon to be observed" forecasts one and states none. RE2 has no
+// lookbehind, so the governing auxiliaries are checked in the words before
+// each match.
+func statesOutcomeVerb(text string) bool {
+	for _, m := range outcomeVerbRe.FindAllStringIndex(text, -1) {
+		if !futurePassiveBefore(text, m[0]) {
+			return true
+		}
+	}
+	return false
+}
+
+// statesAnnouncedSighting reports whether a "sighting" noun is tied to an
+// announcement verb ("sighting announced", "committee announces … sighting").
+// A future passive inside the pair ("sighting to be announced") forecasts
+// the announcement and states no outcome, and so does a future auxiliary
+// governing the verb from outside it ("Committee to announce … sighting",
+// "will announce … sighting"): a planned announcement is not an outcome.
+func statesAnnouncedSighting(text string) bool {
+	for _, m := range nounAnnouncedRe.FindAllStringIndex(text, -1) {
+		if futurePassiveWithinRe.MatchString(text[m[0]:m[1]]) {
+			continue
+		}
+		if plannedBefore(text, m[0]) || plannedRe.MatchString(text[m[0]:m[1]]) {
+			continue
+		}
+		return true
+	}
+	return false
+}
+
+// plannedBefore reports whether a match position is governed by a future
+// auxiliary in the words just before it ("Committee to announce …").
+func plannedBefore(text string, pos int) bool {
+	const lookbehind = 32
+	start := pos - lookbehind
+	if start < 0 {
+		start = 0
+	}
+	return plannedRe.MatchString(text[start:pos])
+}
+
+// futurePassiveBefore reports whether the word ending at pos is governed by
+// a future or conditional passive auxiliary ("to be observed").
+func futurePassiveBefore(text string, pos int) bool {
+	const lookbehind = 32
+	start := pos - lookbehind
+	if start < 0 {
+		start = 0
+	}
+	return futurePassiveRe.MatchString(text[start:pos])
 }
 
 // normalizeNegations expands the negative contractions that carry "not"
@@ -401,7 +533,7 @@ func hedgedPreview(title, text string) bool {
 	}
 	m := notSightedRe.FindStringIndex(title)
 	if m == nil {
-		m = sightedRe.FindStringIndex(title)
+		m = outcomeWordRe.FindStringIndex(title)
 	}
 	return m == nil || m[1] > h[0]
 }
@@ -415,6 +547,60 @@ func meetingPreview(title, text string) bool {
 		return true
 	}
 	return meetingTimeRe.MatchString(text) && sightingDirection(title) == dirUnknown
+}
+
+// clauseRelevant reports whether a clause is about the watched month's
+// outcome: it names an outcome word, the watched month, or Ruet/Hilal.
+// Forecast and dispute wording in a clause about anything else (the next
+// month, the weather, another event) must not veto a reported outcome
+// stated in a different clause.
+func clauseRelevant(clause string, monthRe *regexp.Regexp) bool {
+	if outcomeWordRe.MatchString(clause) || notSightedRe.MatchString(clause) ||
+		hilalRe.MatchString(clause) {
+		return true
+	}
+	return monthRe != nil && monthRe.MatchString(apostrophes.Replace(clause))
+}
+
+// anyRelevantClause reports whether re matches in any clause of text that
+// is about the watched month's outcome (see clauseRelevant). Two
+// carry-overs extend relevance to a matching clause that names no outcome
+// of its own: a bare attribution ("PMD", "Suparco says") counts when the
+// clause it introduces is relevant — it separates the source from the
+// claim, not two propositions — and, when bindBack is set, a clause that
+// qualifies the clause before it ("… moon sighted in Pakistan; reports
+// unconfirmed") binds back to that claim, because a dispute trailing a
+// claim disputes it. A full proposition in any other clause never
+// inherits relevance: a forecast about the sky or a dispute about another
+// subject must not veto a reported outcome stated elsewhere in the
+// headline, in either clause order.
+func anyRelevantClause(re *regexp.Regexp, text string, monthRe *regexp.Regexp, bindBack bool) bool {
+	clauses := clauseRe.Split(text, -1)
+	for i, clause := range clauses {
+		if !re.MatchString(clause) {
+			continue
+		}
+		if clauseRelevant(clause, monthRe) {
+			return true
+		}
+		if i+1 < len(clauses) && bareAttribution(clause) &&
+			clauseRelevant(clauses[i+1], monthRe) {
+			return true
+		}
+		if bindBack && i > 0 && clauseRelevant(clauses[i-1], monthRe) {
+			return true
+		}
+	}
+	return false
+}
+
+// bareAttribution reports whether a clause names a source without stating
+// a proposition of its own: "PMD", "Suparco says", "Committee denial". A
+// clause with a verb of its own ("Suparco predicted clear skies") is a
+// proposition about something and never inherits relevance from the clause
+// it precedes.
+func bareAttribution(clause string) bool {
+	return len(strings.Fields(clause)) <= 2
 }
 
 // screen applies the context gates to one item. It returns the headline
@@ -458,7 +644,7 @@ func screen(item Item, monthRe *regexp.Regexp) (title, text string, mentionedMon
 		// reports and still passes
 		return title, text, false, reasonZonal
 	case tentativeTitleRe.MatchString(title) || strings.Contains(title, "?") || tentativeRe.MatchString(text) || meetingPreview(title, text) ||
-		forecastRe.MatchString(norm) || disputeRe.MatchString(title) || preDecisionRe.MatchString(norm) ||
+		anyRelevantClause(forecastRe, norm, monthRe, false) || anyRelevantClause(disputeRe, title, monthRe, true) || preDecisionRe.MatchString(norm) ||
 		questionStartRe.MatchString(title) || hedgedPreview(title, text):
 		return title, text, false, reasonPreview
 	case sightingDirection(title) != dirUnknown && cityCommitteeMentioned(title) &&
