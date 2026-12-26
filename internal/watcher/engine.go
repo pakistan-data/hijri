@@ -85,10 +85,12 @@ func extractFeatures(item Item, title, text string, mentionedMonth bool, monthRe
 	}
 }
 
-// dateClauseRe splits searchable text for explicit-date matching. Unlike
-// clauseRe it does not split on '.', which would break "Dec. 11" and
-// "11.12.2026" into pieces no date pattern can match.
-var dateClauseRe = regexp.MustCompile(`[,;:!?—–\n]+`)
+// dateClauseRe splits searchable text for explicit-date matching: clause
+// punctuation and sentence ends (a period followed by a capital). It does
+// not split on every period, which would break "Dec. 11" and "11.12.2026"
+// into pieces no date pattern can match — a period inside an abbreviation
+// or a dotted date is not followed by a capital.
+var dateClauseRe = regexp.MustCompile(`[,;:!?—–\n]+|\.\s+[A-Z]`)
 
 // matchRule is one way a candidate date can be matched. run returns the
 // evidence text it matched, or "" when the rule does not match. The rules are

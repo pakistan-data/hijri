@@ -209,6 +209,24 @@ func TestExtractTodayAndYesterday(t *testing.T) {
 	}
 }
 
+// A sentence end separates clauses even without clause punctuation: a date
+// in a later sentence does not inherit the headline's context. Month
+// abbreviations and dotted dates are not sentence ends and stay whole.
+func TestExtractDateSentenceEnds(t *testing.T) {
+	items := []Item{art("a", "Rajab moon sighted in Pakistan. Weather clear. The exam is on December 11.", "https://a/1")}
+	if got := Extract(items, decCands, rajab); len(got) != 0 {
+		t.Fatalf("date in a later sentence gave %+v, want no sightings", got)
+	}
+	items = []Item{art("a", "Rajab moon sighted in Pakistan, first day Dec. 11", "https://a/2")}
+	if got := Extract(items, decCands, rajab); len(got) != 1 || got[0].Candidate != d11 {
+		t.Fatalf("Dec. 11 was split: %+v", got)
+	}
+	items = []Item{art("a", "Rajab moon sighted in Pakistan, first day 11.12.2026", "https://a/3")}
+	if got := Extract(items, decCands, rajab); len(got) != 1 || got[0].Candidate != d11 {
+		t.Fatalf("11.12.2026 was split: %+v", got)
+	}
+}
+
 // A date in a clause separated from any month-start context by another
 // proposition must not evidence a candidate.
 func TestExtractDateNeedsStartContext(t *testing.T) {

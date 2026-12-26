@@ -136,7 +136,10 @@ explicit date and a weekday, the explicit date wins. Each sighting in
 date can be checked against how it was read. An explicit date counts only
 when its clause (or the one immediately before it) is about a month start —
 a start cue, the watched month, Ruet/Hilal or Pakistan — so a bare date in
-an unrelated clause does not evidence a candidate. Relative dates also
+an unrelated clause does not evidence a candidate. Clauses end at sentence
+boundaries too, so a date in a later sentence does not inherit the
+headline's context; abbreviations ("Dec. 11") and dotted dates
+("11.12.2026") stay whole. Relative dates also
 resolve "today" and "yesterday" against the publish date, under the same
 start-cue-in-the-same-clause rule as weekdays. The direction reader accepts
 more than "sighted": "spotted"/"observed", past-tense "was seen" /
