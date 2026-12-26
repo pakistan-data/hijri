@@ -144,11 +144,15 @@ resolve "today" and "yesterday" against the publish date, under the same
 start-cue-in-the-same-clause rule as weekdays. The direction reader accepts
 more than "sighted": "spotted"/"observed", past-tense "was seen" /
 "has been visible", and the noun "sighting" with an announcement verb
-("sighting announced"). A bare "moon sighting", "no evidence of a sighting",
-"fails to be sighted" or a future passive ("to be observed", "sighting to
-be announced") states no direction and fails closed, and a negation next to
-one of these outcome words ("not observed", "spotted nowhere") reads as not
-sighted.
+("sighting announced"). A bare "moon sighting", no-outcome wording sitting
+in the same clause as an outcome expression ("no evidence of a sighting",
+"fails to be sighted"), a future passive ("to be observed",
+"to be officially observed", "sighting to be announced") or a planned
+announcement ("Committee to announce … sighting") states no direction and
+fails closed, and a negation next to one of these outcome words ("not
+observed", "was never seen", "spotted nowhere") reads as not sighted.
+Wording about something else ("officials unable to attend briefing") does
+not cancel a stated sighting.
 
 Google News is recognised by host (`news.google.com`), not by a substring in
 the URL. Its titles are stripped of the " - Outlet" suffix before reading and

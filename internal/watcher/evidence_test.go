@@ -227,6 +227,62 @@ func TestExtractDateSentenceEnds(t *testing.T) {
 	}
 }
 
+// Modifiers between a future auxiliary and an outcome word do not change
+// the forecast, "have" does not either, and neither does a future
+// auxiliary governing an announcement verb from outside the pair.
+func TestExtractForecastGuards(t *testing.T) {
+	for _, title := range []string{
+		"Hilal to be officially observed on December 11",
+		"Rajab moon would have been sighted in Pakistan",
+		"Committee to announce Rajab moon sighting in Pakistan",
+		"Committee will announce Rajab moon sighting in Pakistan",
+		"No evidence of Rajab moon sighting in Pakistan",
+	} {
+		for _, s := range Extract([]Item{art("a", title, "https://a/x")}, decCands, rajab) {
+			if s.Direction != "unknown" {
+				t.Errorf("%q read as %s: %+v", title, s.Direction, s)
+			}
+		}
+	}
+}
+
+// Negations reach the widened positive forms ("never seen"), while
+// unnegated past forms and unstated announcement pairs still read as
+// sightings.
+func TestExtractNegatedAndStatedOutcomes(t *testing.T) {
+	for _, tc := range []struct {
+		title string
+		want  string
+	}{
+		{"Rajab moon was never seen in Pakistan", "not-sighted"},
+		{"Rajab moon was never observed in Pakistan", "not-sighted"},
+		{"Rajab moon was seen in Pakistan", "sighted"},
+		{"Rajab moon was observed in Pakistan", "sighted"},
+		{"Ruet-e-Hilal Committee announces Rajab moon sighting in Pakistan", "sighted"},
+		{"Rajab moon sighting announced in Pakistan", "sighted"},
+	} {
+		got := Extract([]Item{art("a", tc.title, "https://a/x")}, decCands, rajab)
+		if len(got) == 0 {
+			t.Errorf("%q: no sightings, want direction %s", tc.title, tc.want)
+			continue
+		}
+		for _, s := range got {
+			if s.Direction != tc.want {
+				t.Errorf("%q: direction %s, want %s", tc.title, s.Direction, tc.want)
+			}
+		}
+	}
+}
+
+// No-outcome wording cancels a stated outcome only in its own clause:
+// wording about something else must not.
+func TestExtractNoOutcomeScoping(t *testing.T) {
+	got := Extract([]Item{art("a", "Rajab moon sighted in Pakistan, first day December 11; officials unable to attend briefing", "https://a/1")}, decCands, rajab)
+	if len(got) != 1 || got[0].Candidate != d11 || got[0].Direction != "sighted" {
+		t.Fatalf("unrelated no-outcome wording changed the reading: %+v", got)
+	}
+}
+
 // A date in a clause separated from any month-start context by another
 // proposition must not evidence a candidate.
 func TestExtractDateNeedsStartContext(t *testing.T) {
