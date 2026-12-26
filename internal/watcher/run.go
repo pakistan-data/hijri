@@ -11,6 +11,7 @@ package watcher
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"regexp"
 	"slices"
 	"sort"
@@ -412,6 +413,13 @@ func extractPublisher(item *gofeed.Item, feedPublisher string) string {
 	}
 	if _, outlet := splitGoogleTitle(stripTags(item.Title)); outlet != "" {
 		return outlet
+	}
+	// The title suffix heuristic can fail (long or punctuated suffix); a
+	// direct publisher link names its outlet unambiguously by host.
+	if u, err := url.Parse(item.Link); err == nil && u.Hostname() != "" {
+		if c := CanonicalPublisher(u.Hostname()); c != "" && !isAggregator(c) {
+			return c
+		}
 	}
 	return "Google News"
 }

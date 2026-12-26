@@ -46,7 +46,10 @@ func TestExtractPublisherGoogleFeedWithDirectLink(t *testing.T) {
 		name, link, feedPublisher, title, want string
 	}{
 		{"direct link in Google feed with outlet", direct, "Google News (EN)", "Rajab moon sighted in Pakistan - Dawn", "Dawn"},
-		{"direct link in Google feed without outlet", direct, "Google News (UR)", "Rajab moon sighted in Pakistan", "Google News"},
+		// The title suffix heuristic fails, but the direct link's host
+		// names the outlet unambiguously, so it is used instead of
+		// discarding the item as an aggregator.
+		{"direct link in Google feed without outlet", direct, "Google News (UR)", "Rajab moon sighted in Pakistan", "dawn.com"},
 		{"ordinary feed keeps feed publisher", direct, "dawn.com", "Rajab moon sighted in Pakistan - Other Outlet", "dawn.com"},
 		{"Google link in ordinary feed uses outlet", "https://news.google.com/rss/articles/x", "dawn.com", "Rajab moon sighted in Pakistan - Other Outlet", "Other Outlet"},
 		{"lookalike link is not a Google link", "https://example.com/news.google.com/article", "dawn.com", "Rajab moon sighted in Pakistan - Other Outlet", "dawn.com"},
