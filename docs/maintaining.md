@@ -254,7 +254,11 @@ Each run uploads `run.json` (and the pull request text, when there is one) as
 the `watcher-run` artifact for 30 days. It holds every item read, the items that
 were rejected and why, and near misses, which is where to look when a night
 passes quietly. A proposed pull request also lists the rejected items and
-near misses in its "Not counted" sections.
+near misses in its "Not counted" sections. To keep a real run as a regression
+fixture, capture its artifact with
+`bash scripts/capture-replay.sh <artifact-dir> <slug> <status> [date]`; it
+lands under `internal/watcher/testdata/replay/` and `TestReplay` re-runs
+extraction and agreement over it.
 
 ### When something goes wrong
 
