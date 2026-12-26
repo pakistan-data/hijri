@@ -132,8 +132,22 @@ func (r *RunResult) PRBody() string {
 	// night is diagnosable from the pull request itself.
 	if len(r.Rejected) > 0 {
 		b.WriteString("\n### Rejected items naming this month\n")
+		anyBody := false
 		for _, rej := range r.Rejected {
-			fmt.Fprintf(&b, "- %s (%s): %s %s\n", inline(rej.Publisher), inline(rej.Reason),
+			if rej.BodySays != "" {
+				anyBody = true
+				break
+			}
+		}
+		if anyBody {
+			b.WriteString("\"body states …\" marks a rejected item whose fetched article states that outcome — a possible false negative worth a check.\n")
+		}
+		for _, rej := range r.Rejected {
+			reason := rej.Reason
+			if rej.BodySays != "" {
+				reason += "; body states " + rej.BodySays
+			}
+			fmt.Fprintf(&b, "- %s (%s): %s %s\n", inline(rej.Publisher), inline(reason),
 				inline(mdLinkText.Replace(rej.Title)), linkTo(rej.Link))
 		}
 	}

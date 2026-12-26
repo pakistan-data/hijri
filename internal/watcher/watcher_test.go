@@ -475,3 +475,34 @@ func TestRunReportsRejectedItems(t *testing.T) {
 		t.Errorf("run.json lacks the rejected list: %s", b)
 	}
 }
+
+// TestRunReportsBodySaysOnRejected checks the end-to-end path: an item rejected
+// on its headline still gets its article body fetched, and a body that states
+// an outcome is recorded as BodySays on the rejected item — the
+// body-corroborated near-miss a human should check.
+func TestRunReportsBodySaysOnRejected(t *testing.T) {
+	previewFeed := []byte(`<?xml version="1.0"?>
+<rss version="2.0"><channel><title>a</title>
+<item><title>Rajab moon to be sighted in Pakistan tonight</title><link>https://a.example/article</link>
+<pubDate>Thu, 10 Dec 2026 18:00:00 +0500</pubDate><description>Ruet-e-Hilal committee meets.</description></item>
+</channel></rss>`)
+	article := []byte(`<html><body><p>The Central Ruet-e-Hilal Committee announced that the Rajab moon was sighted in Pakistan.</p></body></html>`)
+	w := NewWatcher(twoFeedConfig(), mockFetcher{
+		"https://a.example/feed":    {body: previewFeed},
+		"https://a.example/article": {body: article},
+		"https://b.example/feed":    {body: noise("b", "https://b.example/article")},
+	})
+	res, err := w.Run(context.Background(), testSet(t), dueNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Rejected) != 1 {
+		t.Fatalf("rejected = %+v, want exactly the preview item", res.Rejected)
+	}
+	if res.Rejected[0].Reason != reasonPreview {
+		t.Errorf("Reason = %q, want %q", res.Rejected[0].Reason, reasonPreview)
+	}
+	if res.Rejected[0].BodySays != "sighted" {
+		t.Errorf("BodySays = %q, want sighted (the fetched body states it)", res.Rejected[0].BodySays)
+	}
+}

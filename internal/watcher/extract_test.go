@@ -1067,6 +1067,79 @@ func TestRejectedItems(t *testing.T) {
 	}
 }
 
+// TestBodyEvidence pins the scoping that keeps BodySays from corroborating the
+// wrong decision: the body must name the watched month, must not be a
+// foreign-only sighting, must not be an explicit historical reference, and a
+// not-sighted reading is dropped when a future auxiliary governs it into a
+// forecast. The current Rajab / Ruet-e-Hilal positive and negative cases must
+// keep working.
+func TestBodyEvidence(t *testing.T) {
+	cases := []struct {
+		name  string
+		body  string
+		month int
+		want  direction
+	}{
+		{"current sighted", "The Central Ruet-e-Hilal Committee announced the Rajab moon was sighted.", rajab.Month, dirSighted},
+		{"current not-sighted", "The Rajab moon was not sighted in Pakistan.", rajab.Month, dirNotSighted},
+		{"has-not-been preserved", "The Rajab moon has not been sighted in Pakistan.", rajab.Month, dirNotSighted},
+		{"recent announcement", "The Central Ruet-e-Hilal Committee announced minutes ago that the Rajab moon was sighted in Pakistan.", rajab.Month, dirSighted},
+		{"could-not report", "The committee announced that the Rajab moon could not be sighted in Pakistan.", rajab.Month, dirNotSighted},
+		{"forecast will-not-be", "The Rajab moon will not be sighted in Pakistan tonight.", rajab.Month, dirUnknown},
+		{"forecast will-not-be-visible", "The Rajab moon will not be visible in Pakistan tonight.", rajab.Month, dirUnknown},
+		{"forecast contraction", "The Rajab moon won't be sighted in Pakistan tonight.", rajab.Month, dirUnknown},
+		{"forecast can-not-be", "The Rajab moon can not be seen in Pakistan tonight.", rajab.Month, dirUnknown},
+		{"wrong month", "Saudi Arabia: the Shawwal moon was sighted in Makkah.", rajab.Month, dirUnknown},
+		{"foreign with watched month", "The Rajab moon was sighted in Saudi Arabia.", rajab.Month, dirUnknown},
+		{"historical last year", "The Rajab moon was sighted last year.", rajab.Month, dirUnknown},
+		{"foreign with pakistan anchor", "While Saudi Arabia postponed, Pakistan sighted the Rajab moon.", rajab.Month, dirSighted},
+		{"sha-ban straight apostrophe", "The Sha'ban moon was sighted in Pakistan.", 8, dirSighted},
+		{"sha-ban curly apostrophe", "The Sha’ban moon was sighted in Pakistan.", 8, dirSighted},
+		{"no watched month", "The moon was sighted.", rajab.Month, dirUnknown},
+		{"empty", "", rajab.Month, dirUnknown},
+	}
+	for _, c := range cases {
+		if got := bodyEvidence(c.body, monthRegexp(c.month)); got != c.want {
+			t.Errorf("%s: bodyEvidence(%q) = %s, want %s", c.name, c.body, got, c.want)
+		}
+	}
+}
+
+// TestRejectedItemsBodyEvidence checks that a rejected item whose fetched body
+// states an outcome is flagged with that direction (BodySays), so a possible
+// false negative reaches a human. The item stays rejected — screening is not
+// loosened — and a body that states no outcome leaves BodySays empty.
+func TestRejectedItemsBodyEvidence(t *testing.T) {
+	const title = "Rajab moon to be sighted in Pakistan tonight"
+	items := []Item{
+		{Publisher: "a", Title: title, Link: "https://a/1",
+			Body: "The Central Ruet-e-Hilal Committee announced the Rajab moon was sighted."},
+		{Publisher: "b", Title: title, Link: "https://b/1",
+			Body: "The committee is expected to meet tomorrow to announce its decision."},
+		{Publisher: "c", Title: title, Link: "https://c/1"},
+		{Publisher: "d", Title: title, Link: "https://d/1",
+			Body: "The Rajab moon was not sighted in Pakistan."},
+	}
+	got := RejectedItems(items, rajab, 25)
+	if len(got) != 4 {
+		t.Fatalf("got %d rejected items, want 4: %+v", len(got), got)
+	}
+	want := map[string]string{
+		"https://a/1": "sighted",
+		"https://b/1": "",
+		"https://c/1": "",
+		"https://d/1": "not-sighted",
+	}
+	for _, r := range got {
+		if r.Reason != reasonPreview {
+			t.Errorf("%s: Reason = %q, want %q", r.Link, r.Reason, reasonPreview)
+		}
+		if r.BodySays != want[r.Link] {
+			t.Errorf("%s: BodySays = %q, want %q", r.Link, r.BodySays, want[r.Link])
+		}
+	}
+}
+
 // "expected to" and "likely to" mark a preview only when the headline
 // has not stated an outcome before them. A confirmation that goes on to hedge
 // about the next event (Ramadan, Shab-e-Meraj, Eid) is still a confirmation.

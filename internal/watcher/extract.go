@@ -106,6 +106,15 @@ var (
 		`|\bno\W+(?:sighted|sighting|seen|visible|spotted|observed)\b` +
 		`|\bno\b(?:\W+\w+){0,1}?\W+(?:moon|crescent|hilal)\b(?:\W+\w+){0,3}?\W+(?:sighted|sighting|seen|visible|spotted|observed)\b` +
 		`|\b(?:sighted|sighting|seen|visible|spotted|observed)\b\W+nowhere\b`)
+	// bodyEvidence (the BodySays diagnostic) is stricter than sightingDirection:
+	// a body only corroborates the watched decision when it is not an explicit
+	// historical reference ("last year" — but a "minutes ago" announcement is the
+	// current decision), and a not-sighted reading is discarded when a future
+	// auxiliary governs it into a forecast ("will not be sighted" predicts; "was
+	// not sighted" and "could not be sighted" report). Screening still uses the
+	// loose sightingDirection.
+	historicalRe  = regexp.MustCompile(`(?i)\b(?:last|previous|prior)\s+(?:year|month|week)\b`)
+	forecastNegRe = regexp.MustCompile(`(?i)\b(?:will|wo|can|ca|may|might)\b\W+(?:\w+\W+){0,2}?\bnot\b\W+(?:\w+\W+){0,2}?\b(?:be|been)\b`)
 	// Contractions hide "not" from notSightedRe: "wasn't sighted" and
 	// "couldn't be seen" must read as not-sighted, not as sighted by the
 	// leftover "sighted"/"seen".
@@ -346,6 +355,35 @@ func sightingDirection(text string) direction {
 		return dirSighted
 	}
 	return dirUnknown
+}
+
+// bodyEvidence reads the direction the item's fetched article body states about
+// the watched decision, or dirUnknown. It backs the BodySays diagnostic and is
+// deliberately stricter than sightingDirection: the body must name the watched
+// month (apostrophes normalized, so "Sha'ban" matches), must not be a
+// foreign-only sighting, must not be an explicit historical reference, and a
+// not-sighted reading is dropped when a future auxiliary governs it into a
+// forecast. This keeps BodySays from corroborating the wrong decision or a
+// prediction. sightingDirection itself is unchanged — screening still reads
+// direction the loose way.
+func bodyEvidence(body string, monthRe *regexp.Regexp) direction {
+	if body == "" {
+		return dirUnknown
+	}
+	if monthRe != nil && !monthRe.MatchString(apostrophes.Replace(body)) {
+		return dirUnknown
+	}
+	if namesForeignCountry(body) && !pakistanRe.MatchString(body) && !hilalRe.MatchString(body) {
+		return dirUnknown
+	}
+	if historicalRe.MatchString(body) {
+		return dirUnknown
+	}
+	d := sightingDirection(body)
+	if d == dirNotSighted && forecastNegRe.MatchString(normalizeNegations(body)) {
+		return dirUnknown
+	}
+	return d
 }
 
 // noOutcomeGoverns reports whether no-outcome wording sits with the outcome
@@ -725,6 +763,13 @@ type RejectedItem struct {
 	// the first reason alone can hide the gate that matters.
 	Reason  string   `json:"reason"`
 	Reasons []string `json:"reasons,omitempty"`
+	// BodySays, when set, is the direction the item's fetched article body
+	// states about the watched decision (sighted / not-sighted). The item is
+	// still rejected, but such a body is worth a human check: the article may
+	// corroborate an outcome the screening missed, or the rejection may have
+	// come from the body itself. Empty when the body was not fetched or states
+	// no outcome about the decision.
+	BodySays string `json:"body_says,omitempty"`
 }
 
 const maxRejected = 25
@@ -750,7 +795,16 @@ func RejectedItems(items []Item, month overrides.HijriMonth, limit int) []Reject
 		if !namesMonth && !hilalRe.MatchString(title) {
 			continue
 		}
-		out = append(out, RejectedItem{Publisher: it.Publisher, Title: it.Title, Link: it.Link, Reason: reasons[0], Reasons: reasons})
+		rj := RejectedItem{Publisher: it.Publisher, Title: it.Title, Link: it.Link, Reason: reasons[0], Reasons: reasons}
+		// A rejected item whose fetched body states an outcome about the watched
+		// decision is worth a human check: the article may corroborate an outcome
+		// the screening missed, or the rejection may have come from the body
+		// itself (the private-committee gate reads it). The item stays rejected —
+		// screening is not loosened.
+		if d := bodyEvidence(it.Body, monthRe); d != dirUnknown {
+			rj.BodySays = d.String()
+		}
+		out = append(out, rj)
 	}
 	sort.SliceStable(out, func(i, j int) bool { return rejectedOrder[out[i].Reason] < rejectedOrder[out[j].Reason] })
 	if len(out) > limit {
