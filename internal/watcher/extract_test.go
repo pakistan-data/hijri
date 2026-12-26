@@ -1067,6 +1067,41 @@ func TestRejectedItems(t *testing.T) {
 	}
 }
 
+// TestRejectedItemsBodyEvidence checks that a rejected item whose fetched body
+// states an outcome is flagged with that direction (BodySays), so a possible
+// false negative reaches a human. The item stays rejected — screening is not
+// loosened — and a body that states no outcome leaves BodySays empty.
+func TestRejectedItemsBodyEvidence(t *testing.T) {
+	const title = "Rajab moon to be sighted in Pakistan tonight"
+	items := []Item{
+		{Publisher: "a", Title: title, Link: "https://a/1",
+			Body: "The Central Ruet-e-Hilal Committee announced the Rajab moon was sighted."},
+		{Publisher: "b", Title: title, Link: "https://b/1",
+			Body: "The committee is expected to meet tomorrow to announce its decision."},
+		{Publisher: "c", Title: title, Link: "https://c/1"},
+		{Publisher: "d", Title: title, Link: "https://d/1",
+			Body: "The Rajab moon was not sighted in Pakistan."},
+	}
+	got := RejectedItems(items, rajab, 25)
+	if len(got) != 4 {
+		t.Fatalf("got %d rejected items, want 4: %+v", len(got), got)
+	}
+	want := map[string]string{
+		"https://a/1": "sighted",
+		"https://b/1": "",
+		"https://c/1": "",
+		"https://d/1": "not-sighted",
+	}
+	for _, r := range got {
+		if r.Reason != reasonPreview {
+			t.Errorf("%s: Reason = %q, want %q", r.Link, r.Reason, reasonPreview)
+		}
+		if r.BodySays != want[r.Link] {
+			t.Errorf("%s: BodySays = %q, want %q", r.Link, r.BodySays, want[r.Link])
+		}
+	}
+}
+
 // "expected to" and "likely to" mark a preview only when the headline
 // has not stated an outcome before them. A confirmation that goes on to hedge
 // about the next event (Ramadan, Shab-e-Meraj, Eid) is still a confirmation.

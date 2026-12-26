@@ -254,8 +254,10 @@ Mark the pull request ready once you have dealt with it.
 Each run uploads `run.json` (and the pull request text, when there is one) as
 the `watcher-run` artifact for 30 days. It holds every item read, the items that
 were rejected and why (each carries the first gate that dropped it as `reason`,
-and every gate that fired as `reasons`), and near misses, which is where to look
-when a night passes quietly. A proposed pull request also lists the rejected
+every gate that fired as `reasons`, and the direction its fetched article body
+states as `body_says` when present — a possible false negative worth a check),
+and near misses, which is where to look when a night passes quietly. A proposed
+pull request also lists the rejected
 items and near misses in its "Not counted" sections. To keep a real run as a
 regression fixture, capture its artifact with
 `bash scripts/capture-replay.sh <artifact-dir> <slug> <status> [date]`; it

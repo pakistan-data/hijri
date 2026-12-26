@@ -725,6 +725,13 @@ type RejectedItem struct {
 	// the first reason alone can hide the gate that matters.
 	Reason  string   `json:"reason"`
 	Reasons []string `json:"reasons,omitempty"`
+	// BodySays, when set, is the direction the item's fetched article body
+	// states (sighted / not-sighted). The item was still rejected on its
+	// headline, but a body that states an outcome is a possible false
+	// negative worth a human check — the headline may have tripped a gate the
+	// article contradicts. Empty when the body was not fetched or states no
+	// outcome.
+	BodySays string `json:"body_says,omitempty"`
 }
 
 const maxRejected = 25
@@ -750,7 +757,15 @@ func RejectedItems(items []Item, month overrides.HijriMonth, limit int) []Reject
 		if !namesMonth && !hilalRe.MatchString(title) {
 			continue
 		}
-		out = append(out, RejectedItem{Publisher: it.Publisher, Title: it.Title, Link: it.Link, Reason: reasons[0], Reasons: reasons})
+		rj := RejectedItem{Publisher: it.Publisher, Title: it.Title, Link: it.Link, Reason: reasons[0], Reasons: reasons}
+		// A rejected item whose fetched body states an outcome is a possible
+		// false negative: the headline tripped a gate the article contradicts.
+		// Record the body's direction so a human can check it. The item stays
+		// rejected — screening is not loosened.
+		if d := sightingDirection(it.Body); d != dirUnknown {
+			rj.BodySays = d.String()
+		}
+		out = append(out, rj)
 	}
 	sort.SliceStable(out, func(i, j int) bool { return rejectedOrder[out[i].Reason] < rejectedOrder[out[j].Reason] })
 	if len(out) > limit {
