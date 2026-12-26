@@ -1,6 +1,7 @@
 package watcher
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -647,6 +648,68 @@ func TestScreen(t *testing.T) {
 					title, month, reason, c.wantTitle, c.wantMonth, c.wantReason)
 			}
 		})
+	}
+}
+
+// screenAll records every gate that fires on an item, not just the first: an
+// item that trips two gates lists both in canonical order, and screen's
+// primary reason is still the first of them. RejectedItems carries the full
+// list into run.json.
+func TestScreenAllRecordsEveryFiredGate(t *testing.T) {
+	monthRe := monthRegexp(rajab.Month)
+	foreignForecast := Item{Title: "Rajab moon will not be visible in Saudi Arabia", Link: "https://a/1"}
+	cases := []struct {
+		name string
+		item Item
+		want []string
+	}{
+		{
+			name: "accepted item has no reasons",
+			item: Item{Title: "Rajab moon sighted in Pakistan", Link: "https://a/1"},
+			want: nil,
+		},
+		{
+			name: "single gate",
+			item: Item{Title: "Rajab moon to be sighted in Pakistan tonight", Link: "https://a/1"},
+			want: []string{reasonPreview},
+		},
+		{
+			// foreign is canonical-first, but the forecast wording in the same
+			// headline is recorded too — the first reason alone would hide it.
+			name: "foreign headline that also reads as a forecast",
+			item: foreignForecast,
+			want: []string{reasonForeign, reasonPreview},
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			_, _, _, reasons := screenAll(c.item, monthRe)
+			if !slices.Equal(reasons, c.want) {
+				t.Errorf("screenAll reasons = %v, want %v", reasons, c.want)
+			}
+			// screen's primary reason is screenAll's first reason.
+			_, _, _, reason := screen(c.item, monthRe)
+			if len(reasons) == 0 {
+				if reason != "" {
+					t.Errorf("screen reason %q, want \"\" (no reasons)", reason)
+				}
+				return
+			}
+			if reason != reasons[0] {
+				t.Errorf("screen reason %q, want screenAll reasons[0] %q", reason, reasons[0])
+			}
+		})
+	}
+	// RejectedItems carries the full list into run.json.
+	got := RejectedItems([]Item{foreignForecast}, rajab, 25)
+	if len(got) != 1 {
+		t.Fatalf("RejectedItems = %+v, want 1", got)
+	}
+	if got[0].Reason != reasonForeign {
+		t.Errorf("Reason = %q, want %q", got[0].Reason, reasonForeign)
+	}
+	if !slices.Equal(got[0].Reasons, []string{reasonForeign, reasonPreview}) {
+		t.Errorf("Reasons = %v, want [%s %s]", got[0].Reasons, reasonForeign, reasonPreview)
 	}
 }
 
