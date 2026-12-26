@@ -178,3 +178,93 @@ func TestInvariantUnrelatedWordingDoesNotCancelDirection(t *testing.T) {
 		invariantSighting(t, title, "", invariantLink, d11)
 	}
 }
+
+// The forecast and dispute gates are clause-scoped (#122): their wording
+// vetoes only in a clause about the watched month's outcome. The same
+// words about the sky, the weather or another subject must not change the
+// verdict, in either clause order.
+func TestInvariantForecastClauseScoping(t *testing.T) {
+	base := "Rajab moon sighted in Pakistan, first day December 11"
+	for _, title := range []string{
+		base + ", the Met Office announced travel advisories",
+		base + "; PMD forecasts clear weather for the weekend",
+		"Suparco predicted clear skies; " + base, // order must not matter
+	} {
+		invariantSighting(t, title, "", invariantLink, d11)
+	}
+	for _, title := range []string{
+		base + "; Suparco predicts the Rajab moon will not be visible",
+		base + ", the chances of the Rajab moon being sighted are unlikely",
+		// "cannot" normalises to "can not", which the forecast gate reads
+		// as a prediction (the golden corpus pins "can't be seen" the same
+		// way); "could not be sighted" is past tense and counts, so the
+		// asymmetry is deliberate: fail closed on forecast wording.
+		"Rajab moon cannot be sighted in Pakistan",
+	} {
+		invariantNoSighting(t, title, "", invariantLink)
+	}
+}
+
+// The dispute gate is clause-scoped like the forecast gate, with one
+// addition: a dispute binds back to the relevant clause it qualifies,
+// because a dispute trailing a claim disputes it (#122).
+func TestInvariantDisputeClauseScoping(t *testing.T) {
+	base := "Rajab moon sighted in Pakistan, first day December 11"
+	for _, title := range []string{
+		base + ", the committee rejects the budget bill",
+		base + ", hopes of rain this weekend",
+		base + "; a decision awaited on the festival dates",
+	} {
+		invariantSighting(t, title, "", invariantLink, d11)
+	}
+	invariantNoSighting(t, base+"; the committee denies the Rajab moon was sighted", "", invariantLink)
+	// A dispute trailing a relevant claim binds back to it.
+	invariantNoSighting(t, "Rajab moon sighted in Pakistan; reports unconfirmed", "", invariantLink)
+}
+
+// A bare attribution ("PMD says") carries relevance into the clause it
+// introduces (#122): the forecast wording sits in the attribution and the
+// outcome wording in the next clause. Without the carry-over this item
+// would read as a stated denial and produce a not-sighted sighting.
+func TestInvariantBareAttributionCarriesRelevance(t *testing.T) {
+	invariantNoSighting(t, "PMD says, no Rajab moon sighting in Pakistan", "", invariantLink)
+}
+
+// Meeting wording in the headline always marks a preview; in a summary it
+// counts only when the headline states no outcome, because reports of the
+// announcement recall the meeting that way (#103).
+func TestInvariantMeetingWording(t *testing.T) {
+	invariantNoSighting(t, "Ruet-e-Hilal Committee meets today, Rajab moon sighted in Pakistan", "", invariantLink)
+	// The summary recall must not veto a headline that states the outcome.
+	invariantSighting(t, "Rajab moon sighted in Pakistan, first day December 11",
+		"The decision was announced after a meeting tonight.", invariantLink, d11)
+	// With no outcome in the headline, the summary's meeting wording vetoes
+	// the explicit date the headline otherwise states: the control shows
+	// the date matching on its own.
+	title := "Rajab moon first day December 12"
+	invariantSighting(t, title, "", invariantLink, d12)
+	invariantNoSighting(t, title, "The committee meets tonight.", invariantLink)
+}
+
+// Pre-decision and question wording fails closed even when the item also
+// reports or names an outcome: the search is still on, or the headline
+// asks rather than tells.
+func TestInvariantPreDecisionAndQuestionWordings(t *testing.T) {
+	for _, title := range []string{
+		"Rajab moon not sighted yet in Pakistan",
+		"The search for the Rajab moon continues, so far no report",
+		"Will the Rajab moon be sighted in Pakistan today?",
+		"If the Rajab moon is sighted, Ramadan begins tomorrow",
+		"Whether the Rajab moon is visible or not, the committee decides",
+	} {
+		invariantNoSighting(t, title, "", invariantLink)
+	}
+}
+
+// A hedge is a preview only when no outcome comes before it: the hedge's
+// position relative to the stated outcome decides, not the hedge alone.
+func TestInvariantHedgePosition(t *testing.T) {
+	invariantNoSighting(t, "Rajab moon expected to be visible tonight", "", invariantLink)
+	invariantNoSighting(t, "Rajab moon not expected to be visible", "", invariantLink)
+	invariantSighting(t, "Rajab moon sighted in Pakistan, Ramadan expected to start March 1", "", invariantLink, d11)
+}
