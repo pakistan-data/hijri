@@ -20,6 +20,12 @@ type Agreement struct {
 	// as Families.
 	Outlets          []string `json:"outlets"`
 	NeedsSourceLinks bool     `json:"needs_source_links"`
+	// HeadlineOnly reports that every counted sighting rests on a
+	// direction-only or relative-date match without a fetched article
+	// body: the date is inferred from the outcome or the publish date,
+	// not stated. Such a proposal stays a draft until a person checks
+	// it, like Google News links and wire-copy suspects.
+	HeadlineOnly bool `json:"headline_only"`
 	// WireCopySuspects lists pairs of counted sources whose articles read
 	// like one story. Such a pair may be one wire report carried twice, which
 	// the family rules cannot see, so a person has to check it.
@@ -31,7 +37,7 @@ type Agreement struct {
 // NeedsReview reports whether the proposal must stay a draft until a person
 // has dealt with what the watcher could not settle itself.
 func (a *Agreement) NeedsReview() bool {
-	return a.NeedsSourceLinks || len(a.WireCopySuspects) > 0
+	return a.NeedsSourceLinks || a.HeadlineOnly || len(a.WireCopySuspects) > 0
 }
 
 // minDirections is how many counted sources must each state a direction
@@ -99,6 +105,7 @@ func ResolveAgreement(sightings []Sighting) (*Agreement, []date.Date) {
 	sort.Strings(keys)
 
 	agr := &Agreement{Date: d, Families: keys, Confidence: overrides.Confirmed}
+	agr.HeadlineOnly = true
 	for _, k := range keys {
 		s := pubs[k]
 		agr.Sources = append(agr.Sources, s.Item.Link)
@@ -106,6 +113,9 @@ func ResolveAgreement(sightings []Sighting) (*Agreement, []date.Date) {
 		agr.Sightings = append(agr.Sightings, s)
 		if isGoogleLink(s.Item.Link) {
 			agr.NeedsSourceLinks = true
+		}
+		if strongEvidence(s) {
+			agr.HeadlineOnly = false
 		}
 	}
 	agr.WireCopySuspects = findWireCopies(keys, agr.Sightings)
@@ -139,6 +149,10 @@ func evidenceRank(s Sighting) int {
 	}
 	return -1
 }
+
+// strongEvidence reports whether a sighting states the date directly or
+// comes from a fetched article, as opposed to inferring it.
+func strongEvidence(s Sighting) bool { return evidenceRank(s) >= 2 }
 
 // betterSighting reports whether s should replace cur as a publisher's
 // representative. Only direction-stating sightings are counted, so this

@@ -72,10 +72,11 @@ jobs:
           if [ -s run.json ]; then
             status=$(jq -r '.status // "none"' run.json)
             month=$(jq -r '.watched_month // ""' run.json)
-            # A proposal stays a draft while its sources are Google News links
-            # or two of them look like one wire story. The pull request step
-            # also makes it a draft when the tests fail.
-            draft=$(jq -r '(.agreement.needs_source_links // false) or ((.agreement.wire_copy_suspects // []) | length > 0)' run.json)
+            # A proposal stays a draft while its sources are Google News links,
+            # every counted source rests on headline-only evidence, or two of
+            # them look like one wire story. The pull request step also makes
+            # it a draft when the tests fail.
+            draft=$(jq -r '(.agreement.needs_source_links // false) or (.agreement.headline_only // false) or ((.agreement.wire_copy_suspects // []) | length > 0)' run.json)
           fi
           case "$status" in
             not-due|proposed|conflict|no-announcement|overdue|degraded) ;;
