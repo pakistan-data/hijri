@@ -83,3 +83,32 @@ func TestRunUsesContentEncoded(t *testing.T) {
 		}
 	}
 }
+
+// A fetched lead supports a sighting only when the matched text actually
+// comes from it: a boilerplate body must not upgrade a sighting whose date
+// the headline states, and a direction-only match infers its date whatever
+// the body says.
+func TestEvidenceBodyAttribution(t *testing.T) {
+	// Date stated by the headline; a boilerplate body adds nothing.
+	items := []Item{{Publisher: "a", Title: "Rajab moon sighted in Pakistan, first day December 11",
+		Link: "https://a/1", Body: "Subscribe for updates."}}
+	got := Extract(items, decCands, rajab)
+	if len(got) != 1 || got[0].Evidence != "explicit-date" {
+		t.Fatalf("headline-stated date with boilerplate body = %+v, want explicit-date evidence", got)
+	}
+	// Date stated only in the body: the body supports the match.
+	items = []Item{{Publisher: "a", Title: "Rajab moon sighted in Pakistan",
+		Link: "https://a/1", Summary: "The committee announced its decision.",
+		Body: "The first day of Rajab will fall on Friday, December 11."}}
+	got = Extract(items, decCands, rajab)
+	if len(got) != 1 || got[0].Evidence != "body" {
+		t.Fatalf("body-stated date = %+v, want body evidence", got)
+	}
+	// No date anywhere: the date is inferred, whatever the body says.
+	items = []Item{{Publisher: "a", Title: "Rajab moon sighted in Pakistan",
+		Link: "https://a/1", Body: "Subscribe for updates."}}
+	got = Extract(items, decCands, rajab)
+	if len(got) != 1 || got[0].Evidence != "direction-only" {
+		t.Fatalf("direction-only with boilerplate body = %+v, want direction-only evidence", got)
+	}
+}

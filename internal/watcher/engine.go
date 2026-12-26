@@ -2,6 +2,7 @@ package watcher
 
 import (
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/pakistan-data/hijri/internal/overrides"
@@ -158,6 +159,13 @@ func Extract(items []Item, cands []Candidate, month overrides.HijriMonth) []Sigh
 			continue
 		}
 		f := extractFeatures(item, title, text, mentionedMonth, monthRe, targets)
+		// The text a match can rest on without the body: the headline and
+		// summary, as screen joins them. Google News items carry neither a
+		// body nor a summary in the searchable text.
+		baseText := title
+		if !isGoogleLink(item.Link) {
+			baseText += " " + stripTags(item.Summary)
+		}
 		for _, t := range targets {
 			if contradicts(f.direction, t.c) {
 				continue
@@ -170,8 +178,17 @@ func Extract(items []Item, cands []Candidate, month overrides.HijriMonth) []Sigh
 				}
 			}
 			if matched != "" {
+				// The body supports the match only when the matched text
+				// itself is not in the headline or summary: a fetched lead
+				// that says nothing about the month ("Subscribe for
+				// updates.") must not upgrade a sighting whose date the
+				// headline states. Direction-only matches never claim the
+				// body: a date in it would have ended the direction-only
+				// match, so its date is inferred from the outcome either
+				// way.
 				evidence := ruleName
-				if item.Body != "" {
+				if item.Body != "" && ruleName != "direction-only" &&
+					!strings.Contains(baseText, matched) {
 					evidence = "body"
 				}
 				out = append(out, Sighting{

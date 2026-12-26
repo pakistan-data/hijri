@@ -34,3 +34,80 @@ func TestExtractArticleTextEmpty(t *testing.T) {
 		t.Errorf("empty page = %q, want empty", got)
 	}
 }
+
+// Script, style and comment text is not visible on the page; it must not
+// reach the extraction, where a related-article headline embedded in a
+// script ("moon not sighted") would contradict the announcement the article
+// reports and flip its direction.
+func TestExtractArticleTextIgnoresNonContent(t *testing.T) {
+	body := []byte(`<html><body>
+		<script>var related = "Rajab moon not sighted; first day December 12";</script>
+		<style>.related::before { content: "moon not sighted"; }</style>
+		<!-- draft note: moon not sighted -->
+		<div>The committee announced that the moon had been sighted.</div>
+		</body></html>`)
+	got := extractArticleText(body)
+	if !strings.Contains(got, "had been sighted") {
+		t.Errorf("visible text missing: %q", got)
+	}
+	for _, bad := range []string{"not sighted", "December 12", "content:", "draft note"} {
+		if strings.Contains(got, bad) {
+			t.Errorf("non-content text %q leaked into %q", bad, got)
+		}
+	}
+}
+
+// Markup written inside a script string must not be picked up as a
+// paragraph.
+func TestExtractArticleTextParagraphInsideScript(t *testing.T) {
+	body := []byte(`<html><body>
+		<script>var html = "<p>Hidden paragraph about the moon</p>";</script>
+		<p>The committee announced the moon sighted.</p>
+		</body></html>`)
+	got := extractArticleText(body)
+	if strings.Contains(got, "Hidden paragraph") {
+		t.Errorf("script paragraph leaked: %q", got)
+	}
+	if !strings.Contains(got, "announced the moon sighted") {
+		t.Errorf("real lead missing: %q", got)
+	}
+}
+
+// Cookie, navigation and subscription paragraphs precede the lead on many
+// pages; the article container must carry the paragraph budget, not the
+// chrome.
+func TestExtractArticleTextPrefersArticleContainer(t *testing.T) {
+	body := []byte(`<html><body>
+		<p>We use cookies to improve this site.</p>
+		<p>Subscribe to our newsletter for updates.</p>
+		<p>Advertisement.</p>
+		<article>
+			<p>The Central Ruet-e-Hilal Committee announced the moon sighted.</p>
+			<p>The first day of Rajab will fall on Friday, December 11.</p>
+		</article>
+		</body></html>`)
+	got := extractArticleText(body)
+	if !strings.Contains(got, "December 11") {
+		t.Errorf("article lead missed behind chrome: %q", got)
+	}
+	if strings.Contains(got, "cookies") || strings.Contains(got, "newsletter") {
+		t.Errorf("chrome paragraphs leaked: %q", got)
+	}
+}
+
+// Pages without an article container still skip nav, header, footer and
+// aside blocks.
+func TestExtractArticleTextExcludesChrome(t *testing.T) {
+	body := []byte(`<html><body>
+		<nav><p>Menu: Home | News | Contact</p></nav>
+		<p>The committee announced the moon sighted.</p>
+		<footer><p>Copyright 2026. Privacy policy.</p></footer>
+		</body></html>`)
+	got := extractArticleText(body)
+	if strings.Contains(got, "Menu:") || strings.Contains(got, "Privacy policy") {
+		t.Errorf("chrome leaked: %q", got)
+	}
+	if !strings.Contains(got, "moon sighted") {
+		t.Errorf("lead missing: %q", got)
+	}
+}
