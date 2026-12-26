@@ -70,6 +70,9 @@ func (r *RunResult) PRBody() string {
 	if agr.NeedsSourceLinks {
 		b.WriteString("> **Draft.** Some sources are Google News links. Replace them with the publishers' own article URLs before merging.\n\n")
 	}
+	if agr.HeadlineOnly {
+		b.WriteString("> **Draft: headline-only evidence.** Every counted source states the outcome but names no explicit date, and no linked article could be read to confirm it: the proposed date is inferred from the outcome and the publish date. Open the articles and confirm the first day before marking this ready.\n\n")
+	}
 	if len(agr.WireCopySuspects) > 0 {
 		b.WriteString("> **Draft: possible wire copy.** These sources read like one story, so they may be a single " +
 			"report carried twice rather than two independent ones. Open both and, if they are one report, " +
@@ -124,6 +127,23 @@ func (r *RunResult) PRBody() string {
 		b.WriteString("Not enough to count as a conflict, but check them:\n")
 		b.WriteString(strings.Join(dissent, "\n"))
 		b.WriteString("\n")
+	}
+	// Items the gates dropped or that matched no candidate, so a quiet
+	// night is diagnosable from the pull request itself.
+	if len(r.Rejected) > 0 {
+		b.WriteString("\n### Rejected items naming this month\n")
+		for _, rej := range r.Rejected {
+			fmt.Fprintf(&b, "- %s (%s): %s %s\n", inline(rej.Publisher), inline(rej.Reason),
+				inline(mdLinkText.Replace(rej.Title)), linkTo(rej.Link))
+		}
+	}
+	if len(r.NearMisses) > 0 {
+		b.WriteString("\n### Near misses\n")
+		b.WriteString("Passed the gates but matched no candidate date:\n")
+		for _, nm := range r.NearMisses {
+			fmt.Fprintf(&b, "- %s: %s %s\n", inline(nm.Publisher),
+				inline(mdLinkText.Replace(nm.Title)), linkTo(nm.Link))
+		}
 	}
 
 	verdict := "not sighted"

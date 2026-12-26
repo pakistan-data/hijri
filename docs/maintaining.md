@@ -183,13 +183,17 @@ the placeholder with the real reason. The watcher never edits that file.
 build, so audit a branch's data with a binary built from that branch —
 `go run ./cmd/hijri-audit` rebuilds, a prebuilt `bin/hijri-audit` does not.)
 
-A pull request opens as a **draft** for one of three reasons, and its description
+A pull request opens as a **draft** for one of four reasons, and its description
 says which:
 
 - The tests (`go test ./...`) failed, usually because of the
   wording of a source URL; see above.
 - Some sources are still Google News links. Replace each with the publisher's
   own article URL.
+- Every counted source rests on headline-only evidence: each states the
+  outcome but names no explicit date, and no linked article could be read to
+  confirm it. The proposed date is inferred from the outcome and the publish
+  date. Open the articles and confirm the first day before marking it ready.
 - Two of the counted sources read like one story ("possible wire copy"). Open
   both. If they are one report carried twice (for example APP copy on another
   outlet), find a genuinely independent source or add the month by hand.
@@ -220,7 +224,8 @@ Mark the pull request ready once you have dealt with it.
 Each run uploads `run.json` (and the pull request text, when there is one) as
 the `watcher-run` artifact for 30 days. It holds every item read, the items that
 were rejected and why, and near misses, which is where to look when a night
-passes quietly.
+passes quietly. A proposed pull request also lists the rejected items and
+near misses in its "Not counted" sections.
 
 ### When something goes wrong
 
@@ -265,6 +270,10 @@ Symptom first; the rest of this guide explains the mechanisms.
   names. If it confirms the date, record the URL and the reason; otherwise
   replace the source. Then mark the request ready. See *Reviewing a watcher
   pull request*.
+- **A proposal pull request is a draft — "headline-only evidence".** Every
+  counted source states the outcome but names no explicit date, and no linked
+  article could be read. Open the articles and confirm the first day, then
+  mark the request ready.
 - **A proposal pull request is a draft — Google News links.** Replace each
   `news.google.com` redirect with the publisher's own article URL, then mark
   it ready.

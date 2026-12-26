@@ -44,6 +44,9 @@ func TestRunFetchesArticleBody(t *testing.T) {
 	if res.Agreement.Date.String() != "2026-12-11" {
 		t.Errorf("date = %s, want 2026-12-11 from the article body", res.Agreement.Date)
 	}
+	if res.Agreement.HeadlineOnly {
+		t.Error("fetched bodies must make the proposal strong evidence")
+	}
 	found := false
 	for _, it := range res.Items {
 		if it.Body != "" {
@@ -110,5 +113,49 @@ func TestEvidenceBodyAttribution(t *testing.T) {
 	got = Extract(items, decCands, rajab)
 	if len(got) != 1 || got[0].Evidence != "direction-only" {
 		t.Fatalf("direction-only with boilerplate body = %+v, want direction-only evidence", got)
+	}
+}
+
+// A proposal resting only on direction-only / relative-date matches is
+// headline-only evidence and must stay a draft; an explicit date or a
+// fetched body makes it strong.
+func TestAgreementHeadlineOnly(t *testing.T) {
+	weak := func(pub, link string) Sighting {
+		return Sighting{Item: Item{Publisher: pub, Link: link}, Candidate: d11,
+			Direction: "sighted", Rule: "direction-only", Evidence: "direction-only"}
+	}
+	agr, _ := ResolveAgreement([]Sighting{weak("a.example", "https://a/1"), weak("b.example", "https://b/1")})
+	if agr == nil || !agr.HeadlineOnly || !agr.NeedsReview() {
+		t.Fatalf("direction-only agreement = %+v, want headline_only and needs review", agr)
+	}
+	strong := weak("a.example", "https://a/1")
+	strong.Rule, strong.Evidence = "explicit-date", "explicit-date"
+	agr, _ = ResolveAgreement([]Sighting{strong, weak("b.example", "https://b/1")})
+	if agr == nil || agr.HeadlineOnly {
+		t.Fatalf("mixed agreement = %+v, want not headline_only", agr)
+	}
+	body := weak("a.example", "https://a/1")
+	body.Evidence = "body"
+	agr, _ = ResolveAgreement([]Sighting{body, weak("b.example", "https://b/1")})
+	if agr == nil || agr.HeadlineOnly {
+		t.Fatalf("body agreement = %+v, want not headline_only", agr)
+	}
+}
+
+func TestPRBodyHeadlineOnlyAndNotCounted(t *testing.T) {
+	res := &RunResult{
+		WatchedMonth: "1448-07-01",
+		Candidates:   []string{"2026-12-11", "2026-12-12"},
+		Agreement: &Agreement{Date: d11, Families: []string{"a.example", "b.example"},
+			Outlets: []string{"a.example", "b.example"}, HeadlineOnly: true},
+		Rejected:   []RejectedItem{{Publisher: "x.example", Title: "Rajab moon sighted?", Link: "https://x/1", Reason: "preview"}},
+		NearMisses: []NearMiss{{Publisher: "y.example", Title: "Rajab moon decision", Link: "https://y/1"}},
+	}
+	body := res.PRBody()
+	for _, want := range []string{"Draft: headline-only evidence", "Rejected items naming this month",
+		"x.example", "`preview`", "Near misses", "y.example"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("PR body missing %q:\n%s", want, body)
+		}
 	}
 }
