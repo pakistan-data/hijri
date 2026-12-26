@@ -603,16 +603,23 @@ func bareAttribution(clause string) bool {
 	return len(strings.Fields(clause)) <= 2
 }
 
-// screen applies the context gates to one item. It returns the headline
-// (outlet suffix removed for Google News items), the searchable text, whether
-// the text names the watched month, and the reason the item was rejected ("" if
-// it passed). Google News summaries are never searched: they are clusters of
-// other outlets' headlines.
+// screenAll applies every context gate to one item independently and returns
+// the headline (outlet suffix removed for Google News items), the searchable
+// text, whether the text names the watched month, and every reason the item
+// was rejected, in canonical gate order (nil when it passed). An item can trip
+// more than one gate — a foreign headline that also reads as a forecast — and
+// the full list is what makes a quiet night diagnosable: the first reason
+// alone can hide the gate that matters.
+//
+// reasons[0] is the primary reason: the first gate to fire in canonical order,
+// exactly the reason the ordered switch reported before. The golden corpus
+// pins that primary reason; rejectedOrder ranks it for the run.json listing
+// and is a separate, diagnostic ordering.
 //
 // The private-committee and preview gates read the summary too, so a summary can
 // veto a headline that looks like an announcement. That is deliberate (it fails
-// closed); rejected items are listed in run.json with the reason.
-func screen(item Item, monthRe *regexp.Regexp) (title, text string, mentionedMonth bool, reason string) {
+// closed); rejected items are listed in run.json with their reasons.
+func screenAll(item Item, monthRe *regexp.Regexp) (title, text string, mentionedMonth bool, reasons []string) {
 	title = stripTags(item.Title)
 	if isGoogleLink(item.Link) {
 		// Google News appends " - Outlet"; the outlet name is not evidence about
@@ -626,48 +633,76 @@ func screen(item Item, monthRe *regexp.Regexp) (title, text string, mentionedMon
 		// compress. Google News items never carry one.
 		text += " " + stripTags(item.Summary) + " " + stripTags(item.Body)
 	}
-	// The gates are an ordered switch: the first check to fire sets the
-	// item's reason, so an item that trips several checks is reported under
-	// the first one (a forecast about a foreign country is "foreign", not
-	// "preview"). The golden corpus pins the order through the recorded
-	// reasons; rejectedOrder ranks the reasons for the run.json listing and
-	// is a separate, diagnostic ordering.
 	norm := normalizeNegations(title)
-	switch {
-	case namesForeignCountry(title): // fail closed: foreign announcements are never evidence
-		return title, text, false, reasonForeign
-	case privateRe.MatchString(text): // the summary is searched too: a private committee quoted in it vetoes a headline that looks like an announcement
-		return title, text, false, reasonPrivate
-	case zonalRe.MatchString(title) && !centralCommitteeRe.MatchString(title):
+	// add records a fired gate once, in the canonical order below, so
+	// reasons[0] is the gate the ordered switch used to report first.
+	add := func(reason string) {
+		for _, seen := range reasons {
+			if seen == reason {
+				return
+			}
+		}
+		reasons = append(reasons, reason)
+	}
+	// The gates are evaluated independently — the first to fire no longer
+	// hides the rest — but in the same canonical order the ordered switch
+	// used, so the primary reason (reasons[0]) is unchanged.
+	if namesForeignCountry(title) { // fail closed: foreign announcements are never evidence
+		add(reasonForeign)
+	}
+	if privateRe.MatchString(text) { // the summary is searched too: a private committee quoted in it vetoes a headline that looks like an announcement
+		add(reasonPrivate)
+	}
+	if zonalRe.MatchString(title) && !centralCommitteeRe.MatchString(title) {
 		// a zonal report is not the central announcement; a headline that
 		// references the central committee ("…central…zonal…") recalls zonal
 		// reports and still passes
-		return title, text, false, reasonZonal
-	case tentativeTitleRe.MatchString(title) || strings.Contains(title, "?") || tentativeRe.MatchString(text) || meetingPreview(title, text) ||
+		add(reasonZonal)
+	}
+	if tentativeTitleRe.MatchString(title) || strings.Contains(title, "?") || tentativeRe.MatchString(text) || meetingPreview(title, text) ||
 		anyRelevantClause(forecastRe, norm, monthRe, false) || anyRelevantClause(disputeRe, title, monthRe, true) || preDecisionRe.MatchString(norm) ||
-		questionStartRe.MatchString(title) || hedgedPreview(title, text):
-		return title, text, false, reasonPreview
-	case sightingDirection(title) != dirUnknown && cityCommitteeMentioned(title) &&
-		!centralCommitteeRe.MatchString(title):
+		questionStartRe.MatchString(title) || hedgedPreview(title, text) {
+		add(reasonPreview)
+	}
+	dir := sightingDirection(title)
+	if dir != dirUnknown && cityCommitteeMentioned(title) && !centralCommitteeRe.MatchString(title) {
 		// a city committee's decision is not the central announcement, even
 		// when it claims a national scope ("sighted in Pakistan"): only a
 		// central-committee reference lets such a headline through, as with
 		// the zonal gate above
-		return title, text, false, reasonCityScoped
-	case sightingDirection(title) == dirNotSighted && majorCityRe.MatchString(title) &&
-		!nationalScopeRe.MatchString(title) && !centralCommitteeRe.MatchString(title):
+		add(reasonCityScoped)
+	}
+	if dir == dirNotSighted && majorCityRe.MatchString(title) &&
+		!nationalScopeRe.MatchString(title) && !centralCommitteeRe.MatchString(title) {
 		// a city-scoped "not sighted" is an interim local report; the central
 		// announcement is national ("in Pakistan", "in the country") or
 		// attributed to the central committee
-		return title, text, false, reasonCityScoped
-	case !hasSightingKeyword(strings.ToLower(text)):
-		return title, text, false, reasonNoKeyword
+		add(reasonCityScoped)
 	}
-	// Only items that passed the gates report a month; the rejections above
-	// return false even when the text names one.
-	mentionedMonth = monthRe != nil && monthRe.MatchString(apostrophes.Replace(text))
-	if !mentionedMonth && !hilalRe.MatchString(text) {
-		return title, text, false, reasonNoContext
+	if !hasSightingKeyword(strings.ToLower(text)) {
+		add(reasonNoKeyword)
+	}
+	mentioned := monthRe != nil && monthRe.MatchString(apostrophes.Replace(text))
+	if !mentioned && !hilalRe.MatchString(text) {
+		add(reasonNoContext)
+	}
+	// Only items that passed every gate report a month; a rejected item
+	// returns false even when the text names one.
+	if len(reasons) > 0 {
+		return title, text, false, reasons
+	}
+	return title, text, mentioned, nil
+}
+
+// screen applies the context gates to one item. It returns the headline
+// (outlet suffix removed for Google News items), the searchable text, whether
+// the text names the watched month, and the reason the item was rejected ("" if
+// it passed) — the first gate screenAll reports. Google News summaries are
+// never searched: they are clusters of other outlets' headlines.
+func screen(item Item, monthRe *regexp.Regexp) (title, text string, mentionedMonth bool, reason string) {
+	title, text, mentionedMonth, reasons := screenAll(item, monthRe)
+	if len(reasons) > 0 {
+		return title, text, mentionedMonth, reasons[0]
 	}
 	return title, text, mentionedMonth, ""
 }
@@ -684,7 +719,12 @@ type RejectedItem struct {
 	Publisher string `json:"publisher"`
 	Title     string `json:"title"`
 	Link      string `json:"link"`
-	Reason    string `json:"reason"`
+	// Reason is the first gate that dropped the item; Reasons lists every gate
+	// that fired, in canonical order (Reason is Reasons[0]). An item can trip
+	// more than one, and the full list is what makes a quiet night diagnosable:
+	// the first reason alone can hide the gate that matters.
+	Reason  string   `json:"reason"`
+	Reasons []string `json:"reasons,omitempty"`
 }
 
 const maxRejected = 25
@@ -702,15 +742,15 @@ func RejectedItems(items []Item, month overrides.HijriMonth, limit int) []Reject
 	monthRe := monthRegexp(month.Month)
 	var out []RejectedItem
 	for _, it := range items {
-		title, _, _, reason := screen(it, monthRe)
-		if reason == "" || reason == reasonNoContext {
+		title, _, _, reasons := screenAll(it, monthRe)
+		if len(reasons) == 0 || reasons[0] == reasonNoContext {
 			continue
 		}
 		namesMonth := monthRe != nil && monthRe.MatchString(apostrophes.Replace(title))
 		if !namesMonth && !hilalRe.MatchString(title) {
 			continue
 		}
-		out = append(out, RejectedItem{Publisher: it.Publisher, Title: it.Title, Link: it.Link, Reason: reason})
+		out = append(out, RejectedItem{Publisher: it.Publisher, Title: it.Title, Link: it.Link, Reason: reasons[0], Reasons: reasons})
 	}
 	sort.SliceStable(out, func(i, j int) bool { return rejectedOrder[out[i].Reason] < rejectedOrder[out[j].Reason] })
 	if len(out) > limit {
