@@ -54,6 +54,9 @@ var (
 	tagRe     = regexp.MustCompile(`<[^>]*>`)
 	hilalRe   = regexp.MustCompile(`(?i)\b(?:ruet|hilal)\b`)
 	sightedRe = regexp.MustCompile(`(?i)\bsighted\b`)
+	// outcomeWordRe is the loose form used only to tell whether a clause
+	// is about an outcome at all (clause relevance, hedge position).
+	outcomeWordRe = regexp.MustCompile(`(?i)\b(?:sighted|sighting|seen|visible|spotted|observed)\b`)
 	// "no moon sighted", "no Rajab moon sighted" and "no moon was sighted":
 	// one adjective may sit between "no" and the moon word, and auxiliaries
 	// may sit between the moon word and the outcome. "nowhere" can also
@@ -417,6 +420,38 @@ func meetingPreview(title, text string) bool {
 	return meetingTimeRe.MatchString(text) && sightingDirection(title) == dirUnknown
 }
 
+// clauseRelevant reports whether a clause is about the watched month's
+// outcome: it names an outcome word, the watched month, or Ruet/Hilal.
+// Forecast and dispute wording in a clause about anything else (the next
+// month, the weather, another event) must not veto a reported outcome
+// stated in a different clause.
+func clauseRelevant(clause string, monthRe *regexp.Regexp) bool {
+	if outcomeWordRe.MatchString(clause) || notSightedRe.MatchString(clause) ||
+		hilalRe.MatchString(clause) {
+		return true
+	}
+	return monthRe != nil && monthRe.MatchString(apostrophes.Replace(clause))
+}
+
+// anyRelevantClause reports whether re matches in any clause of text that
+// is about the watched month's outcome (see clauseRelevant). A bare
+// attribution clause ("PMD:", "Committee denial:") counts when the next
+// clause is relevant: the colon separates the source from the claim, not
+// two propositions.
+func anyRelevantClause(re *regexp.Regexp, text string, monthRe *regexp.Regexp) bool {
+	clauses := clauseRe.Split(text, -1)
+	for i, clause := range clauses {
+		if !re.MatchString(clause) {
+			continue
+		}
+		if clauseRelevant(clause, monthRe) ||
+			(i+1 < len(clauses) && clauseRelevant(clauses[i+1], monthRe)) {
+			return true
+		}
+	}
+	return false
+}
+
 // screen applies the context gates to one item. It returns the headline
 // (outlet suffix removed for Google News items), the searchable text, whether
 // the text names the watched month, and the reason the item was rejected ("" if
@@ -458,7 +493,7 @@ func screen(item Item, monthRe *regexp.Regexp) (title, text string, mentionedMon
 		// reports and still passes
 		return title, text, false, reasonZonal
 	case tentativeTitleRe.MatchString(title) || strings.Contains(title, "?") || tentativeRe.MatchString(text) || meetingPreview(title, text) ||
-		forecastRe.MatchString(norm) || disputeRe.MatchString(title) || preDecisionRe.MatchString(norm) ||
+		anyRelevantClause(forecastRe, norm, monthRe) || anyRelevantClause(disputeRe, title, monthRe) || preDecisionRe.MatchString(norm) ||
 		questionStartRe.MatchString(title) || hedgedPreview(title, text):
 		return title, text, false, reasonPreview
 	case sightingDirection(title) != dirUnknown && cityCommitteeMentioned(title) &&

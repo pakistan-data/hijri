@@ -116,6 +116,17 @@ func TestEvidenceBodyAttribution(t *testing.T) {
 	}
 }
 
+// Forecast wording in a clause about something else must not veto a
+// reported outcome stated in another clause.
+func TestScreenForecastClauseAboutOtherThings(t *testing.T) {
+	monthRe := monthRegexp(rajab.Month)
+	it := Item{Title: "Rajab moon sighted in Pakistan, first day December 11; Suparco had predicted clear skies",
+		Link: "https://a.example/x"}
+	if _, _, _, reason := screen(it, monthRe); reason != "" {
+		t.Errorf("forecast clause about the sky rejected item as %q", reason)
+	}
+}
+
 // A proposal resting only on direction-only / relative-date matches is
 // headline-only evidence and must stay a draft; an explicit date or a
 // fetched body makes it strong.
