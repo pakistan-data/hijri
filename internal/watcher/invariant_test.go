@@ -73,3 +73,260 @@ func TestInvariantDirectionSwapsCandidate(t *testing.T) {
 		}
 	}
 }
+
+// The family tests below pin whole classes of headline wording: every slot
+// in a family must produce the same verdict, so a new phrasing of a known
+// class cannot slip through. The golden corpus pins individual recorded
+// headlines; these tests pin the classes those headlines belong to.
+
+const invariantLink = "https://a/1"
+
+// invariantSighting requires the item to produce exactly one sighting for
+// want. For a date-less headline the candidate implies the direction: a
+// stated sighting survives only the 29-day candidate and a stated
+// non-sighting only the 30-day one, so the candidate check is also the
+// direction check.
+func invariantSighting(t *testing.T, title, summary, link string, want date.Date) {
+	t.Helper()
+	it := Item{Publisher: "a", Title: title, Link: link, Summary: summary}
+	got := Extract([]Item{it}, decCands, rajab)
+	if len(got) != 1 || got[0].Candidate != want {
+		t.Errorf("%q (summary %q): got %+v, want one sighting for %s", title, summary, got, want)
+	}
+}
+
+// invariantNoSighting requires the item to produce no sighting at all: a
+// gate rejected it, or its wording states no direction a match could rest
+// on.
+func invariantNoSighting(t *testing.T, title, summary, link string) {
+	t.Helper()
+	it := Item{Publisher: "a", Title: title, Link: link, Summary: summary}
+	if got := Extract([]Item{it}, decCands, rajab); len(got) != 0 {
+		t.Errorf("%q (summary %q): got %+v, want no sighting", title, summary, got)
+	}
+}
+
+// Every past-tense outcome form must read as a sighting, whatever the
+// verb: the class is "states the moon was seen", not one verb at a time.
+func TestInvariantSightedFormsAgree(t *testing.T) {
+	for _, title := range []string{
+		"Rajab moon spotted in Pakistan",
+		"Rajab moon observed in Pakistan",
+		"Rajab moon was seen in Pakistan",
+		"Rajab moon has been visible in Pakistan",
+		"Rajab moon sighting announced in Pakistan",
+	} {
+		invariantSighting(t, title, "", invariantLink, d11)
+	}
+}
+
+// Every negation form must read as not sighted: the plain negation of each
+// outcome word, "never", and the denial that places "nowhere" after the
+// outcome word (#95). The contraction and "no + moon word" forms are
+// pinned by TestInvariantDirectionSwapsCandidate.
+func TestInvariantNotSightedFormsAgree(t *testing.T) {
+	for _, title := range []string{
+		"Rajab moon not observed in Pakistan",
+		"Rajab moon not visible in Pakistan",
+		"Rajab moon not spotted in Pakistan",
+		"Rajab moon was never seen in Pakistan",
+		"Rajab moon sighted nowhere in Pakistan",
+	} {
+		invariantSighting(t, title, "", invariantLink, d12)
+	}
+}
+
+// Wordings that mention an outcome without stating one must produce no
+// sighting: a future passive, a planned announcement, a future passive
+// inside the announcement pair, or no-outcome wording sitting with the
+// outcome expression it governs. They fail closed; the month falls to the
+// overdue and catch-up path.
+func TestInvariantUnstatedOutcomesStateNoDirection(t *testing.T) {
+	for _, title := range []string{
+		"Rajab moon to be observed in Pakistan",
+		"Committee to announce Rajab moon sighting in Pakistan",
+		"Rajab moon sighting to be announced in Pakistan",
+		"Committee will announce Rajab moon sighting in Pakistan",
+		"No evidence of a Rajab moon sighting in Pakistan",
+		// rejected as a preview: "to be sighted" is tentative wording
+		"Rajab moon fails to be sighted in Pakistan",
+	} {
+		invariantNoSighting(t, title, "", invariantLink)
+	}
+}
+
+// "No doubt", "no dispute" and friends are intensifiers, not denials
+// (#52): they must not let "no" reach a moon word and flip a sighting.
+// Each title keeps the filler exactly one word from the moon word — the
+// form the rule must block — so the test fails if the stripping is removed.
+func TestInvariantFillerWordsAreNotDenials(t *testing.T) {
+	for _, title := range []string{
+		"No doubt moon sighted in Pakistan for Rajab",
+		"No dispute moon sighted in Pakistan for Rajab",
+		"There is no question moon sighted in Pakistan for Rajab",
+	} {
+		invariantSighting(t, title, "", invariantLink, d11)
+	}
+}
+
+// Wording about something else must not cancel a stated sighting: the
+// no-outcome reader is clause-scoped (#95), so "unable to" or "no evidence"
+// about another subject leaves the direction alone.
+func TestInvariantUnrelatedWordingDoesNotCancelDirection(t *testing.T) {
+	for _, title := range []string{
+		"Rajab moon sighted in Pakistan; officials were unable to attend the briefing",
+		"Rajab moon sighted in Pakistan; no evidence of problems at the briefing",
+	} {
+		invariantSighting(t, title, "", invariantLink, d11)
+	}
+}
+
+// The forecast and dispute gates are clause-scoped (#122): their wording
+// vetoes only in a clause about the watched month's outcome. The same
+// words about the sky, the weather or another subject must not change the
+// verdict, in either clause order.
+func TestInvariantForecastClauseScoping(t *testing.T) {
+	base := "Rajab moon sighted in Pakistan, first day December 11"
+	for _, title := range []string{
+		base + ", the Met Office announced travel advisories",
+		base + "; PMD forecasts clear weather for the weekend",
+		"Suparco predicted clear skies; " + base, // order must not matter
+	} {
+		invariantSighting(t, title, "", invariantLink, d11)
+	}
+	for _, title := range []string{
+		// Positive forecast on purpose: a negative one ("will not be
+		// visible") flips the direction and is blocked by the date
+		// contradiction anyway, so it would not pin the forecast gate.
+		base + "; Suparco predicts a clear night for the Rajab moon",
+		base + ", the chances of the Rajab moon being sighted are unlikely",
+		// "cannot" normalises to "can not", which the forecast gate reads
+		// as a prediction (the golden corpus pins "can't be seen" the same
+		// way); "could not be sighted" is past tense and counts, so the
+		// asymmetry is deliberate: fail closed on forecast wording.
+		"Rajab moon cannot be sighted in Pakistan",
+	} {
+		invariantNoSighting(t, title, "", invariantLink)
+	}
+}
+
+// The dispute gate is clause-scoped like the forecast gate, with one
+// addition: a dispute binds back to the relevant clause it qualifies,
+// because a dispute trailing a claim disputes it (#122).
+func TestInvariantDisputeClauseScoping(t *testing.T) {
+	base := "Rajab moon sighted in Pakistan, first day December 11"
+	for _, title := range []string{
+		base + ", the committee rejects the budget bill",
+		base + ", hopes of rain this weekend",
+		base + "; a decision awaited on the festival dates",
+	} {
+		invariantSighting(t, title, "", invariantLink, d11)
+	}
+	invariantNoSighting(t, base+"; the committee denies the Rajab moon was sighted", "", invariantLink)
+	// A dispute trailing a relevant claim binds back to it.
+	invariantNoSighting(t, "Rajab moon sighted in Pakistan; reports unconfirmed", "", invariantLink)
+}
+
+// A bare attribution ("PMD says") carries relevance into the clause it
+// introduces (#122): the forecast wording sits in the attribution and the
+// outcome wording in the next clause. Without the carry-over this item
+// would read as a stated denial and produce a not-sighted sighting.
+func TestInvariantBareAttributionCarriesRelevance(t *testing.T) {
+	invariantNoSighting(t, "PMD says, no Rajab moon sighting in Pakistan", "", invariantLink)
+}
+
+// Meeting wording in the headline always marks a preview; in a summary it
+// counts only when the headline states no outcome, because reports of the
+// announcement recall the meeting that way (#103).
+func TestInvariantMeetingWording(t *testing.T) {
+	invariantNoSighting(t, "Ruet-e-Hilal Committee meets today, Rajab moon sighted in Pakistan", "", invariantLink)
+	// The summary recall must not veto a headline that states the outcome.
+	invariantSighting(t, "Rajab moon sighted in Pakistan, first day December 11",
+		"The decision was announced after a meeting tonight.", invariantLink, d11)
+	// With no outcome in the headline, the summary's meeting wording vetoes
+	// the explicit date the headline otherwise states: the control shows
+	// the date matching on its own.
+	title := "Rajab moon first day December 12"
+	invariantSighting(t, title, "", invariantLink, d12)
+	invariantNoSighting(t, title, "The committee meets tonight.", invariantLink)
+}
+
+// Pre-decision and question wording fails closed even when the item also
+// reports or names an outcome: the search is still on, or the headline
+// asks rather than tells.
+func TestInvariantPreDecisionAndQuestionWordings(t *testing.T) {
+	for _, title := range []string{
+		"Rajab moon not sighted yet in Pakistan",
+		"The search for the Rajab moon continues, so far no announcement, first day December 11",
+		"Will the Rajab moon be sighted in Pakistan today?",
+		"If the Rajab moon is sighted in Pakistan, Ramadan begins tomorrow",
+		"Whether the Rajab moon is visible or not, the first day is December 11",
+	} {
+		invariantNoSighting(t, title, "", invariantLink)
+	}
+}
+
+// A hedge is a preview only when no outcome comes before it: the hedge's
+// position relative to the stated outcome decides, not the hedge alone.
+func TestInvariantHedgePosition(t *testing.T) {
+	invariantNoSighting(t, "Rajab moon expected to be visible tonight", "", invariantLink)
+	invariantNoSighting(t, "Rajab moon not expected to be visible", "", invariantLink)
+	// Isolates the hedge check: "observed" is not one of the dispute gate's
+	// pending-decision forms ("to be visible/seen/sighted"), so only the
+	// hedge can reject this item — and only because no outcome precedes it.
+	invariantNoSighting(t, "Rajab moon expected to be observed in Pakistan, first day December 11", "", invariantLink)
+	invariantSighting(t, "Rajab moon sighted in Pakistan, Ramadan expected to start March 1", "", invariantLink, d11)
+}
+
+// Announcements from other countries are never evidence about Pakistan's
+// month start, whatever they say (#110). A foreign name in a Google News
+// outlet suffix is not the story: the suffix is stripped before the gate.
+func TestInvariantForeignAnnouncementsRejected(t *testing.T) {
+	for _, title := range []string{
+		"Rajab moon sighted in Saudi Arabia, first day December 11",
+		"Saudis announce Rajab moon sighted, first day December 11",
+		"Rajab moon sighted in the US, first Rajab on December 11",
+		"Rajab moon sighted in Turkey, first day December 11",
+	} {
+		invariantNoSighting(t, title, "", invariantLink)
+	}
+	invariantSighting(t, "Rajab moon sighted in Pakistan - Saudi Gazette", "",
+		"https://news.google.com/read/Cj04x", d11)
+}
+
+// A private committee's report is never the central announcement; the
+// summary is searched too, so a private committee quoted there vetoes a
+// headline that looks like an announcement.
+func TestInvariantPrivateCommitteeRejected(t *testing.T) {
+	for _, title := range []string{
+		"Popalzai committee announces Rajab moon sighted in Pakistan",
+		"Maulana Qasim Ali Khan: Rajab moon sighted in Pakistan",
+	} {
+		invariantNoSighting(t, title, "", invariantLink)
+	}
+	invariantNoSighting(t, "Rajab moon sighted in Pakistan",
+		"The Popalzai committee also reported a sighting.", invariantLink)
+}
+
+// A zonal report is not the central announcement; a headline referencing
+// the central committee — including the Urdu transliteration "Markazi" —
+// recalls zonal reports and still passes (#83, #109).
+func TestInvariantZonalGate(t *testing.T) {
+	invariantNoSighting(t, "Zonal committee reports Rajab moon sighted in Pakistan", "", invariantLink)
+	invariantSighting(t, "Central Ruet-e-Hilal Committee, after zonal reports, announces Rajab moon sighted in Pakistan", "", invariantLink, d11)
+	invariantSighting(t, "Markazi Ruet-e-Hilal Committee confirms zonal reports, Rajab moon sighted", "", invariantLink, d11)
+}
+
+// A city-scoped "not sighted" is an interim local report, and a city
+// committee's sighting report is not the central announcement. A national
+// scope or a central-committee reference lets them through, as do
+// separate clauses for the city and the committee word (#83, #109).
+func TestInvariantCityScopedGate(t *testing.T) {
+	invariantNoSighting(t, "Rajab moon not sighted in Karachi, first day December 12", "", invariantLink)
+	invariantNoSighting(t, "Rajab moon not sighted in Lahore, first day December 12", "", invariantLink)
+	invariantNoSighting(t, "Peshawar Ruet-e-Hilal Committee announces Rajab moon sighted", "", invariantLink)
+	invariantSighting(t, "Rajab moon not sighted in Pakistan", "", invariantLink, d12)
+	invariantSighting(t, "Rajab moon not sighted in Lahore, says the central Ruet committee", "", invariantLink, d12)
+	invariantSighting(t, "Central Ruet committee: Rajab moon sighted in Pakistan after Peshawar Ruet committee reports", "", invariantLink, d11)
+	invariantSighting(t, "Rajab moon sighted in Karachi, Ruet-e-Hilal Committee announces first day December 11", "", invariantLink, d11)
+}
