@@ -132,14 +132,23 @@ explicit date and a weekday, the explicit date wins. Each sighting in
 date can be checked against how it was read. An explicit date counts only
 when its clause (or the one immediately before it) is about a month start —
 a start cue, the watched month, Ruet/Hilal or Pakistan — so a bare date in
-an unrelated clause does not evidence a candidate.
+an unrelated clause does not evidence a candidate. Relative dates also
+resolve "today" and "yesterday" against the publish date, under the same
+start-cue-in-the-same-clause rule as weekdays. The direction reader accepts
+more than "sighted": "spotted"/"observed", past-tense "was seen" /
+"has been visible", and the noun "sighting" with an announcement verb
+("sighting announced"). A bare "moon sighting", "no evidence of a sighting",
+"fails to be sighted" or a future passive ("to be observed", "sighting to
+be announced") states no direction and fails closed, and a negation next to
+one of these outcome words ("not observed", "spotted nowhere") reads as not
+sighted.
 
 Google News is recognised by host (`news.google.com`), not by a substring in
 the URL. Its titles are stripped of the " - Outlet" suffix before reading and
 its summaries are never searched; an item in a Google News feed uses the outlet
-suffix as its publisher even when the link is a direct publisher URL. One known
-parser limit: a positive headline that says only "visible" without "sighted"
-states no direction.
+suffix as its publisher even when the link is a direct publisher URL. A
+present-tense "moon is visible" states no direction; only past-tense forms
+("was seen", "has been visible") do.
 
 The workflow makes one proposal per month, so a pull request you reject is not
 proposed again every hour. What happens next depends on the pull request:
