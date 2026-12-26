@@ -73,3 +73,108 @@ func TestInvariantDirectionSwapsCandidate(t *testing.T) {
 		}
 	}
 }
+
+// The family tests below pin whole classes of headline wording: every slot
+// in a family must produce the same verdict, so a new phrasing of a known
+// class cannot slip through. The golden corpus pins individual recorded
+// headlines; these tests pin the classes those headlines belong to.
+
+const invariantLink = "https://a/1"
+
+// invariantSighting requires the item to produce exactly one sighting for
+// want. For a date-less headline the candidate implies the direction: a
+// stated sighting survives only the 29-day candidate and a stated
+// non-sighting only the 30-day one, so the candidate check is also the
+// direction check.
+func invariantSighting(t *testing.T, title, summary, link string, want date.Date) {
+	t.Helper()
+	it := Item{Publisher: "a", Title: title, Link: link, Summary: summary}
+	got := Extract([]Item{it}, decCands, rajab)
+	if len(got) != 1 || got[0].Candidate != want {
+		t.Errorf("%q (summary %q): got %+v, want one sighting for %s", title, summary, got, want)
+	}
+}
+
+// invariantNoSighting requires the item to produce no sighting at all: a
+// gate rejected it, or its wording states no direction a match could rest
+// on.
+func invariantNoSighting(t *testing.T, title, summary, link string) {
+	t.Helper()
+	it := Item{Publisher: "a", Title: title, Link: link, Summary: summary}
+	if got := Extract([]Item{it}, decCands, rajab); len(got) != 0 {
+		t.Errorf("%q (summary %q): got %+v, want no sighting", title, summary, got)
+	}
+}
+
+// Every past-tense outcome form must read as a sighting, whatever the
+// verb: the class is "states the moon was seen", not one verb at a time.
+func TestInvariantSightedFormsAgree(t *testing.T) {
+	for _, title := range []string{
+		"Rajab moon spotted in Pakistan",
+		"Rajab moon observed in Pakistan",
+		"Rajab moon was seen in Pakistan",
+		"Rajab moon has been visible in Pakistan",
+		"Rajab moon sighting announced in Pakistan",
+	} {
+		invariantSighting(t, title, "", invariantLink, d11)
+	}
+}
+
+// Every negation form must read as not sighted: the plain negation of each
+// outcome word, "never", and the denial that places "nowhere" after the
+// outcome word (#95). The contraction and "no + moon word" forms are
+// pinned by TestInvariantDirectionSwapsCandidate.
+func TestInvariantNotSightedFormsAgree(t *testing.T) {
+	for _, title := range []string{
+		"Rajab moon not observed in Pakistan",
+		"Rajab moon not visible in Pakistan",
+		"Rajab moon not spotted in Pakistan",
+		"Rajab moon was never seen in Pakistan",
+		"Rajab moon sighted nowhere in Pakistan",
+	} {
+		invariantSighting(t, title, "", invariantLink, d12)
+	}
+}
+
+// Wordings that mention an outcome without stating one must produce no
+// sighting: a future passive, a planned announcement, a future passive
+// inside the announcement pair, or no-outcome wording sitting with the
+// outcome expression it governs. They fail closed; the month falls to the
+// overdue and catch-up path.
+func TestInvariantUnstatedOutcomesStateNoDirection(t *testing.T) {
+	for _, title := range []string{
+		"Rajab moon to be observed in Pakistan",
+		"Committee to announce Rajab moon sighting in Pakistan",
+		"Rajab moon sighting to be announced in Pakistan",
+		"Committee will announce Rajab moon sighting in Pakistan",
+		"No evidence of a Rajab moon sighting in Pakistan",
+		// rejected as a preview: "to be sighted" is tentative wording
+		"Rajab moon fails to be sighted in Pakistan",
+	} {
+		invariantNoSighting(t, title, "", invariantLink)
+	}
+}
+
+// "No doubt", "no dispute" and friends are intensifiers, not denials
+// (#52): they must not let "no" reach a moon word and flip a sighting.
+func TestInvariantFillerWordsAreNotDenials(t *testing.T) {
+	for _, title := range []string{
+		"No doubt Rajab moon sighted in Pakistan",
+		"No dispute as Rajab moon sighted in Pakistan",
+		"There is no question the Rajab moon was sighted in Pakistan",
+	} {
+		invariantSighting(t, title, "", invariantLink, d11)
+	}
+}
+
+// Wording about something else must not cancel a stated sighting: the
+// no-outcome reader is clause-scoped (#95), so "unable to" or "no evidence"
+// about another subject leaves the direction alone.
+func TestInvariantUnrelatedWordingDoesNotCancelDirection(t *testing.T) {
+	for _, title := range []string{
+		"Rajab moon sighted in Pakistan; officials were unable to attend the briefing",
+		"Rajab moon sighted in Pakistan; no evidence of problems at the briefing",
+	} {
+		invariantSighting(t, title, "", invariantLink, d11)
+	}
+}
