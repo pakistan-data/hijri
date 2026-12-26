@@ -1074,29 +1074,32 @@ func TestRejectedItems(t *testing.T) {
 // forecast. The current Rajab / Ruet-e-Hilal positive and negative cases must
 // keep working.
 func TestBodyEvidence(t *testing.T) {
-	monthRe := monthRegexp(rajab.Month)
 	cases := []struct {
-		name string
-		body string
-		want direction
+		name  string
+		body  string
+		month int
+		want  direction
 	}{
-		{"current sighted", "The Central Ruet-e-Hilal Committee announced the Rajab moon was sighted.", dirSighted},
-		{"current not-sighted", "The Rajab moon was not sighted in Pakistan.", dirNotSighted},
-		{"has-not-been preserved", "The Rajab moon has not been sighted in Pakistan.", dirNotSighted},
-		{"forecast will-not-be", "The Rajab moon will not be sighted in Pakistan tonight.", dirUnknown},
-		{"forecast will-not-be-visible", "The Rajab moon will not be visible in Pakistan tonight.", dirUnknown},
-		{"forecast contraction", "The Rajab moon won't be sighted in Pakistan tonight.", dirUnknown},
-		{"forecast can-not-be", "The Rajab moon can not be seen in Pakistan tonight.", dirUnknown},
-		{"wrong month", "Saudi Arabia: the Shawwal moon was sighted in Makkah.", dirUnknown},
-		{"foreign with watched month", "The Rajab moon was sighted in Saudi Arabia.", dirUnknown},
-		{"historical last year", "The Rajab moon was sighted last year.", dirUnknown},
-		{"historical ago", "The Rajab moon was sighted two days ago.", dirUnknown},
-		{"foreign with pakistan anchor", "While Saudi Arabia postponed, Pakistan sighted the Rajab moon.", dirSighted},
-		{"no watched month", "The moon was sighted.", dirUnknown},
-		{"empty", "", dirUnknown},
+		{"current sighted", "The Central Ruet-e-Hilal Committee announced the Rajab moon was sighted.", rajab.Month, dirSighted},
+		{"current not-sighted", "The Rajab moon was not sighted in Pakistan.", rajab.Month, dirNotSighted},
+		{"has-not-been preserved", "The Rajab moon has not been sighted in Pakistan.", rajab.Month, dirNotSighted},
+		{"recent announcement", "The Central Ruet-e-Hilal Committee announced minutes ago that the Rajab moon was sighted in Pakistan.", rajab.Month, dirSighted},
+		{"could-not report", "The committee announced that the Rajab moon could not be sighted in Pakistan.", rajab.Month, dirNotSighted},
+		{"forecast will-not-be", "The Rajab moon will not be sighted in Pakistan tonight.", rajab.Month, dirUnknown},
+		{"forecast will-not-be-visible", "The Rajab moon will not be visible in Pakistan tonight.", rajab.Month, dirUnknown},
+		{"forecast contraction", "The Rajab moon won't be sighted in Pakistan tonight.", rajab.Month, dirUnknown},
+		{"forecast can-not-be", "The Rajab moon can not be seen in Pakistan tonight.", rajab.Month, dirUnknown},
+		{"wrong month", "Saudi Arabia: the Shawwal moon was sighted in Makkah.", rajab.Month, dirUnknown},
+		{"foreign with watched month", "The Rajab moon was sighted in Saudi Arabia.", rajab.Month, dirUnknown},
+		{"historical last year", "The Rajab moon was sighted last year.", rajab.Month, dirUnknown},
+		{"foreign with pakistan anchor", "While Saudi Arabia postponed, Pakistan sighted the Rajab moon.", rajab.Month, dirSighted},
+		{"sha-ban straight apostrophe", "The Sha'ban moon was sighted in Pakistan.", 8, dirSighted},
+		{"sha-ban curly apostrophe", "The Sha’ban moon was sighted in Pakistan.", 8, dirSighted},
+		{"no watched month", "The moon was sighted.", rajab.Month, dirUnknown},
+		{"empty", "", rajab.Month, dirUnknown},
 	}
 	for _, c := range cases {
-		if got := bodyEvidence(c.body, monthRe); got != c.want {
+		if got := bodyEvidence(c.body, monthRegexp(c.month)); got != c.want {
 			t.Errorf("%s: bodyEvidence(%q) = %s, want %s", c.name, c.body, got, c.want)
 		}
 	}

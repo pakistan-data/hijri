@@ -108,11 +108,13 @@ var (
 		`|\b(?:sighted|sighting|seen|visible|spotted|observed)\b\W+nowhere\b`)
 	// bodyEvidence (the BodySays diagnostic) is stricter than sightingDirection:
 	// a body only corroborates the watched decision when it is not an explicit
-	// historical reference, and a not-sighted reading is discarded when a future
+	// historical reference ("last year" — but a "minutes ago" announcement is the
+	// current decision), and a not-sighted reading is discarded when a future
 	// auxiliary governs it into a forecast ("will not be sighted" predicts; "was
-	// not sighted" reports). Screening still uses the loose sightingDirection.
-	historicalRe  = regexp.MustCompile(`(?i)\b(?:last|previous|prior)\s+(?:year|month|week)\b|\bago\b`)
-	forecastNegRe = regexp.MustCompile(`(?i)\b(?:will|wo|can|ca|may|might|could|should|would|shall)\b\W+(?:\w+\W+){0,2}?\bnot\b\W+(?:\w+\W+){0,2}?\b(?:be|been)\b`)
+	// not sighted" and "could not be sighted" report). Screening still uses the
+	// loose sightingDirection.
+	historicalRe  = regexp.MustCompile(`(?i)\b(?:last|previous|prior)\s+(?:year|month|week)\b`)
+	forecastNegRe = regexp.MustCompile(`(?i)\b(?:will|wo|can|ca|may|might)\b\W+(?:\w+\W+){0,2}?\bnot\b\W+(?:\w+\W+){0,2}?\b(?:be|been)\b`)
 	// Contractions hide "not" from notSightedRe: "wasn't sighted" and
 	// "couldn't be seen" must read as not-sighted, not as sighted by the
 	// leftover "sighted"/"seen".
@@ -358,16 +360,17 @@ func sightingDirection(text string) direction {
 // bodyEvidence reads the direction the item's fetched article body states about
 // the watched decision, or dirUnknown. It backs the BodySays diagnostic and is
 // deliberately stricter than sightingDirection: the body must name the watched
-// month, must not be a foreign-only sighting, must not be an explicit historical
-// reference, and a not-sighted reading is dropped when a future auxiliary governs
-// it into a forecast. This keeps BodySays from corroborating the wrong decision
-// or a prediction. sightingDirection itself is unchanged — screening still reads
+// month (apostrophes normalized, so "Sha'ban" matches), must not be a
+// foreign-only sighting, must not be an explicit historical reference, and a
+// not-sighted reading is dropped when a future auxiliary governs it into a
+// forecast. This keeps BodySays from corroborating the wrong decision or a
+// prediction. sightingDirection itself is unchanged — screening still reads
 // direction the loose way.
 func bodyEvidence(body string, monthRe *regexp.Regexp) direction {
 	if body == "" {
 		return dirUnknown
 	}
-	if monthRe != nil && !monthRe.MatchString(body) {
+	if monthRe != nil && !monthRe.MatchString(apostrophes.Replace(body)) {
 		return dirUnknown
 	}
 	if namesForeignCountry(body) && !pakistanRe.MatchString(body) && !hilalRe.MatchString(body) {
