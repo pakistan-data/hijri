@@ -141,7 +141,8 @@ boundaries too, so a date in a later sentence does not inherit the
 headline's context; abbreviations ("Dec. 11") and dotted dates
 ("11.12.2026") stay whole. Relative dates also
 resolve "today" and "yesterday" against the publish date, under the same
-start-cue-in-the-same-clause rule as weekdays. The direction reader accepts
+start-cue-in-the-same-clause rule as weekdays; a negated mention ("not
+today") does not resolve to that day. The direction reader accepts
 more than "sighted": "spotted"/"observed", past-tense "was seen" /
 "has been visible", and the noun "sighting" with an announcement verb
 ("sighting announced"). A bare "moon sighting", no-outcome wording sitting

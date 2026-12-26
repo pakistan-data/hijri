@@ -201,6 +201,10 @@ var (
 	tomorrowRe  = regexp.MustCompile(`(?i)\b(day\s+after\s+)?tomorrow\b`)
 	todayRe     = regexp.MustCompile(`(?i)\btoday\b`)
 	yesterdayRe = regexp.MustCompile(`(?i)\byesterday\b`)
+	// A negation governing "today"/"yesterday" excludes that day: "first
+	// Rajab is not today but tomorrow" must not evidence the publish day.
+	// normalizeNegations runs first, so contractions are expanded here too.
+	negRelativeRe = regexp.MustCompile(`(?i)\b(?:not|never)\b(?:\W+\w+){0,2}?\W+(?:today|yesterday)\b`)
 	// "1st" is a start cue like "first": "1st Rajab on Sunday".
 	startCueRe = regexp.MustCompile(`(?i)\b(?:begin|begins|start|starts|commence|commences|fall|falls|observed|first|1st)\b`)
 	pakistanRe = regexp.MustCompile(`(?i)\bpakistan\b`)
@@ -292,10 +296,12 @@ func relativeMatch(text string, published time.Time, target date.Date) string {
 		// "today"/"yesterday" name the publish day itself, so they can
 		// match a candidate one day behind publication, which the
 		// 0-2-day window below excludes for weekdays and "tomorrow".
-		if todayRe.MatchString(clause) && pubDay == target {
+		// A negation governing them ("not today") excludes the day.
+		norm := normalizeNegations(clause)
+		if todayRe.MatchString(clause) && pubDay == target && !negRelativeRe.MatchString(norm) {
 			return "today"
 		}
-		if yesterdayRe.MatchString(clause) && pubDay.AddDays(-1) == target {
+		if yesterdayRe.MatchString(clause) && pubDay.AddDays(-1) == target && !negRelativeRe.MatchString(norm) {
 			return "yesterday"
 		}
 		if ahead < 0 || ahead > 2 {

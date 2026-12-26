@@ -207,6 +207,21 @@ func TestExtractTodayAndYesterday(t *testing.T) {
 	if len(got) != 1 || got[0].Candidate != d11 || got[0].Rule != "relative-date" {
 		t.Fatalf("yesterday: got %+v, want one relative-date sighting for %s", got, d11)
 	}
+	// A negated mention does not resolve: "not today" published on the
+	// first day itself must not evidence that day through the
+	// relative-date rule, in either spelling.
+	for _, title := range []string{
+		"Rajab moon sighted in Pakistan, first Rajab is not today but tomorrow",
+		"Rajab moon sighted in Pakistan, first Rajab isn't today",
+	} {
+		items = []Item{{Publisher: "a", Title: title,
+			Link: "https://a/1", Published: time.Date(2026, 12, 11, 9, 0, 0, 0, pktLoc)}}
+		for _, s := range Extract(items, decCands, rajab) {
+			if s.Candidate == d11 && s.Rule == "relative-date" {
+				t.Fatalf("%q evidenced %s through the relative-date rule: %+v", title, d11, s)
+			}
+		}
+	}
 }
 
 // A sentence end separates clauses even without clause punctuation: a date
