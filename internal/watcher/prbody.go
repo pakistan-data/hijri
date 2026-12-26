@@ -140,7 +140,7 @@ func (r *RunResult) PRBody() string {
 			}
 		}
 		if anyBody {
-			b.WriteString("\"body states …\" marks an item dropped on its headline whose fetched article states that outcome — a possible false negative, worth a check.\n")
+			b.WriteString("\"body states …\" marks a rejected item whose fetched article states that outcome — a possible false negative worth a check.\n")
 		}
 		for _, rej := range r.Rejected {
 			reason := rej.Reason

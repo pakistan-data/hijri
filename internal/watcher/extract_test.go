@@ -1067,6 +1067,41 @@ func TestRejectedItems(t *testing.T) {
 	}
 }
 
+// TestBodyEvidence pins the scoping that keeps BodySays from corroborating the
+// wrong decision: the body must name the watched month, must not be a
+// foreign-only sighting, must not be an explicit historical reference, and a
+// not-sighted reading is dropped when a future auxiliary governs it into a
+// forecast. The current Rajab / Ruet-e-Hilal positive and negative cases must
+// keep working.
+func TestBodyEvidence(t *testing.T) {
+	monthRe := monthRegexp(rajab.Month)
+	cases := []struct {
+		name string
+		body string
+		want direction
+	}{
+		{"current sighted", "The Central Ruet-e-Hilal Committee announced the Rajab moon was sighted.", dirSighted},
+		{"current not-sighted", "The Rajab moon was not sighted in Pakistan.", dirNotSighted},
+		{"has-not-been preserved", "The Rajab moon has not been sighted in Pakistan.", dirNotSighted},
+		{"forecast will-not-be", "The Rajab moon will not be sighted in Pakistan tonight.", dirUnknown},
+		{"forecast will-not-be-visible", "The Rajab moon will not be visible in Pakistan tonight.", dirUnknown},
+		{"forecast contraction", "The Rajab moon won't be sighted in Pakistan tonight.", dirUnknown},
+		{"forecast can-not-be", "The Rajab moon can not be seen in Pakistan tonight.", dirUnknown},
+		{"wrong month", "Saudi Arabia: the Shawwal moon was sighted in Makkah.", dirUnknown},
+		{"foreign with watched month", "The Rajab moon was sighted in Saudi Arabia.", dirUnknown},
+		{"historical last year", "The Rajab moon was sighted last year.", dirUnknown},
+		{"historical ago", "The Rajab moon was sighted two days ago.", dirUnknown},
+		{"foreign with pakistan anchor", "While Saudi Arabia postponed, Pakistan sighted the Rajab moon.", dirSighted},
+		{"no watched month", "The moon was sighted.", dirUnknown},
+		{"empty", "", dirUnknown},
+	}
+	for _, c := range cases {
+		if got := bodyEvidence(c.body, monthRe); got != c.want {
+			t.Errorf("%s: bodyEvidence(%q) = %s, want %s", c.name, c.body, got, c.want)
+		}
+	}
+}
+
 // TestRejectedItemsBodyEvidence checks that a rejected item whose fetched body
 // states an outcome is flagged with that direction (BodySays), so a possible
 // false negative reaches a human. The item stays rejected — screening is not
