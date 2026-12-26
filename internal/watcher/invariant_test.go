@@ -157,11 +157,13 @@ func TestInvariantUnstatedOutcomesStateNoDirection(t *testing.T) {
 
 // "No doubt", "no dispute" and friends are intensifiers, not denials
 // (#52): they must not let "no" reach a moon word and flip a sighting.
+// Each title keeps the filler exactly one word from the moon word — the
+// form the rule must block — so the test fails if the stripping is removed.
 func TestInvariantFillerWordsAreNotDenials(t *testing.T) {
 	for _, title := range []string{
-		"No doubt Rajab moon sighted in Pakistan",
-		"No dispute as Rajab moon sighted in Pakistan",
-		"There is no question the Rajab moon was sighted in Pakistan",
+		"No doubt moon sighted in Pakistan for Rajab",
+		"No dispute moon sighted in Pakistan for Rajab",
+		"There is no question moon sighted in Pakistan for Rajab",
 	} {
 		invariantSighting(t, title, "", invariantLink, d11)
 	}
@@ -193,7 +195,10 @@ func TestInvariantForecastClauseScoping(t *testing.T) {
 		invariantSighting(t, title, "", invariantLink, d11)
 	}
 	for _, title := range []string{
-		base + "; Suparco predicts the Rajab moon will not be visible",
+		// Positive forecast on purpose: a negative one ("will not be
+		// visible") flips the direction and is blocked by the date
+		// contradiction anyway, so it would not pin the forecast gate.
+		base + "; Suparco predicts a clear night for the Rajab moon",
 		base + ", the chances of the Rajab moon being sighted are unlikely",
 		// "cannot" normalises to "can not", which the forecast gate reads
 		// as a prediction (the golden corpus pins "can't be seen" the same
@@ -252,10 +257,10 @@ func TestInvariantMeetingWording(t *testing.T) {
 func TestInvariantPreDecisionAndQuestionWordings(t *testing.T) {
 	for _, title := range []string{
 		"Rajab moon not sighted yet in Pakistan",
-		"The search for the Rajab moon continues, so far no report",
+		"The search for the Rajab moon continues, so far no announcement, first day December 11",
 		"Will the Rajab moon be sighted in Pakistan today?",
-		"If the Rajab moon is sighted, Ramadan begins tomorrow",
-		"Whether the Rajab moon is visible or not, the committee decides",
+		"If the Rajab moon is sighted in Pakistan, Ramadan begins tomorrow",
+		"Whether the Rajab moon is visible or not, the first day is December 11",
 	} {
 		invariantNoSighting(t, title, "", invariantLink)
 	}
@@ -266,6 +271,10 @@ func TestInvariantPreDecisionAndQuestionWordings(t *testing.T) {
 func TestInvariantHedgePosition(t *testing.T) {
 	invariantNoSighting(t, "Rajab moon expected to be visible tonight", "", invariantLink)
 	invariantNoSighting(t, "Rajab moon not expected to be visible", "", invariantLink)
+	// Isolates the hedge check: "observed" is not one of the dispute gate's
+	// pending-decision forms ("to be visible/seen/sighted"), so only the
+	// hedge can reject this item — and only because no outcome precedes it.
+	invariantNoSighting(t, "Rajab moon expected to be observed in Pakistan, first day December 11", "", invariantLink)
 	invariantSighting(t, "Rajab moon sighted in Pakistan, Ramadan expected to start March 1", "", invariantLink, d11)
 }
 
@@ -274,8 +283,8 @@ func TestInvariantHedgePosition(t *testing.T) {
 // outlet suffix is not the story: the suffix is stripped before the gate.
 func TestInvariantForeignAnnouncementsRejected(t *testing.T) {
 	for _, title := range []string{
-		"Rajab moon sighted in Saudi Arabia",
-		"Saudis announce Rajab moon sighted",
+		"Rajab moon sighted in Saudi Arabia, first day December 11",
+		"Saudis announce Rajab moon sighted, first day December 11",
 		"Rajab moon sighted in the US, first Rajab on December 11",
 		"Rajab moon sighted in Turkey, first day December 11",
 	} {
@@ -291,7 +300,7 @@ func TestInvariantForeignAnnouncementsRejected(t *testing.T) {
 func TestInvariantPrivateCommitteeRejected(t *testing.T) {
 	for _, title := range []string{
 		"Popalzai committee announces Rajab moon sighted in Pakistan",
-		"Maulana Qasim Ali Khan: Rajab moon sighted",
+		"Maulana Qasim Ali Khan: Rajab moon sighted in Pakistan",
 	} {
 		invariantNoSighting(t, title, "", invariantLink)
 	}
@@ -313,8 +322,8 @@ func TestInvariantZonalGate(t *testing.T) {
 // scope or a central-committee reference lets them through, as do
 // separate clauses for the city and the committee word (#83, #109).
 func TestInvariantCityScopedGate(t *testing.T) {
-	invariantNoSighting(t, "Rajab moon not sighted in Karachi", "", invariantLink)
-	invariantNoSighting(t, "Rajab moon not sighted in Lahore", "", invariantLink)
+	invariantNoSighting(t, "Rajab moon not sighted in Karachi, first day December 12", "", invariantLink)
+	invariantNoSighting(t, "Rajab moon not sighted in Lahore, first day December 12", "", invariantLink)
 	invariantNoSighting(t, "Peshawar Ruet-e-Hilal Committee announces Rajab moon sighted", "", invariantLink)
 	invariantSighting(t, "Rajab moon not sighted in Pakistan", "", invariantLink, d12)
 	invariantSighting(t, "Rajab moon not sighted in Lahore, says the central Ruet committee", "", invariantLink, d12)
