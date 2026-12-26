@@ -11,8 +11,10 @@ package watcher
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"slices"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -20,6 +22,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/pakistan-data/hijri/internal/date"
+	"github.com/pakistan-data/hijri/internal/httpsurl"
 	"github.com/pakistan-data/hijri/internal/overrides"
 )
 
@@ -30,6 +33,14 @@ type Item struct {
 	Published time.Time `json:"published"`
 	Publisher string    `json:"publisher"`
 	Summary   string    `json:"summary,omitempty"`
+	// SummarySource records which feed field Summary came from:
+	// "description" (the RSS description) or "content" (content:encoded,
+	// used only when the description is empty).
+	SummarySource string `json:"summary_source,omitempty"`
+	// Body is the lead text of the linked article, fetched for candidate
+	// items (see enrichWithBodies). It is searched like a summary, so a
+	// headline alone is no longer the whole evidence for such items.
+	Body string `json:"body,omitempty"`
 }
 
 type FeedResult struct {
@@ -163,13 +174,23 @@ func (w *Watcher) Run(ctx context.Context, set *overrides.Set, now time.Time) (*
 				if pub != nil {
 					pt = pub.UTC()
 				}
+				// content:encoded carries the article body on many feeds;
+				// use it when the description is empty instead of discarding
+				// the best evidence the feed offered.
+				summary, source := it.Description, ""
+				if strings.TrimSpace(summary) != "" {
+					source = "description"
+				} else if strings.TrimSpace(it.Content) != "" {
+					summary, source = it.Content, "content"
+				}
 				items = append(items, Item{
-					FeedTitle: feed.Title,
-					Title:     it.Title,
-					Link:      it.Link,
-					Published: pt,
-					Publisher: extractPublisher(it, f.Publisher),
-					Summary:   it.Description,
+					FeedTitle:     feed.Title,
+					Title:         it.Title,
+					Link:          it.Link,
+					Published:     pt,
+					Publisher:     extractPublisher(it, f.Publisher),
+					Summary:       summary,
+					SummarySource: source,
 				})
 			}
 			return nil
@@ -216,6 +237,21 @@ func (w *Watcher) Run(ctx context.Context, set *overrides.Set, now time.Time) (*
 		fresh, excluded = itemsBetween(items, from, to)
 	} else {
 		fresh, excluded = freshItems(items, now, last.Start)
+	}
+
+	// Read the article behind candidate items so extraction is not decided
+	// by a truncated headline alone. Best-effort: a failed fetch leaves the
+	// item headline-only, which the evidence tiers handle downstream.
+	fresh = w.enrichWithBodies(ctx, fresh, monthRegexp(watched.Month))
+	// fresh holds copies of items; carry the fetched bodies back so
+	// run.json shows the evidence extraction actually used.
+	for j := range items {
+		for k := range fresh {
+			if items[j].Link == fresh[k].Link && items[j].Publisher == fresh[k].Publisher {
+				items[j].Body = fresh[k].Body
+				break
+			}
+		}
 	}
 
 	// With fewer than two fresh publishers the two-source rule can never be
@@ -378,6 +414,50 @@ func extractPublisher(item *gofeed.Item, feedPublisher string) string {
 		return outlet
 	}
 	return "Google News"
+}
+
+// articleCandidate reports whether an item is worth fetching: a direct,
+// usable link and moon-sighting text naming the watched month or
+// Ruet/Hilal. Google News redirects are never fetched — their items stay
+// headline-only and the proposal stays a draft for link replacement.
+func articleCandidate(it Item, monthRe *regexp.Regexp) bool {
+	if isGoogleLink(it.Link) || httpsurl.Validate(it.Link) != nil {
+		return false
+	}
+	text := it.Title + " " + it.Summary
+	if !hasSightingKeyword(strings.ToLower(text)) {
+		return false
+	}
+	return (monthRe != nil && monthRe.MatchString(apostrophes.Replace(text))) ||
+		hilalRe.MatchString(text)
+}
+
+// enrichWithBodies fetches the linked article for each candidate item and
+// records its lead text in Item.Body. Failures are ignored: the item is
+// then decided on its headline and summary as before.
+func (w *Watcher) enrichWithBodies(ctx context.Context, items []Item, monthRe *regexp.Regexp) []Item {
+	g, gctx := errgroup.WithContext(ctx)
+	g.SetLimit(4)
+	for i := range items {
+		if !articleCandidate(items[i], monthRe) {
+			continue
+		}
+		i := i
+		g.Go(func() error {
+			fctx, cancel := context.WithTimeout(gctx, 10*time.Second)
+			defer cancel()
+			body, err := w.fetcher.Fetch(fctx, items[i].Link)
+			if err != nil {
+				return nil
+			}
+			if text := extractArticleText(body); text != "" {
+				items[i].Body = text
+			}
+			return nil
+		})
+	}
+	_ = g.Wait()
+	return items
 }
 
 // maxItemAge bounds how old an article may be to count as a sighting. The

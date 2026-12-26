@@ -23,6 +23,9 @@ func feedsAt(queries *[]string) Fetcher {
 			return fixture("a", "https://a.example/article"), nil
 		case "https://b.example/feed":
 			return fixture("b", "https://b.example/article"), nil
+		case "https://a.example/article", "https://b.example/article":
+			// Body enrichment fetches article URLs; they are not searches.
+			return []byte(`<rss version="2.0"><channel><title>a</title></channel></rss>`), nil
 		}
 		parsed, err := url.Parse(u)
 		if err != nil {

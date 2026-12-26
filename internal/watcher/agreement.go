@@ -116,10 +116,38 @@ func hasDirection(s Sighting) bool {
 	return s.Direction == dirSighted.String() || s.Direction == dirNotSighted.String()
 }
 
+// evidenceRank orders sightings by how directly they state the date:
+// article body, explicit date, relative date, direction alone.
+func evidenceRank(s Sighting) int {
+	switch s.Evidence {
+	case "body":
+		return 3
+	case "explicit-date":
+		return 2
+	case "relative-date":
+		return 1
+	case "direction-only":
+		return 0
+	}
+	switch s.Rule {
+	case "explicit-date":
+		return 2
+	case "relative-date":
+		return 1
+	case "direction-only":
+		return 0
+	}
+	return -1
+}
+
 // betterSighting reports whether s should replace cur as a publisher's
 // representative. Only direction-stating sightings are counted, so this
-// decides between those: a direct link beats a Google News redirect.
+// decides between those: stronger evidence wins, and a direct link
+// beats a Google News redirect at equal strength.
 func betterSighting(s, cur Sighting) bool {
+	if evidenceRank(s) != evidenceRank(cur) {
+		return evidenceRank(s) > evidenceRank(cur)
+	}
 	return isGoogleLink(cur.Item.Link) && !isGoogleLink(s.Item.Link)
 }
 

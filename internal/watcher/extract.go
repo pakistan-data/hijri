@@ -39,6 +39,12 @@ type Sighting struct {
 	// Rule names the match rule that produced the sighting; see the rules
 	// in engine.go.
 	Rule string `json:"rule"`
+	// Evidence is "body" when the matched text itself came from the fetched
+	// article lead rather than the headline or summary, and otherwise the
+	// rule name: "explicit-date" states the date, "relative-date" derives it
+	// from the publish date, and "direction-only" infers it from the outcome
+	// alone.
+	Evidence string `json:"evidence"`
 }
 
 // pktLoc is a fixed zone: Pakistan has no DST, and this avoids needing tzdata.
@@ -429,7 +435,10 @@ func screen(item Item, monthRe *regexp.Regexp) (title, text string, mentionedMon
 	}
 	text = title
 	if !isGoogleLink(item.Link) {
-		text += " " + stripTags(item.Summary)
+		// Body was fetched only for direct links, so it belongs with the
+		// summary: the article's lead states the outcome the headline may
+		// compress. Google News items never carry one.
+		text += " " + stripTags(item.Summary) + " " + stripTags(item.Body)
 	}
 	// The gates are an ordered switch: the first check to fire sets the
 	// item's reason, so an item that trips several checks is reported under
