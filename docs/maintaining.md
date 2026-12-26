@@ -158,9 +158,10 @@ not cancel a stated sighting.
 Google News is recognised by host (`news.google.com`), not by a substring in
 the URL. Its titles are stripped of the " - Outlet" suffix before reading and
 its summaries are never searched; an item in a Google News feed uses the outlet
-suffix as its publisher even when the link is a direct publisher URL. A
-present-tense "moon is visible" states no direction; only past-tense forms
-("was seen", "has been visible") do.
+suffix as its publisher even when the link is a direct publisher URL, falling
+back to the link's host when the suffix heuristic fails (a direct URL names
+its outlet unambiguously). A present-tense "moon is visible" states no
+direction; only past-tense forms ("was seen", "has been visible") do.
 
 The workflow makes one proposal per month, so a pull request you reject is not
 proposed again every hour. What happens next depends on the pull request:
