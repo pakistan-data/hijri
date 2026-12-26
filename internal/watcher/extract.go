@@ -39,6 +39,11 @@ type Sighting struct {
 	// Rule names the match rule that produced the sighting; see the rules
 	// in engine.go.
 	Rule string `json:"rule"`
+	// Evidence is "body" when the linked article was fetched and its lead
+	// text was searched, and otherwise the rule name: "explicit-date"
+	// states the date, "relative-date" derives it from the publish date,
+	// and "direction-only" infers it from the outcome alone.
+	Evidence string `json:"evidence"`
 }
 
 // pktLoc is a fixed zone: Pakistan has no DST, and this avoids needing tzdata.

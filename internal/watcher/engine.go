@@ -170,10 +170,14 @@ func Extract(items []Item, cands []Candidate, month overrides.HijriMonth) []Sigh
 				}
 			}
 			if matched != "" {
+				evidence := ruleName
+				if item.Body != "" {
+					evidence = "body"
+				}
 				out = append(out, Sighting{
 					Item: item, Candidate: t.c.Date,
 					MatchedStr: matched, Direction: f.direction.String(),
-					Rule: ruleName,
+					Rule: ruleName, Evidence: evidence,
 				})
 			}
 		}

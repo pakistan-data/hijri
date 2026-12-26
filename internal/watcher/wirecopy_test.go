@@ -9,6 +9,7 @@ func wireSighting(pub, title, summary string) Sighting {
 	return Sighting{
 		Item:      Item{Publisher: pub, Title: title, Summary: summary, Link: "https://" + pub + "/1"},
 		Candidate: d11, Direction: "sighted",
+		Rule: "explicit-date", Evidence: "explicit-date",
 	}
 }
 
