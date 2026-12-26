@@ -100,9 +100,13 @@ announcement that recalls a fake claim in its headline is rejected too, and
 the month falls back to the overdue and catch-up path. Both gates are
 clause-scoped: forecast and dispute wording vetoes only when it sits in a
 clause about the watched month's outcome (an outcome word, the month, or
-Ruet/Hilal — or the clause right after a bare attribution such as "PMD:"),
-so a forecast clause about the sky or a dispute about another subject does
-not reject a reported outcome stated elsewhere in the headline. Two more gates guard
+Ruet/Hilal), when a bare attribution clause ("PMD") introduces such a
+clause, or — for disputes only — when it qualifies the relevant clause
+immediately before it ("… moon sighted in Pakistan; reports unconfirmed"),
+because a dispute trailing a claim disputes it. A full proposition never
+inherits relevance, so a forecast clause about the sky or a dispute about
+another subject does not reject a reported outcome stated elsewhere in the
+headline, in either clause order. Two more gates guard
 the source itself. A headline naming a **zonal** body is rejected unless it
 also references the **central** committee — a genuine central announcement
 that recalls zonal reports still passes. And a "not sighted" headline scoped

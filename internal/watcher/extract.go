@@ -513,22 +513,44 @@ func clauseRelevant(clause string, monthRe *regexp.Regexp) bool {
 }
 
 // anyRelevantClause reports whether re matches in any clause of text that
-// is about the watched month's outcome (see clauseRelevant). A bare
-// attribution clause ("PMD:", "Committee denial:") counts when the next
-// clause is relevant: the colon separates the source from the claim, not
-// two propositions.
-func anyRelevantClause(re *regexp.Regexp, text string, monthRe *regexp.Regexp) bool {
+// is about the watched month's outcome (see clauseRelevant). Two
+// carry-overs extend relevance to a matching clause that names no outcome
+// of its own: a bare attribution ("PMD", "Suparco says") counts when the
+// clause it introduces is relevant — it separates the source from the
+// claim, not two propositions — and, when bindBack is set, a clause that
+// qualifies the clause before it ("… moon sighted in Pakistan; reports
+// unconfirmed") binds back to that claim, because a dispute trailing a
+// claim disputes it. A full proposition in any other clause never
+// inherits relevance: a forecast about the sky or a dispute about another
+// subject must not veto a reported outcome stated elsewhere in the
+// headline, in either clause order.
+func anyRelevantClause(re *regexp.Regexp, text string, monthRe *regexp.Regexp, bindBack bool) bool {
 	clauses := clauseRe.Split(text, -1)
 	for i, clause := range clauses {
 		if !re.MatchString(clause) {
 			continue
 		}
-		if clauseRelevant(clause, monthRe) ||
-			(i+1 < len(clauses) && clauseRelevant(clauses[i+1], monthRe)) {
+		if clauseRelevant(clause, monthRe) {
+			return true
+		}
+		if i+1 < len(clauses) && bareAttribution(clause) &&
+			clauseRelevant(clauses[i+1], monthRe) {
+			return true
+		}
+		if bindBack && i > 0 && clauseRelevant(clauses[i-1], monthRe) {
 			return true
 		}
 	}
 	return false
+}
+
+// bareAttribution reports whether a clause names a source without stating
+// a proposition of its own: "PMD", "Suparco says", "Committee denial". A
+// clause with a verb of its own ("Suparco predicted clear skies") is a
+// proposition about something and never inherits relevance from the clause
+// it precedes.
+func bareAttribution(clause string) bool {
+	return len(strings.Fields(clause)) <= 2
 }
 
 // screen applies the context gates to one item. It returns the headline
@@ -572,7 +594,7 @@ func screen(item Item, monthRe *regexp.Regexp) (title, text string, mentionedMon
 		// reports and still passes
 		return title, text, false, reasonZonal
 	case tentativeTitleRe.MatchString(title) || strings.Contains(title, "?") || tentativeRe.MatchString(text) || meetingPreview(title, text) ||
-		anyRelevantClause(forecastRe, norm, monthRe) || anyRelevantClause(disputeRe, title, monthRe) || preDecisionRe.MatchString(norm) ||
+		anyRelevantClause(forecastRe, norm, monthRe, false) || anyRelevantClause(disputeRe, title, monthRe, true) || preDecisionRe.MatchString(norm) ||
 		questionStartRe.MatchString(title) || hedgedPreview(title, text):
 		return title, text, false, reasonPreview
 	case sightingDirection(title) != dirUnknown && cityCommitteeMentioned(title) &&

@@ -219,13 +219,36 @@ func TestExtractDateNeedsStartContext(t *testing.T) {
 }
 
 // Forecast wording in a clause about something else must not veto a
-// reported outcome stated in another clause.
+// reported outcome stated in another clause, in either order: a bare
+// attribution carries relevance forward, but a proposition does not.
 func TestScreenForecastClauseAboutOtherThings(t *testing.T) {
 	monthRe := monthRegexp(rajab.Month)
 	it := Item{Title: "Rajab moon sighted in Pakistan, first day December 11; Suparco had predicted clear skies",
 		Link: "https://a.example/x"}
 	if _, _, _, reason := screen(it, monthRe); reason != "" {
 		t.Errorf("forecast clause about the sky rejected item as %q", reason)
+	}
+	it = Item{Title: "Suparco predicted clear skies; Rajab moon sighted in Pakistan, first day December 11",
+		Link: "https://a.example/y"}
+	if _, _, _, reason := screen(it, monthRe); reason != "" {
+		t.Errorf("forecast clause ahead of the outcome rejected item as %q", reason)
+	}
+}
+
+// A dispute trailing a relevant claim binds back to it and vetoes; a
+// dispute about something else, separated from the claim by another
+// proposition, does not.
+func TestScreenDisputeBinding(t *testing.T) {
+	monthRe := monthRegexp(rajab.Month)
+	it := Item{Title: "Rajab moon sighted in Pakistan; reports unconfirmed",
+		Link: "https://a.example/x"}
+	if _, _, _, reason := screen(it, monthRe); reason == "" {
+		t.Error("trailing dispute qualifier passed screening, want a preview rejection")
+	}
+	it = Item{Title: "Rajab moon sighted in Pakistan; economy improves; officials deny inflation claims",
+		Link: "https://a.example/y"}
+	if _, _, _, reason := screen(it, monthRe); reason != "" {
+		t.Errorf("unrelated dispute rejected item as %q", reason)
 	}
 }
 
