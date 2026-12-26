@@ -268,3 +268,56 @@ func TestInvariantHedgePosition(t *testing.T) {
 	invariantNoSighting(t, "Rajab moon not expected to be visible", "", invariantLink)
 	invariantSighting(t, "Rajab moon sighted in Pakistan, Ramadan expected to start March 1", "", invariantLink, d11)
 }
+
+// Announcements from other countries are never evidence about Pakistan's
+// month start, whatever they say (#110). A foreign name in a Google News
+// outlet suffix is not the story: the suffix is stripped before the gate.
+func TestInvariantForeignAnnouncementsRejected(t *testing.T) {
+	for _, title := range []string{
+		"Rajab moon sighted in Saudi Arabia",
+		"Saudis announce Rajab moon sighted",
+		"Rajab moon sighted in the US, first Rajab on December 11",
+		"Rajab moon sighted in Turkey, first day December 11",
+	} {
+		invariantNoSighting(t, title, "", invariantLink)
+	}
+	invariantSighting(t, "Rajab moon sighted in Pakistan - Saudi Gazette", "",
+		"https://news.google.com/read/Cj04x", d11)
+}
+
+// A private committee's report is never the central announcement; the
+// summary is searched too, so a private committee quoted there vetoes a
+// headline that looks like an announcement.
+func TestInvariantPrivateCommitteeRejected(t *testing.T) {
+	for _, title := range []string{
+		"Popalzai committee announces Rajab moon sighted in Pakistan",
+		"Maulana Qasim Ali Khan: Rajab moon sighted",
+	} {
+		invariantNoSighting(t, title, "", invariantLink)
+	}
+	invariantNoSighting(t, "Rajab moon sighted in Pakistan",
+		"The Popalzai committee also reported a sighting.", invariantLink)
+}
+
+// A zonal report is not the central announcement; a headline referencing
+// the central committee — including the Urdu transliteration "Markazi" —
+// recalls zonal reports and still passes (#83, #109).
+func TestInvariantZonalGate(t *testing.T) {
+	invariantNoSighting(t, "Zonal committee reports Rajab moon sighted in Pakistan", "", invariantLink)
+	invariantSighting(t, "Central Ruet-e-Hilal Committee, after zonal reports, announces Rajab moon sighted in Pakistan", "", invariantLink, d11)
+	invariantSighting(t, "Markazi Ruet-e-Hilal Committee confirms zonal reports, Rajab moon sighted", "", invariantLink, d11)
+}
+
+// A city-scoped "not sighted" is an interim local report, and a city
+// committee's sighting report is not the central announcement. A national
+// scope or a central-committee reference lets them through, as do
+// separate clauses for the city and the committee word (#83, #109).
+func TestInvariantCityScopedGate(t *testing.T) {
+	invariantNoSighting(t, "Rajab moon not sighted in Karachi", "", invariantLink)
+	invariantNoSighting(t, "Rajab moon not sighted in Lahore", "", invariantLink)
+	invariantNoSighting(t, "Peshawar Ruet-e-Hilal Committee announces Rajab moon sighted", "", invariantLink)
+	invariantSighting(t, "Rajab moon not sighted in Pakistan", "", invariantLink, d12)
+	invariantSighting(t, "Rajab moon not sighted in Lahore, says the central Ruet committee", "", invariantLink, d12)
+	invariantSighting(t, "Central Ruet committee: Rajab moon sighted in Pakistan after Peshawar Ruet committee reports", "", invariantLink, d11)
+	invariantSighting(t, "Rajab moon sighted in Karachi, Ruet-e-Hilal Committee announces first day December 11", "", invariantLink, d11)
+}
