@@ -429,7 +429,10 @@ func screen(item Item, monthRe *regexp.Regexp) (title, text string, mentionedMon
 	}
 	text = title
 	if !isGoogleLink(item.Link) {
-		text += " " + stripTags(item.Summary)
+		// Body was fetched only for direct links, so it belongs with the
+		// summary: the article's lead states the outcome the headline may
+		// compress. Google News items never carry one.
+		text += " " + stripTags(item.Summary) + " " + stripTags(item.Body)
 	}
 	// The gates are an ordered switch: the first check to fire sets the
 	// item's reason, so an item that trips several checks is reported under

@@ -1,0 +1,85 @@
+package watcher
+
+import (
+	"context"
+	"strings"
+	"testing"
+)
+
+// The run fetches the linked article for candidate items and records its
+// lead text. Here the feed item states no date at all: only the article
+// names the first day, so the proposal rests on body evidence, not on
+// inferring the date from the outcome.
+func TestRunFetchesArticleBody(t *testing.T) {
+	headlineOnly := func(pub string) []byte {
+		return []byte(`<?xml version="1.0"?><rss version="2.0"><channel><title>` + pub + `</title><item>
+			<title>Rajab moon sighted in Pakistan</title>
+			<link>https://` + pub + `/article</link>
+			<pubDate>Thu, 10 Dec 2026 18:00:00 +0500</pubDate>
+			<description>Ruet-e-Hilal Committee announces the sighting.</description>
+			</item></channel></rss>`)
+	}
+	fetcher := fetchFunc(func(u string) ([]byte, error) {
+		switch {
+		case strings.HasSuffix(u, "/feed"):
+			pub := "a.example"
+			if strings.Contains(u, "b.example") {
+				pub = "b.example"
+			}
+			return headlineOnly(pub), nil
+		case strings.HasSuffix(u, "/article"):
+			return []byte(`<html><body><p>The Central Ruet-e-Hilal Committee announced
+				that the Rajab moon had been sighted in Pakistan. The first day of
+				Rajab will fall on Friday, December 11.</p></body></html>`), nil
+		}
+		return []byte(`<rss version="2.0"><channel><title>q</title></channel></rss>`), nil
+	})
+	res, err := NewWatcher(twoFeedConfig(), fetcher).Run(context.Background(), testSet(t), dueNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Status != "proposed" || res.Agreement == nil {
+		t.Fatalf("status = %q, want proposed with body evidence", res.Status)
+	}
+	if res.Agreement.Date.String() != "2026-12-11" {
+		t.Errorf("date = %s, want 2026-12-11 from the article body", res.Agreement.Date)
+	}
+	found := false
+	for _, it := range res.Items {
+		if it.Body != "" {
+			found = true
+			if !strings.Contains(it.Body, "Central Ruet-e-Hilal Committee") {
+				t.Errorf("Body = %q", it.Body)
+			}
+		}
+	}
+	if !found {
+		t.Error("no item carried a fetched Body")
+	}
+}
+
+// content:encoded is used as the summary when the description is empty.
+func TestRunUsesContentEncoded(t *testing.T) {
+	feed := `<?xml version="1.0"?><rss version="2.0"><channel><title>a</title><item>
+		<title>Moon sighted for Rajab, first day December 11</title>
+		<link>https://a.example/article</link>
+		<pubDate>Thu, 10 Dec 2026 18:00:00 +0500</pubDate>
+		<content:encoded><![CDATA[Ruet-e-Hilal Committee announces moon sighted for Rajab.]]></content:encoded>
+		</item></channel></rss>`
+	res, err := NewWatcher(twoFeedConfig(), fetchFunc(func(u string) ([]byte, error) {
+		if strings.HasSuffix(u, "/feed") {
+			return []byte(feed), nil
+		}
+		return []byte(`<rss version="2.0"><channel><title>q</title></channel></rss>`), nil
+	})).Run(context.Background(), testSet(t), dueNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, it := range res.Items {
+		if strings.Contains(it.Link, "/article") {
+			if it.SummarySource != "content" || !strings.Contains(it.Summary, "announces moon sighted") {
+				t.Errorf("item = %+v, want content:encoded summary", it)
+			}
+		}
+	}
+}

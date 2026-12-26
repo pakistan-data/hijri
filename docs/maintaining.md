@@ -61,7 +61,13 @@ that notice, re-enable it (Actions → Watch → Enable workflow).
    day 29; the catch-up runs pick those up. Items published before 17:00 PKT
    on day 29 never count: the committee has not met yet.
 2. It reads the feeds in `feeds.yaml` plus Google News searches and extracts
-   what each headline says about the next month.
+   what each headline says about the next month. For candidate items it also
+   fetches the linked article (direct links only, never Google News
+   redirects) and reads its lead paragraphs; a feed's `content:encoded` body
+   is used as the summary when the description is empty. The article lead is
+   usually where the committee's decision is stated plainly, so extraction
+   works on headline, summary and body together. A failed article fetch
+   leaves the item headline-only, which the evidence tiers below handle.
 3. When at least two publishers that are not owned by the same group agree on
    the date, and each of those two states the direction (moon sighted or not
    sighted) with the same answer, the status is `proposed`. A source that only
