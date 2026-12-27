@@ -63,7 +63,7 @@ var pageTmpl = template.Must(template.New("page").Parse(`<!doctype html>
 {{end}}</ul>
 <p class="muted note">Today's date, conversions and a single Hijri day need the live API: <a href="{{.Live}}">{{.Live}}</a>.</p>
 <footer>
-<p>{{if .Coverage}}Data covers {{.Coverage}}. {{end}}{{if .Hash}}Data hash <code>{{.Hash}}</code>.{{end}}</p>
+<p>{{if .Coverage}}Dates {{.Coverage}}; months not yet announced are predicted. {{end}}{{if .Hash}}Data hash <code>{{.Hash}}</code>.{{end}}</p>
 <p><a href="{{.Repo}}#readme">Documentation</a> · <a href="{{.Live}}">Live API</a> · <a href="{{.Repo}}/issues/new/choose">Report a data correction</a></p>
 </footer>
 </main>
