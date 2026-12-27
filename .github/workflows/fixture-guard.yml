@@ -1,0 +1,23 @@
+name: Fixture guard
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fixture-guard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fixture-guard:
+    name: Fixture guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Extraction fixes pin their behaviour
+        run: bash scripts/check-fixture-guard.sh "${{ github.event.pull_request.base.sha }}" HEAD
