@@ -111,3 +111,26 @@ func TestExtractArticleTextExcludesChrome(t *testing.T) {
 		t.Errorf("lead missing: %q", got)
 	}
 }
+
+// Related-story cards are often <article> elements too, above or inside the
+// story. Taking the first one would read a different story.
+func TestExtractArticleTextSkipsRelatedCards(t *testing.T) {
+	const card = `<article class="card"><p>Shaban moon not sighted.</p></article>`
+	const lead = `<p>The Central Ruet-e-Hilal Committee announced that the Rajab moon had been sighted.</p>`
+	const more = `<p>The first day of Rajab will fall on Friday, December 11.</p>`
+	for name, page := range map[string]string{
+		"card above the story":       card + `<article>` + lead + more + `</article>`,
+		"card inside the story":      `<article>` + lead + card + more + `</article>`,
+		"story not in an <article>":  `<main>` + card + `<div>` + lead + more + `</div></main>`,
+		"card without a paragraph":   `<article><h3>Moon not sighted</h3></article><div>` + lead + more + `</div>`,
+		"story left open, card shut": card + `<article>` + lead + more,
+	} {
+		got := extractArticleText([]byte(`<html><body>` + page + `</body></html>`))
+		if !strings.Contains(got, "had been sighted") || !strings.Contains(got, "December 11") {
+			t.Errorf("%s: story missing: %q", name, got)
+		}
+		if strings.Contains(got, "not sighted") {
+			t.Errorf("%s: card text leaked: %q", name, got)
+		}
+	}
+}
