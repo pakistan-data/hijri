@@ -15,13 +15,13 @@ var (
 	// reports. It also keeps the paragraph search from matching markup
 	// written inside a script string.
 	nonContentRe = regexp.MustCompile(`(?is)<script\b[^>]*>.*?</script>|<style\b[^>]*>.*?</style>|<!--.*?-->`)
-	// containerRe prefers the article's own container: cookie, navigation
-	// and subscription paragraphs precede the lead on many pages and would
-	// use up the paragraph budget before the announcement is reached.
-	articleContainerRe = regexp.MustCompile(`(?is)<article\b[^>]*>(.*?)</article>`)
-	mainContainerRe    = regexp.MustCompile(`(?is)<main\b[^>]*>(.*?)</main>`)
-	// chromeRe removes site furniture from the text that remains.
-	chromeRe = regexp.MustCompile(`(?is)<nav\b[^>]*>.*?</nav>|<header\b[^>]*>.*?</header>|<footer\b[^>]*>.*?</footer>|<aside\b[^>]*>.*?</aside>`)
+	// The article's own container is preferred: cookie, navigation and
+	// subscription paragraphs precede the lead on many pages and would use
+	// up the paragraph budget before the announcement is reached.
+	articleTagRe    = regexp.MustCompile(`(?is)<(/?)article\b[^>]*>`)
+	mainContainerRe = regexp.MustCompile(`(?is)<main\b[^>]*>(.*?)</main>`)
+	// chromeTagRe matches the opening and closing tags of site furniture.
+	chromeTagRe = regexp.MustCompile(`(?is)<(/?)(nav|header|footer|aside)\b[^>]*>`)
 )
 
 // extractArticleText pulls the lead text out of an article page: the first
@@ -30,35 +30,166 @@ var (
 // moon ... had been sighted"), which a headline often compresses to an
 // ambiguous fragment, so this is the strongest evidence the watcher can
 // get. Only visible content is read: script, style and comment text is
-// removed, an <article> or <main> container is preferred when present, and
-// navigation, header, footer and aside blocks are skipped. Pages without
-// paragraphs fall back to the stripped page text.
+// removed, and navigation, header, footer and aside blocks are skipped.
+//
+// Many pages mark related-story cards as <article> too, often above the story,
+// so a later block displaces an earlier one only when it is clearly more
+// substantial (more paragraphs, or at least twice as much paragraph text):
+// each <article>, and whatever <main> holds outside them. Site furniture is
+// removed before splitting, so an <article> nested in a nav, header, footer
+// or aside cannot become a candidate. Pages without paragraphs fall back to
+// the stripped text of the container.
 // The result is capped: extraction only needs the opening, and run.json
 // must not carry whole articles.
 func extractArticleText(body []byte) string {
 	page := nonContentRe.ReplaceAllString(string(body), " ")
-	if m := articleContainerRe.FindStringSubmatch(page); m != nil {
-		page = m[1]
-	} else if m := mainContainerRe.FindStringSubmatch(page); m != nil {
-		page = m[1]
+	page = removeChrome(page)
+	articles, rest := splitArticles(page)
+
+	blocks := articles
+	main := mainContainerRe.FindStringSubmatch(rest)
+	if main != nil {
+		blocks = append(blocks, main[1])
 	}
-	page = chromeRe.ReplaceAllString(page, " ")
-	var paras []string
-	for _, m := range paragraphRe.FindAllSubmatch([]byte(page), -1) {
-		if text := collapseSpace(stripTags(string(m[1]))); text != "" {
-			paras = append(paras, text)
+	var best []string
+	bestRunes := 0
+	for _, b := range blocks {
+		paras := paragraphs(b)
+		if n := runeTotal(paras); displaces(paras, n, best, bestRunes) {
+			best, bestRunes = paras, n
 		}
-		if len(paras) == 3 {
+	}
+	// With a <main> present, a paragraphless page falls through to the
+	// stripped <main> below rather than a page-wide paragraph.
+	if len(best) == 0 && main == nil {
+		best = paragraphs(rest)
+	}
+	if len(best) > 0 {
+		return truncateRunes(strings.Join(best[:min(len(best), maxParagraphs)], " "), maxBodyRunes)
+	}
+
+	// Paragraphless fallback: the first article in opening-tag order
+	// with text of its own, then <main>, then the whole page. An outer
+	// article holding only a nested article is empty and must not
+	// shadow the inner one.
+	block := ""
+	for _, a := range articles {
+		if collapseSpace(stripTags(a)) != "" {
+			block = a
 			break
 		}
 	}
-	if len(paras) > 0 {
-		return truncateRunes(strings.Join(paras, " "), maxBodyRunes)
+	if block == "" && main != nil {
+		block = main[1]
 	}
-	return truncateRunes(collapseSpace(stripTags(page)), maxFallbackRunes)
+	if block == "" {
+		block = page
+	}
+	return truncateRunes(collapseSpace(stripTags(block)), maxFallbackRunes)
+}
+
+// removeChrome drops nav, header, footer and aside blocks, tracking
+// nesting depth: a lazy match would stop at the first closing tag and
+// leave the rest of a nested block (an <article> card inside an
+// <aside> wrapping another <aside>) behind.
+func removeChrome(page string) string {
+	var out strings.Builder
+	var stack []string
+	last := 0
+	for _, m := range chromeTagRe.FindAllStringSubmatchIndex(page, -1) {
+		if len(stack) == 0 {
+			out.WriteString(page[last:m[0]])
+		}
+		last = m[1]
+		tag := strings.ToLower(page[m[4]:m[5]])
+		if m[2] == m[3] { // opening tag
+			if !strings.HasSuffix(page[m[0]:m[1]], "/>") {
+				stack = append(stack, tag)
+			}
+		} else if len(stack) > 0 && stack[len(stack)-1] == tag {
+			stack = stack[:len(stack)-1]
+		}
+	}
+	if len(stack) == 0 {
+		out.WriteString(page[last:])
+	}
+	return out.String()
+}
+
+// splitArticles returns the content of each <article> element, in
+// opening-tag order, without the elements nested in it, and the page
+// with all of them removed. Opening order puts an outer article ahead
+// of one nested in it, which the paragraphless fallback relies on.
+func splitArticles(page string) (articles []string, rest string) {
+	var outside strings.Builder
+	var open []*strings.Builder  // innermost last
+	var order []*strings.Builder // opening-tag order
+	write := func(s string) {
+		if len(open) > 0 {
+			open[len(open)-1].WriteString(s)
+			return
+		}
+		outside.WriteString(s)
+	}
+	last := 0
+	for _, m := range articleTagRe.FindAllStringSubmatchIndex(page, -1) {
+		write(page[last:m[0]])
+		last = m[1]
+		switch {
+		case m[2] == m[3]: // no slash: an opening tag
+			b := &strings.Builder{}
+			open = append(open, b)
+			order = append(order, b)
+		case len(open) > 0:
+			open = open[:len(open)-1]
+		}
+	}
+	write(page[last:])
+	for _, b := range order {
+		articles = append(articles, b.String())
+	}
+	return articles, outside.String()
+}
+
+// displaces reports whether a later block clearly outweighs the block
+// chosen so far: more paragraphs, or at least twice as much paragraph
+// text (the rune counts are computed once by the caller and cached for
+// the selected block). A later related card that merely runs a little
+// longer than a short announcement does not displace it, while a story
+// below a short teaser card does.
+func displaces(candidate []string, candidateRunes int, best []string, bestRunes int) bool {
+	if len(candidate) == 0 {
+		return false
+	}
+	if len(best) == 0 || len(candidate) > len(best) {
+		return true
+	}
+	return candidateRunes >= 2*bestRunes
+}
+
+// paragraphs returns the text of the non-empty paragraphs in a block.
+// The block comes from extractArticleText after removeChrome, so site
+// furniture is already gone.
+func paragraphs(block string) []string {
+	var out []string
+	for _, m := range paragraphRe.FindAllStringSubmatch(block, -1) {
+		if text := collapseSpace(stripTags(m[1])); text != "" {
+			out = append(out, text)
+		}
+	}
+	return out
+}
+
+func runeTotal(paras []string) int {
+	n := 0
+	for _, p := range paras {
+		n += utf8.RuneCountInString(p)
+	}
+	return n
 }
 
 const (
+	maxParagraphs    = 3
 	maxBodyRunes     = 1500
 	maxFallbackRunes = 800
 )

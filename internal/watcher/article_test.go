@@ -1,6 +1,7 @@
 package watcher
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -109,5 +110,131 @@ func TestExtractArticleTextExcludesChrome(t *testing.T) {
 	}
 	if !strings.Contains(got, "moon sighted") {
 		t.Errorf("lead missing: %q", got)
+	}
+}
+
+// Related-story cards are often <article> elements too, above or inside the
+// story. Taking the first one would read a different story.
+func TestExtractArticleTextSkipsRelatedCards(t *testing.T) {
+	const card = `<article class="card"><p>Shaban moon not sighted.</p></article>`
+	const lead = `<p>The Central Ruet-e-Hilal Committee announced that the Rajab moon had been sighted.</p>`
+	const more = `<p>The first day of Rajab will fall on Friday, December 11.</p>`
+	for name, page := range map[string]string{
+		"card above the story":       card + `<article>` + lead + more + `</article>`,
+		"card inside the story":      `<article>` + lead + card + more + `</article>`,
+		"story not in an <article>":  `<main>` + card + `<div>` + lead + more + `</div></main>`,
+		"card without a paragraph":   `<article><h3>Moon not sighted</h3></article><div>` + lead + more + `</div>`,
+		"story left open, card shut": card + `<article>` + lead + more,
+	} {
+		got := extractArticleText([]byte(`<html><body>` + page + `</body></html>`))
+		if !strings.Contains(got, "had been sighted") || !strings.Contains(got, "December 11") {
+			t.Errorf("%s: story missing: %q", name, got)
+		}
+		if strings.Contains(got, "not sighted") {
+			t.Errorf("%s: card text leaked: %q", name, got)
+		}
+	}
+}
+
+// An <article> nested in site furniture (aside, nav, ...) is furniture,
+// not a candidate: chrome is removed before articles are split, so the
+// longer contradictory card cannot win on paragraph length.
+func TestExtractArticleTextIgnoresArticlesInsideChrome(t *testing.T) {
+	for name, furniture := range map[string]string{
+		"aside":  "<aside>%s</aside>",
+		"nav":    "<nav>%s</nav>",
+		"header": "<header>%s</header>",
+		"footer": "<footer>%s</footer>",
+	} {
+		page := `<article><p>Rajab moon sighted.</p></article>` +
+			fmt.Sprintf(furniture, `<article><p>The committee confirms that the Rajab moon was not sighted in Pakistan.</p></article>`)
+		got := extractArticleText([]byte(`<html><body>` + page + `</body></html>`))
+		if !strings.Contains(got, "Rajab moon sighted.") || strings.Contains(got, "not sighted") {
+			t.Errorf("%s: announcement replaced by chrome card: %q", name, got)
+		}
+	}
+}
+
+// Paragraph length alone does not distinguish a short announcement from
+// a longer related card that follows it: a later block displaces the
+// first only when it is clearly more substantial (more paragraphs, or
+// at least twice as much paragraph text), which still lets a story
+// below a short teaser card win.
+func TestExtractArticleTextKeepsAnnouncementBeforeLongerCard(t *testing.T) {
+	announcement := `<article><p>The Central Ruet-e-Hilal Committee announced that the Rajab moon had been sighted.</p></article>`
+	longerCard := `<article><p>The committee confirms that the Shaban moon was not sighted in Pakistan and the first day of Shaban will fall on the 30th day of Rajab this year.</p></article>`
+	got := extractArticleText([]byte(`<html><body>` + announcement + longerCard + `</body></html>`))
+	if !strings.Contains(got, "had been sighted") || strings.Contains(got, "not sighted") {
+		t.Errorf("announcement replaced by following card: %q", got)
+	}
+
+	card := `<article><p>Shaban moon not sighted.</p></article>`
+	story := `<article><p>The Central Ruet-e-Hilal Committee announced that the Rajab moon had been sighted and the first day of Rajab will fall on Friday, December 11.</p></article>`
+	got = extractArticleText([]byte(`<html><body>` + card + story + `</body></html>`))
+	if !strings.Contains(got, "had been sighted") || strings.Contains(got, "not sighted") {
+		t.Errorf("story below a short card missed: %q", got)
+	}
+}
+
+// A paragraphless <main> stays in scope: the stripped-text fallback
+// reads <main>, not a page-wide paragraph that precedes it.
+func TestExtractArticleTextParagraphlessMainStaysScoped(t *testing.T) {
+	got := extractArticleText([]byte(`<html><body><p>Subscribe for updates.</p><main><div>Rajab moon sighted.</div></main></body></html>`))
+	if !strings.Contains(got, "Rajab moon sighted.") {
+		t.Errorf("paragraphless main missed: %q", got)
+	}
+	if strings.Contains(got, "Subscribe") {
+		t.Errorf("page-wide paragraph leaked ahead of main: %q", got)
+	}
+}
+
+// The paragraphless fallback takes the first <article> in opening-tag
+// order (the outer one), not the innermost nested article.
+func TestExtractArticleTextParagraphlessNestedArticleUsesOuter(t *testing.T) {
+	got := extractArticleText([]byte(`<html><body><article><div>Rajab moon sighted.</div><article><h3>Related news</h3></article></article></body></html>`))
+	if !strings.Contains(got, "Rajab moon sighted.") {
+		t.Errorf("outer paragraphless article missed: %q", got)
+	}
+	if strings.Contains(got, "Related news") {
+		t.Errorf("inner article selected instead of outer: %q", got)
+	}
+}
+
+// A nested aside must not leave the outer aside's article behind: a
+// lazy match stops at the inner </aside>, so removal has to track
+// depth. The inner aside may also sit inside the card article itself.
+func TestExtractArticleTextIgnoresNestedChrome(t *testing.T) {
+	card := `<article><p>Shaban moon not sighted in Pakistan, first day of Shaban on the 30th of Rajab.</p></article>`
+	announcement := `<article><p>Rajab moon sighted.</p></article>`
+	for name, page := range map[string]string{
+		"nested aside around the card": `<aside><aside>x</aside>` + card + `</aside>` + announcement,
+		"inner aside inside the card":  `<aside><article><aside>ad</aside><p>Shaban moon not sighted in Pakistan, first day of Shaban on the 30th of Rajab.</p></article></aside>` + announcement,
+	} {
+		got := extractArticleText([]byte(`<html><body>` + page + `</body></html>`))
+		if !strings.Contains(got, "Rajab moon sighted.") || strings.Contains(got, "not sighted") {
+			t.Errorf("%s: announcement replaced by chrome card: %q", name, got)
+		}
+	}
+}
+
+// The paragraphless fallback skips articles whose stripped text is
+// empty: an outer <article> holding only a nested article has no text
+// of its own, and the announcement lives in the inner one.
+func TestExtractArticleTextParagraphlessEmptyOuterArticle(t *testing.T) {
+	got := extractArticleText([]byte(`<html><body><article><article><div>Rajab moon sighted.</div></article></article></body></html>`))
+	if !strings.Contains(got, "Rajab moon sighted.") {
+		t.Errorf("inner paragraphless article missed behind empty outer: %q", got)
+	}
+}
+
+// The displacement rule is "more paragraphs, or at least twice as much
+// paragraph text" — the text alternative does not require an equal
+// paragraph count, so a one-paragraph announcement outweighs an outer
+// block of two short paragraphs ("By APP", "Islamabad").
+func TestExtractArticleTextLongerCandidateWithFewerParagraphs(t *testing.T) {
+	got := extractArticleText([]byte(`<html><body><article><p>By APP</p><p>Islamabad</p>` +
+		`<article><p>The Central Ruet-e-Hilal Committee announced that the Rajab moon had been sighted.</p></article></article></body></html>`))
+	if !strings.Contains(got, "had been sighted") {
+		t.Errorf("announcement missed behind short outer paragraphs: %q", got)
 	}
 }
