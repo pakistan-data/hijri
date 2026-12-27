@@ -56,7 +56,7 @@ jobs:
           # latest=auto (the metadata-action default) tags the newest
           # semver release as :latest; written out so the README's quick
           # start does not silently depend on a default flavour.
-          flavors: latest=auto
+          flavor: latest=auto
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
