@@ -264,6 +264,17 @@ regression fixture, capture its artifact with
 lands under `internal/watcher/testdata/replay/` and `TestReplay` re-runs
 extraction and agreement over it.
 
+A single real headline can be pinned the same way:
+`bash scripts/promote-fixture.sh "<title>" [--note ...]` first checks the
+corpus still matches the extractor, appends the case to
+`internal/watcher/testdata/golden/extract.json`, records the expectation
+and restores the file if recording fails — review the diff before
+committing. The **Fixture guard** workflow then holds any pull request
+whose `fix:` commits touch `internal/watcher/extract.go` or `engine.go`
+until the same pull request also adds a golden case or invariant-test
+content — edits or re-records of existing expectations do not count — so
+every wording fix is pinned the moment it lands.
+
 ### When something goes wrong
 
 Symptom first; the rest of this guide explains the mechanisms.
