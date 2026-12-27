@@ -384,3 +384,85 @@ func TestPRBodyHeadlineOnlyAndNotCounted(t *testing.T) {
 		}
 	}
 }
+
+// A fetched article adds evidence. What else it says (the next meeting, last
+// year, a private committee beside the central one) must not cost a headline
+// that states the outcome its place.
+func TestBodyAsidesDoNotRejectAHeadline(t *testing.T) {
+	const lead = "The Central Ruet-e-Hilal Committee announced that the Rajab moon had been sighted. " +
+		"The first of Rajab will fall on Friday, December 11. "
+	for _, aside := range []string{
+		"The committee will meet again next month to sight the Shaban moon.",
+		"The Shaban moon is likely to be sighted on January 8.",
+		"Officials expected to brief the media later.",
+		"If the sky is clear, the next meeting will be easier.",
+		"Popalzai of Peshawar's Qasim Ali Khan mosque did not hold a meeting.",
+		"Last year the moon was not sighted on the 29th.",
+	} {
+		it := art("a", "Rajab moon sighted in Pakistan", "https://a/1")
+		it.Body = lead + aside
+		got := Extract([]Item{it}, decCands, rajab)
+		if len(got) != 1 || got[0].Candidate != d11 || got[0].Evidence != "body" {
+			t.Errorf("aside %q: got %+v, want one body sighting for %s", aside, got, d11)
+		}
+	}
+}
+
+// What a body can never do: supply an outcome from another story or a preview,
+// or pass a private committee's sighting off as the central announcement.
+func TestBodyThatIsNotEvidence(t *testing.T) {
+	const title = "Ruet-e-Hilal Committee and the first day of Rajab"
+	for name, body := range map[string]string{
+		"another month":            "Shaban moon not sighted, says the Ruet committee.",
+		"last month":               "Last month the Rajab moon was not sighted.",
+		"committee still to meet":  "The committee meets today. The Rajab moon was sighted in some areas, officials say.",
+		"conditional":              "If the Rajab moon is sighted, the month starts on Friday.",
+		"hedge beside an outcome":  "The Rajab moon was not sighted in Quetta. A decision is expected to follow.",
+		"private committee only":   "Mufti Popalzai said the Rajab moon was sighted.",
+		"private, central pending": "Popalzai said the Rajab moon was sighted. The central committee will meet on Friday.",
+	} {
+		it := art("a", title, "https://a/1")
+		it.Body = body
+		for _, s := range Extract([]Item{it}, decCands, rajab) {
+			if s.Direction != "unknown" {
+				t.Errorf("%s: body gave a direction: %+v", name, s)
+			}
+		}
+	}
+	it := art("a", "Rajab moon sighted in Pakistan", "https://a/1")
+	it.Body = "Mufti Popalzai announced that the Rajab moon was sighted. He spoke in Peshawar."
+	if _, _, _, reason := screen(it, monthRegexp(rajab.Month)); reason != reasonPrivate {
+		t.Errorf("private committee body: reason = %q, want %q", reason, reasonPrivate)
+	}
+}
+
+// Another country named in a sentence that gets cut still marks the article:
+// the date beside it may be that country's.
+func TestCutForeignSentenceStillCounts(t *testing.T) {
+	it := art("a", "Rajab moon sighted in Pakistan", "https://a/1")
+	it.Body = "Saudi Arabia is expected to announce it too. The first of Rajab there is December 11."
+	got := Extract([]Item{it}, decCands, rajab)
+	if len(got) != 1 || got[0].Evidence != "direction-only" {
+		t.Fatalf("got %+v, want the body's date ignored", got)
+	}
+}
+
+// Ignoring a preview body leaves the item as its headline and summary alone
+// would judge it, rather than rejecting it.
+func TestPreviewBodyIsIgnoredNotRejecting(t *testing.T) {
+	it := art("a", "Ruet committee: 1st Rajab on Friday", "https://a/1")
+	it.Published = time.Date(2026, 12, 10, 19, 0, 0, 0, pktLoc)
+	it.Body = "The Rajab moon was sighted. Officials expected to brief the media later."
+	got := Extract([]Item{it}, decCands, rajab)
+	if len(got) != 1 || got[0].Candidate != d11 || got[0].Direction != "unknown" {
+		t.Fatalf("got %+v, want the headline's direction-less sighting for %s", got, d11)
+	}
+}
+
+func TestSplitSentences(t *testing.T) {
+	got := splitSentences(`Moon sighted. Eid is on Dec. 11. "Fasting begins," he said.`)
+	want := []string{"Moon sighted.", "Eid is on Dec. 11.", `"Fasting begins," he said.`}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Errorf("splitSentences = %q, want %q", got, want)
+	}
+}

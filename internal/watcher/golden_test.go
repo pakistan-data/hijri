@@ -32,12 +32,13 @@ type goldenItem struct {
 	Publisher string     `json:"publisher"`
 	Title     string     `json:"title"`
 	Summary   string     `json:"summary,omitempty"`
+	Body      string     `json:"body,omitempty"`
 	Link      string     `json:"link"`
 	Published *time.Time `json:"published,omitempty"`
 }
 
 func (gi goldenItem) toItem() Item {
-	it := Item{Publisher: gi.Publisher, Title: gi.Title, Link: gi.Link, Summary: gi.Summary}
+	it := Item{Publisher: gi.Publisher, Title: gi.Title, Link: gi.Link, Summary: gi.Summary, Body: gi.Body}
 	if gi.Published != nil {
 		it.Published = *gi.Published
 	}

@@ -20,10 +20,9 @@ type Agreement struct {
 	// as Families.
 	Outlets          []string `json:"outlets"`
 	NeedsSourceLinks bool     `json:"needs_source_links"`
-	// HeadlineOnly reports that every counted sighting rests on a
-	// direction-only or relative-date match without a fetched article
-	// body: the date is inferred from the outcome or the publish date,
-	// not stated. Such a proposal stays a draft until a person checks
+	// HeadlineOnly reports that every counted sighting is a direction-only
+	// match, or a relative-date match not taken from an article body: the
+	// date is inferred from the outcome or the publish date, not stated. Such a proposal stays a draft until a person checks
 	// it, like Google News links and wire-copy suspects.
 	HeadlineOnly bool `json:"headline_only"`
 	// WireCopySuspects lists pairs of counted sources whose articles read

@@ -71,7 +71,7 @@ func (r *RunResult) PRBody() string {
 		b.WriteString("> **Draft.** Some sources are Google News links. Replace them with the publishers' own article URLs before merging.\n\n")
 	}
 	if agr.HeadlineOnly {
-		b.WriteString("> **Draft: headline-only evidence.** Every counted source states the outcome but names no explicit date, and no linked article could be read to confirm it: the proposed date is inferred from the outcome and the publish date. Open the articles and confirm the first day before marking this ready.\n\n")
+		b.WriteString("> **Draft: headline-only evidence.** Every counted source states the outcome, but no explicit date was found in their headlines, summaries or any article text the watcher could use: the proposed date is inferred from the outcome and the publish date. Open the articles and confirm the first day before marking this ready.\n\n")
 	}
 	if len(agr.WireCopySuspects) > 0 {
 		b.WriteString("> **Draft: possible wire copy.** These sources read like one story, so they may be a single " +

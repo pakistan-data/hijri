@@ -66,7 +66,18 @@ that notice, re-enable it (Actions → Watch → Enable workflow).
    redirects) and reads its lead paragraphs; a feed's `content:encoded` body
    is used as the summary when the description is empty. The article lead is
    usually where the committee's decision is stated plainly, so extraction
-   works on headline, summary and body together. A failed article fetch
+   works on headline, summary and body together. Many pages mark
+    related-story cards as `<article>` too, so a later block displaces an
+    earlier one only when it is clearly more substantial (more paragraphs,
+    or at least twice as much paragraph text), and site furniture (nav,
+    header, footer, aside) is removed, depth-aware, before articles are
+    split — a card above or below the story is not read instead of it.
+    A body adds evidence but does not reject an item, with one exception
+    below: one that never names the watched month is ignored; if the
+    headline states an outcome, sentences about something else (the next
+    meeting, a hedge, "last month", a private committee) are cut; if it
+    states none, tentative, hedge or meeting wording anywhere makes the
+    whole body ignored. A failed article fetch
    leaves the item headline-only, which the evidence tiers below handle.
 3. When at least two publishers that are not owned by the same group agree on
    the date, and each of those two states the direction (moon sighted or not
@@ -91,7 +102,11 @@ the headline asks a question or uses "if"/"whether", announces a meeting
 ("not sighted yet", "so far", a headline that opens with "Will"/"Can" even
 without a question mark). A headline that reads like a forecast
 (SUPARCO, the Met Office or PMD, "predicts", "chances", "unlikely", "will not
-be visible") is a preview too, even if it also reports the outcome. So is a
+be visible") is a preview too, even if it also reports the outcome.
+    "Will be observed" counts as a forecast only when the moon, crescent or
+    hilal is the subject (including hyphenated forms such as
+    "hilal-e-Rajab") or it is negated, since announcements say "Eid will be
+    observed on …". So is a
 headline that disputes or defers the outcome: denials, rejected or refuted
 claims, "fake" or "unconfirmed" reports, "hopes", a meeting that "continues"
 or is "underway", a decision "awaited", or a moon "to be" seen. Like the
@@ -117,13 +132,22 @@ a city-scoped "not sighted" is the interim-report signature. Both gates look
 for a central-committee reference — "central Ruet-e-Hilal Committee",
 "central committee" — not the geographic "central" of "central Karachi", and
 both read the headline only (summaries carry datelines and quote zonal
-bodies as context); both fail closed like the rest. A summary
+bodies as context); both fail closed like the rest. A headline that states
+    an outcome is also rejected when it names a **city committee** — the city
+    directly before "Ruet"/"Hilal"/"committee", or "committee of/in <city>"
+    — unless it references the central committee; "committee in Islamabad"
+    and "Ruet committee announces in Islamabad" are not city committees.
+    A summary
 that reads like a preview, or names a private committee, rejects the item
 even if the headline announces a sighting. The one exception is the
 `meets`/`meeting today|tonight|on` wording: in a summary it counts only when
 the headline states no outcome, because reports of the announcement recall
 the meeting that way ("meeting underway" still vetoes from either place).
 This is deliberate; look for rejected items under `rejected` in `run.json`.
+    A fetched body rejects an item only when it names a private committee
+    and has no sentence in which the central committee states the outcome,
+    because a headline such as "Shawwal moon sighted" does not say whose
+    sighting it is.
 
 A date is matched by one of three rules: an explicit date in the text
 (`explicit-date`); the direction alone when the item names no candidate date

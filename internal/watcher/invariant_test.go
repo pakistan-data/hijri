@@ -330,3 +330,51 @@ func TestInvariantCityScopedGate(t *testing.T) {
 	invariantSighting(t, "Central Ruet committee: Rajab moon sighted in Pakistan after Peshawar Ruet committee reports", "", invariantLink, d11)
 	invariantSighting(t, "Rajab moon sighted in Karachi, Ruet-e-Hilal Committee announces first day December 11", "", invariantLink, d11)
 }
+
+// Announcements often name what follows from the sighting as "will be
+// observed". That is not a forecast of the sighting; "the moon will be
+// observed" and "will not be observed" are.
+func TestInvariantWillBeObserved(t *testing.T) {
+	for _, after := range []string{
+		"Shab-e-Meraj will be observed on January 5",
+		"Ashura will be observed on December 21",
+		"first Rajab will be observed on Friday",
+		"Eid Miladun Nabi will be observed across the country",
+	} {
+		invariantSighting(t, "Rajab moon sighted in Pakistan, first day December 11, "+after, "", invariantLink, d11)
+		invariantSighting(t, "Rajab moon not sighted in Pakistan, first day December 12, "+after, "", invariantLink, d12)
+	}
+	for _, forecast := range []string{
+		"Rajab moon will be observed on December 11",
+		"Rajab moon will not be observed on December 11",
+		"Rajab crescent may be easily observed in Pakistan",
+		"Rajab moon unlikely to be seen, will not be observed",
+		"Rajab moon could be observed tonight",
+		"Rajab hilal-e-Rajab will be observed on December 11",
+	} {
+		invariantNoSighting(t, forecast, "", invariantLink)
+	}
+}
+
+// A city names a committee only when it sits next to it; elsewhere it says
+// where the central committee announced or met.
+func TestInvariantCityBesideCommittee(t *testing.T) {
+	for _, title := range []string{
+		"Rajab moon sighted, Ruet committee announces in Islamabad",
+		"Rajab moon sighted: Ruet-e-Hilal Committee chairman says in Islamabad",
+		"Ruet-e-Hilal Committee meeting in Islamabad: Rajab moon sighted",
+		"Rajab moon sighted, Ruet committee announces in Karachi",
+	} {
+		invariantSighting(t, title, "", invariantLink, d11)
+	}
+	for _, title := range []string{
+		"Peshawar Ruet-e-Hilal Committee announces Rajab moon sighted",
+		"Peshawar's unofficial committee says Rajab moon sighted",
+		"Lahore moon sighting committee: Rajab moon sighted",
+		"Ruet committee of Quetta says Rajab moon sighted",
+		"Committee in Peshawar says Rajab moon sighted",
+		"Ruet committee based in Peshawar says Rajab moon sighted",
+	} {
+		invariantNoSighting(t, title, "", invariantLink)
+	}
+}
