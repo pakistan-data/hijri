@@ -4307,6 +4307,133 @@
         "reason": "",
         "sightings": []
       }
+    },
+    {
+      "name": "body-next-meeting-aside-does-not-reject",
+      "note": "review 2026-12-27: an aside in the article body must not veto",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted in Pakistan",
+        "body": "The Central Ruet-e-Hilal Committee announced that the Rajab moon had been sighted. The first of Rajab will fall on Friday, December 11. The committee will meet again next month to sight the Shaban moon.",
+        "link": "https://a.example/body-next-meeting-aside-does-not-reject"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "December 11",
+            "direction": "sighted",
+            "rule": "explicit-date"
+          }
+        ]
+      }
+    },
+    {
+      "name": "will-be-observed-after-outcome",
+      "note": "review 2026-12-27",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted in Pakistan, Shab-e-Meraj will be observed on January 5",
+        "link": "https://a.example/will-be-observed-after-outcome"
+      },
+      "want": {
+        "title": "Rajab moon sighted in Pakistan, Shab-e-Meraj will be observed on January 5",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted",
+            "rule": "direction-only"
+          }
+        ]
+      }
+    },
+    {
+      "name": "islamabad-is-not-a-city-committee",
+      "note": "review 2026-12-27",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Rajab moon sighted, Ruet committee announces in Islamabad",
+        "link": "https://a.example/islamabad-is-not-a-city-committee"
+      },
+      "want": {
+        "title": "Rajab moon sighted, Ruet committee announces in Islamabad",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted",
+            "rule": "direction-only"
+          }
+        ]
+      }
+    },
+    {
+      "name": "body-about-another-month-is-ignored",
+      "note": "review 2026-12-27",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet-e-Hilal Committee and the first day of Rajab",
+        "body": "Jamadiul Akhar moon not sighted, says Ruet committee.",
+        "link": "https://a.example/body-about-another-month-is-ignored"
+      },
+      "want": {
+        "title": "Ruet-e-Hilal Committee and the first day of Rajab",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": []
+      }
     }
   ]
 }

@@ -47,6 +47,9 @@ type Sighting struct {
 	Evidence string `json:"evidence"`
 }
 
+// citiesOutsideCapital lists the major cities other than Islamabad.
+const citiesOutsideCapital = `karachi|lahore|rawalpindi|peshawar|quetta|multan|faisalabad|abbottabad|sialkot|gujranwala|hyderabad`
+
 // pktLoc is a fixed zone: Pakistan has no DST, and this avoids needing tzdata.
 var pktLoc = time.FixedZone("PKT", 5*3600)
 
@@ -160,8 +163,13 @@ var (
 	// against the headline only, after normalizeNegations ("won't" is "wo not"),
 	// because reports of the announcement often recall the forecast in their
 	// summary.
+	// "observed" is also how announcements name what follows from them ("Eid
+	// will be observed on Friday"), so on its own it is not a forecast: only a
+	// negated form or one whose subject is the moon is.
 	forecastRe = regexp.MustCompile(`(?i)\b(?:suparco|pmd|met\s+(?:office|department)|meteorologi\w*|forecast\w*|predict\w*|chances?|possibility|unlikely|impossible)\b` +
-		`|\b(?:will|wo|can|ca|may|might)\s+(?:not\s+)?be\s+(?:\w+\s+)?(?:visible|seen|sighted|spotted|observed)\b`)
+		`|\b(?:will|wo|can|ca|may|might)\s+(?:not\s+)?be\s+(?:\w+\s+)?(?:visible|seen|sighted|spotted)\b` +
+		`|\b(?:will|wo|can|ca|may|might)\s+not\s+be\s+(?:\w+\s+)?observed\b` +
+		`|\b(?:moon|crescent|hilal)(?:-[\w-]+)?\s+(?:will|can|may|might|could)\s+be\s+(?:\w+\s+)?observed\b`)
 
 	// disputeRe marks a headline that disputes or defers the decision instead
 	// of reporting it: denials ("Officials deny reports … sighted"), fake or
@@ -191,16 +199,19 @@ var (
 	// majorCityRe names the major cities whose "not sighted" headlines are
 	// interim local reports, not the central announcement: central
 	// announcements are national ("not sighted in Pakistan", "in the country"),
-	// and a city-scoped one is the interim-report signature. It also names
-	// the cities a "city committee" headline can be scoped to. The list is
+	// and a city-scoped one is the interim-report signature. The list is
 	// small and maintained by hand. Headline only: summaries carry datelines
 	// for every story ("KARACHI: …").
-	majorCityRe = regexp.MustCompile(`(?i)\b(?:karachi|lahore|islamabad|rawalpindi|peshawar|quetta|multan|faisalabad|abbottabad|sialkot|gujranwala|hyderabad)\b`)
-	// cityCommitteeRe names a committee word; a city and this word in the
-	// same clause name a city committee ("Peshawar Ruet-e-Hilal Committee"),
-	// as opposed to a central announcement that merely mentions a sighting
-	// city in a separate clause.
-	cityCommitteeRe = regexp.MustCompile(`(?i)\b(?:ruet|hilal|committee)\b`)
+	majorCityRe = regexp.MustCompile(`(?i)\b(?:` + citiesOutsideCapital + `|islamabad)\b`)
+	// cityCommitteeRe matches a city that names a committee: directly before
+	// it ("Peshawar Ruet-e-Hilal Committee") or as "committee of/in <city>".
+	// A city elsewhere in the headline is where something happened ("Ruet
+	// committee announces in Islamabad"). "committee in Islamabad" is left
+	// out because the central committee is often described that way.
+	cityCommitteeRe = regexp.MustCompile(`(?i)\b(?:` + citiesOutsideCapital + `|islamabad)(?:['’]s)?` +
+		`(?:[\s-]+(?:based|zonal|district|local|private|unofficial|city|moon[\s-]+sighting))*[\s-]+(?:ruet|hilal|committee)\b` +
+		`|\bcommittee\s+of\s+(?:` + citiesOutsideCapital + `|islamabad)\b` +
+		`|\bcommittee\s+(?:based\s+)?in\s+(?:` + citiesOutsideCapital + `)\b`)
 	// nationalScopeRe is the country scope a not-sighted headline may name;
 	// a central-committee reference counts as scope too, checked separately
 	// with centralCommitteeRe.
@@ -241,18 +252,6 @@ var (
 // cannot match the pronoun "us".
 func namesForeignCountry(text string) bool {
 	return foreignRe.MatchString(text) || usRe.MatchString(text)
-}
-
-// cityCommitteeMentioned reports whether a clause names a city together with
-// a committee word, i.e. a city committee rather than the central committee
-// mentioned alongside a sighting city in a separate clause.
-func cityCommitteeMentioned(title string) bool {
-	for _, clause := range clauseRe.Split(title, -1) {
-		if majorCityRe.MatchString(clause) && cityCommitteeRe.MatchString(clause) {
-			return true
-		}
-	}
-	return false
 }
 
 // target is a candidate date with its compiled date patterns.
@@ -641,6 +640,74 @@ func bareAttribution(clause string) bool {
 	return len(strings.Fields(clause)) <= 2
 }
 
+// sentenceEndRe finds sentence ends in article text: closing punctuation
+// followed by a capital, so "Dec. 11" stays whole.
+var sentenceEndRe = regexp.MustCompile(`[.!?]["”’']?\s+(["“‘']?[A-Z])`)
+
+func splitSentences(text string) []string {
+	var out []string
+	start := 0
+	for _, m := range sentenceEndRe.FindAllStringSubmatchIndex(text, -1) {
+		next := m[2] // where the next sentence opens
+		out = append(out, strings.TrimSpace(text[start:next]))
+		start = next
+	}
+	return append(out, strings.TrimSpace(text[start:]))
+}
+
+// usableBody returns the part of a fetched article lead that may count as
+// evidence, or "". A body adds evidence and must not cost a good headline its
+// place, so sentences that are not evidence are cut from it instead of
+// rejecting the item:
+//
+//   - A body that never names the watched month is probably not the story (a
+//     related-article card, say) and is ignored.
+//   - When the headline states an outcome, sentences about something else (the
+//     next meeting, a hedge, last year, a private committee) are cut.
+//   - When it states none, preview wording anywhere means the article may
+//     predate the decision, so the whole body is ignored.
+func usableBody(title, body string, monthRe *regexp.Regexp) string {
+	if monthRe == nil || !monthRe.MatchString(apostrophes.Replace(body)) {
+		return ""
+	}
+	stated := sightingDirection(title) != dirUnknown
+	var kept []string
+	for _, s := range splitSentences(body) {
+		if !stated && (tentativeRe.MatchString(s) || hedgeRe.MatchString(s) || meetingTimeRe.MatchString(s)) {
+			return ""
+		}
+		if tentativeRe.MatchString(s) || tentativeTitleRe.MatchString(s) || historicalRe.MatchString(s) ||
+			privateRe.MatchString(s) || hedgedPreview(s, s) ||
+			(meetingTimeRe.MatchString(s) && sightingDirection(s) == dirUnknown) {
+			// Cutting the only mention of another country would hide that the
+			// sentences around it may be about that country.
+			if namesForeignCountry(s) {
+				return ""
+			}
+			continue
+		}
+		kept = append(kept, s)
+	}
+	return strings.Join(kept, " ")
+}
+
+// privateAnnouncement reports whether an article body is about a private
+// committee's decision. This is the one way a body rejects an item: a headline
+// such as "Shawwal moon sighted" does not say whose sighting it is. A body that
+// mentions a private committee beside an outcome the central committee
+// announced is not rejected.
+func privateAnnouncement(body string) bool {
+	if !privateRe.MatchString(body) {
+		return false
+	}
+	for _, s := range splitSentences(body) {
+		if centralCommitteeRe.MatchString(s) && !privateRe.MatchString(s) && sightingDirection(s) != dirUnknown {
+			return false
+		}
+	}
+	return true
+}
+
 // screenAll applies every context gate to one item independently and returns
 // the headline (outlet suffix removed for Google News items), the searchable
 // text, whether the text names the watched month, and every reason the item
@@ -656,7 +723,8 @@ func bareAttribution(clause string) bool {
 //
 // The private-committee and preview gates read the summary too, so a summary can
 // veto a headline that looks like an announcement. That is deliberate (it fails
-// closed); rejected items are listed in run.json with their reasons.
+// closed); rejected items are listed in run.json with their reasons. A fetched
+// body is filtered first (usableBody) and vetoes only as privateAnnouncement.
 func screenAll(item Item, monthRe *regexp.Regexp) (title, text string, mentionedMonth bool, reasons []string) {
 	title = stripTags(item.Title)
 	if isGoogleLink(item.Link) {
@@ -665,11 +733,13 @@ func screenAll(item Item, monthRe *regexp.Regexp) (title, text string, mentioned
 		title = stripPublisherSuffix(title)
 	}
 	text = title
+	body := ""
 	if !isGoogleLink(item.Link) {
 		// Body was fetched only for direct links, so it belongs with the
 		// summary: the article's lead states the outcome the headline may
 		// compress. Google News items never carry one.
-		text += " " + stripTags(item.Summary) + " " + stripTags(item.Body)
+		body = stripTags(item.Body)
+		text += " " + stripTags(item.Summary) + " " + usableBody(title, body, monthRe)
 	}
 	norm := normalizeNegations(title)
 	// add records a fired gate once, in the canonical order below, so
@@ -688,7 +758,7 @@ func screenAll(item Item, monthRe *regexp.Regexp) (title, text string, mentioned
 	if namesForeignCountry(title) { // fail closed: foreign announcements are never evidence
 		add(reasonForeign)
 	}
-	if privateRe.MatchString(text) { // the summary is searched too: a private committee quoted in it vetoes a headline that looks like an announcement
+	if privateRe.MatchString(text) || privateAnnouncement(body) { // the summary is searched too: a private committee quoted in it vetoes a headline that looks like an announcement
 		add(reasonPrivate)
 	}
 	if zonalRe.MatchString(title) && !centralCommitteeRe.MatchString(title) {
@@ -703,7 +773,7 @@ func screenAll(item Item, monthRe *regexp.Regexp) (title, text string, mentioned
 		add(reasonPreview)
 	}
 	dir := sightingDirection(title)
-	if dir != dirUnknown && cityCommitteeMentioned(title) && !centralCommitteeRe.MatchString(title) {
+	if dir != dirUnknown && cityCommitteeRe.MatchString(title) && !centralCommitteeRe.MatchString(title) {
 		// a city committee's decision is not the central announcement, even
 		// when it claims a national scope ("sighted in Pakistan"): only a
 		// central-committee reference lets such a headline through, as with
