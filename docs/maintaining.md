@@ -275,6 +275,17 @@ until the same pull request also adds a golden case or invariant-test
 content — edits or re-records of existing expectations do not count — so
 every wording fix is pinned the moment it lands.
 
+**Measuring convergence.** The hardening plan that produced the guard above
+declares done when the per-window curve flattens, and
+`bash scripts/convergence-metrics.sh <run.json|dir>...` is the measure: for
+each watcher-run artifact it prints the near-miss count and the
+announcement-shaped rejections — rejected items whose fetched body states an
+outcome (`body_says`) — plus the `fix:` commits touching `extract.go` or
+`engine.go` per month, from git history. Pass the artifact of each window's
+decision run. When near misses and announcement-shaped rejections stop
+falling across two or three consecutive windows and a window needs no new
+wording fix, the rule set is converged: freeze it and stop adding regexes.
+
 ### When something goes wrong
 
 Symptom first; the rest of this guide explains the mechanisms.
