@@ -199,3 +199,42 @@ func TestExtractArticleTextParagraphlessNestedArticleUsesOuter(t *testing.T) {
 		t.Errorf("inner article selected instead of outer: %q", got)
 	}
 }
+
+// A nested aside must not leave the outer aside's article behind: a
+// lazy match stops at the inner </aside>, so removal has to track
+// depth. The inner aside may also sit inside the card article itself.
+func TestExtractArticleTextIgnoresNestedChrome(t *testing.T) {
+	card := `<article><p>Shaban moon not sighted in Pakistan, first day of Shaban on the 30th of Rajab.</p></article>`
+	announcement := `<article><p>Rajab moon sighted.</p></article>`
+	for name, page := range map[string]string{
+		"nested aside around the card": `<aside><aside>x</aside>` + card + `</aside>` + announcement,
+		"inner aside inside the card":  `<aside><article><aside>ad</aside><p>Shaban moon not sighted in Pakistan, first day of Shaban on the 30th of Rajab.</p></article></aside>` + announcement,
+	} {
+		got := extractArticleText([]byte(`<html><body>` + page + `</body></html>`))
+		if !strings.Contains(got, "Rajab moon sighted.") || strings.Contains(got, "not sighted") {
+			t.Errorf("%s: announcement replaced by chrome card: %q", name, got)
+		}
+	}
+}
+
+// The paragraphless fallback skips articles whose stripped text is
+// empty: an outer <article> holding only a nested article has no text
+// of its own, and the announcement lives in the inner one.
+func TestExtractArticleTextParagraphlessEmptyOuterArticle(t *testing.T) {
+	got := extractArticleText([]byte(`<html><body><article><article><div>Rajab moon sighted.</div></article></article></body></html>`))
+	if !strings.Contains(got, "Rajab moon sighted.") {
+		t.Errorf("inner paragraphless article missed behind empty outer: %q", got)
+	}
+}
+
+// The displacement rule is "more paragraphs, or at least twice as much
+// paragraph text" — the text alternative does not require an equal
+// paragraph count, so a one-paragraph announcement outweighs an outer
+// block of two short paragraphs ("By APP", "Islamabad").
+func TestExtractArticleTextLongerCandidateWithFewerParagraphs(t *testing.T) {
+	got := extractArticleText([]byte(`<html><body><article><p>By APP</p><p>Islamabad</p>` +
+		`<article><p>The Central Ruet-e-Hilal Committee announced that the Rajab moon had been sighted.</p></article></article></body></html>`))
+	if !strings.Contains(got, "had been sighted") {
+		t.Errorf("announcement missed behind short outer paragraphs: %q", got)
+	}
+}

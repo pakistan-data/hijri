@@ -20,8 +20,8 @@ var (
 	// up the paragraph budget before the announcement is reached.
 	articleTagRe    = regexp.MustCompile(`(?is)<(/?)article\b[^>]*>`)
 	mainContainerRe = regexp.MustCompile(`(?is)<main\b[^>]*>(.*?)</main>`)
-	// chromeRe removes site furniture from the text that remains.
-	chromeRe = regexp.MustCompile(`(?is)<nav\b[^>]*>.*?</nav>|<header\b[^>]*>.*?</header>|<footer\b[^>]*>.*?</footer>|<aside\b[^>]*>.*?</aside>`)
+	// chromeTagRe matches the opening and closing tags of site furniture.
+	chromeTagRe = regexp.MustCompile(`(?is)<(/?)(nav|header|footer|aside)\b[^>]*>`)
 )
 
 // extractArticleText pulls the lead text out of an article page: the first
@@ -43,7 +43,7 @@ var (
 // must not carry whole articles.
 func extractArticleText(body []byte) string {
 	page := nonContentRe.ReplaceAllString(string(body), " ")
-	page = chromeRe.ReplaceAllString(page, " ")
+	page = removeChrome(page)
 	articles, rest := splitArticles(page)
 
 	blocks := articles
@@ -52,9 +52,11 @@ func extractArticleText(body []byte) string {
 		blocks = append(blocks, main[1])
 	}
 	var best []string
+	bestRunes := 0
 	for _, b := range blocks {
-		if paras := paragraphs(b); displaces(paras, best) {
-			best = paras
+		paras := paragraphs(b)
+		if n := runeTotal(paras); displaces(paras, n, best, bestRunes) {
+			best, bestRunes = paras, n
 		}
 	}
 	// With a <main> present, a paragraphless page falls through to the
@@ -66,13 +68,52 @@ func extractArticleText(body []byte) string {
 		return truncateRunes(strings.Join(best[:min(len(best), maxParagraphs)], " "), maxBodyRunes)
 	}
 
-	switch {
-	case len(articles) > 0:
-		page = articles[0]
-	case main != nil:
-		page = main[1]
+	// Paragraphless fallback: the first article in opening-tag order
+	// with text of its own, then <main>, then the whole page. An outer
+	// article holding only a nested article is empty and must not
+	// shadow the inner one.
+	block := ""
+	for _, a := range articles {
+		if collapseSpace(stripTags(a)) != "" {
+			block = a
+			break
+		}
 	}
-	return truncateRunes(collapseSpace(stripTags(chromeRe.ReplaceAllString(page, " "))), maxFallbackRunes)
+	if block == "" && main != nil {
+		block = main[1]
+	}
+	if block == "" {
+		block = page
+	}
+	return truncateRunes(collapseSpace(stripTags(block)), maxFallbackRunes)
+}
+
+// removeChrome drops nav, header, footer and aside blocks, tracking
+// nesting depth: a lazy match would stop at the first closing tag and
+// leave the rest of a nested block (an <article> card inside an
+// <aside> wrapping another <aside>) behind.
+func removeChrome(page string) string {
+	var out strings.Builder
+	var stack []string
+	last := 0
+	for _, m := range chromeTagRe.FindAllStringSubmatchIndex(page, -1) {
+		if len(stack) == 0 {
+			out.WriteString(page[last:m[0]])
+		}
+		last = m[1]
+		tag := strings.ToLower(page[m[4]:m[5]])
+		if m[2] == m[3] { // opening tag
+			if !strings.HasSuffix(page[m[0]:m[1]], "/>") {
+				stack = append(stack, tag)
+			}
+		} else if len(stack) > 0 && stack[len(stack)-1] == tag {
+			stack = stack[:len(stack)-1]
+		}
+	}
+	if len(stack) == 0 {
+		out.WriteString(page[last:])
+	}
+	return out.String()
 }
 
 // splitArticles returns the content of each <article> element, in
@@ -112,23 +153,26 @@ func splitArticles(page string) (articles []string, rest string) {
 
 // displaces reports whether a later block clearly outweighs the block
 // chosen so far: more paragraphs, or at least twice as much paragraph
-// text. A later related card that merely runs a little longer than a
-// short announcement does not displace it, while a story below a short
-// teaser card does.
-func displaces(candidate, best []string) bool {
+// text (the rune counts are computed once by the caller and cached for
+// the selected block). A later related card that merely runs a little
+// longer than a short announcement does not displace it, while a story
+// below a short teaser card does.
+func displaces(candidate []string, candidateRunes int, best []string, bestRunes int) bool {
 	if len(candidate) == 0 {
 		return false
 	}
 	if len(best) == 0 || len(candidate) > len(best) {
 		return true
 	}
-	return len(candidate) == len(best) && runeTotal(candidate) >= 2*runeTotal(best)
+	return candidateRunes >= 2*bestRunes
 }
 
 // paragraphs returns the text of the non-empty paragraphs in a block.
+// The block comes from extractArticleText after removeChrome, so site
+// furniture is already gone.
 func paragraphs(block string) []string {
 	var out []string
-	for _, m := range paragraphRe.FindAllStringSubmatch(chromeRe.ReplaceAllString(block, " "), -1) {
+	for _, m := range paragraphRe.FindAllStringSubmatch(block, -1) {
 		if text := collapseSpace(stripTags(m[1])); text != "" {
 			out = append(out, text)
 		}
