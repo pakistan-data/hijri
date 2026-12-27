@@ -188,7 +188,7 @@ const landingHTML = `<!doctype html>
 {{end}}</ul>
 <p class="muted note">This page is for browsers. API clients get JSON from this same address.</p>
 <footer>
-<p>{{if .Coverage}}Data covers {{.Coverage}}. {{end}}{{if .Version}}Version <code>{{.Version}}</code>.{{end}}</p>
+<p>{{if .Coverage}}Dates {{.Coverage}}; months not yet announced are predicted. {{end}}{{if .Version}}Version <code>{{.Version}}</code>.{{end}}</p>
 <p><a href="{{.Repo}}#readme">Documentation</a> · <a href="{{.Pages}}/v1/openapi.json">OpenAPI</a> · <a href="{{.Pages}}/">Static backup</a> · <a href="{{.Repo}}/issues/new/choose">Report a data correction</a></p>
 </footer>
 </main>
