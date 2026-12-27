@@ -33,13 +33,17 @@ var (
 // removed, and navigation, header, footer and aside blocks are skipped.
 //
 // Many pages mark related-story cards as <article> too, often above the story,
-// so the block with the most paragraph text is taken: each <article>, and
-// whatever <main> holds outside them. Pages without paragraphs fall back to
+// so a later block displaces an earlier one only when it is clearly more
+// substantial (more paragraphs, or at least twice as much paragraph text):
+// each <article>, and whatever <main> holds outside them. Site furniture is
+// removed before splitting, so an <article> nested in a nav, header, footer
+// or aside cannot become a candidate. Pages without paragraphs fall back to
 // the stripped text of the container.
 // The result is capped: extraction only needs the opening, and run.json
 // must not carry whole articles.
 func extractArticleText(body []byte) string {
 	page := nonContentRe.ReplaceAllString(string(body), " ")
+	page = chromeRe.ReplaceAllString(page, " ")
 	articles, rest := splitArticles(page)
 
 	blocks := articles
@@ -49,11 +53,13 @@ func extractArticleText(body []byte) string {
 	}
 	var best []string
 	for _, b := range blocks {
-		if paras := paragraphs(b); runeTotal(paras) > runeTotal(best) {
+		if paras := paragraphs(b); displaces(paras, best) {
 			best = paras
 		}
 	}
-	if len(best) == 0 {
+	// With a <main> present, a paragraphless page falls through to the
+	// stripped <main> below rather than a page-wide paragraph.
+	if len(best) == 0 && main == nil {
 		best = paragraphs(rest)
 	}
 	if len(best) > 0 {
@@ -69,11 +75,14 @@ func extractArticleText(body []byte) string {
 	return truncateRunes(collapseSpace(stripTags(chromeRe.ReplaceAllString(page, " "))), maxFallbackRunes)
 }
 
-// splitArticles returns the content of each <article> element, without the
-// elements nested in it, and the page with all of them removed.
+// splitArticles returns the content of each <article> element, in
+// opening-tag order, without the elements nested in it, and the page
+// with all of them removed. Opening order puts an outer article ahead
+// of one nested in it, which the paragraphless fallback relies on.
 func splitArticles(page string) (articles []string, rest string) {
 	var outside strings.Builder
-	var open []*strings.Builder // innermost last
+	var open []*strings.Builder  // innermost last
+	var order []*strings.Builder // opening-tag order
 	write := func(s string) {
 		if len(open) > 0 {
 			open[len(open)-1].WriteString(s)
@@ -87,17 +96,33 @@ func splitArticles(page string) (articles []string, rest string) {
 		last = m[1]
 		switch {
 		case m[2] == m[3]: // no slash: an opening tag
-			open = append(open, &strings.Builder{})
+			b := &strings.Builder{}
+			open = append(open, b)
+			order = append(order, b)
 		case len(open) > 0:
-			articles = append(articles, open[len(open)-1].String())
 			open = open[:len(open)-1]
 		}
 	}
 	write(page[last:])
-	for _, b := range open { // never closed
+	for _, b := range order {
 		articles = append(articles, b.String())
 	}
 	return articles, outside.String()
+}
+
+// displaces reports whether a later block clearly outweighs the block
+// chosen so far: more paragraphs, or at least twice as much paragraph
+// text. A later related card that merely runs a little longer than a
+// short announcement does not displace it, while a story below a short
+// teaser card does.
+func displaces(candidate, best []string) bool {
+	if len(candidate) == 0 {
+		return false
+	}
+	if len(best) == 0 || len(candidate) > len(best) {
+		return true
+	}
+	return len(candidate) == len(best) && runeTotal(candidate) >= 2*runeTotal(best)
 }
 
 // paragraphs returns the text of the non-empty paragraphs in a block.
