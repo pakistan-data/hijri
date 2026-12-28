@@ -33,12 +33,16 @@ var (
 // removed, and navigation, header, footer and aside blocks are skipped.
 //
 // Many pages mark related-story cards as <article> too, often above the story,
-// so a later block displaces an earlier one only when it is clearly more
-// substantial (more paragraphs, or at least twice as much paragraph text):
-// each <article>, and whatever <main> holds outside them. Site furniture is
-// removed before splitting, so an <article> nested in a nav, header, footer
-// or aside cannot become a candidate. Pages without paragraphs fall back to
-// the stripped text of the container.
+// so a later block displaces an earlier one only when it has more paragraphs
+// (a story below a teaser card), or the earlier block is nothing but short
+// byline and dateline fragments and the later one is at least twice as long.
+// Length alone never displaces a block that states a sentence: a related
+// card below the announcement can be far longer than the announcement and
+// still state the opposite outcome. Each <article>, and whatever <main>
+// holds outside them, is a candidate. Site furniture is removed before
+// splitting, so an <article> nested in a nav, header, footer or aside
+// cannot become a candidate. Pages without paragraphs fall back to the
+// stripped text of the container.
 // The result is capped: extraction only needs the opening, and run.json
 // must not carry whole articles.
 func extractArticleText(body []byte) string {
@@ -153,10 +157,13 @@ func splitArticles(page string) (articles []string, rest string) {
 
 // displaces reports whether a later block clearly outweighs the block
 // chosen so far: more paragraphs, or at least twice as much paragraph
-// text (the rune counts are computed once by the caller and cached for
-// the selected block). A later related card that merely runs a little
-// longer than a short announcement does not displace it, while a story
-// below a short teaser card does.
+// text when the block chosen so far is nothing but short fragments
+// (the rune counts are computed once by the caller and cached for the
+// selected block). Length alone never displaces a block stating a
+// sentence: a related card below the announcement can be far longer
+// than the announcement and state the opposite outcome, while a story
+// below a short teaser card, or below a byline-only block, does
+// displace it.
 func displaces(candidate []string, candidateRunes int, best []string, bestRunes int) bool {
 	if len(candidate) == 0 {
 		return false
@@ -164,7 +171,23 @@ func displaces(candidate []string, candidateRunes int, best []string, bestRunes 
 	if len(best) == 0 || len(candidate) > len(best) {
 		return true
 	}
-	return candidateRunes >= 2*bestRunes
+	return candidateRunes >= 2*bestRunes && fragmentOnly(best)
+}
+
+// fragmentOnly reports whether every paragraph is a short fragment —
+// a byline ("By APP") or dateline ("Islamabad") — rather than a
+// sentence. A fragment-only block carries no outcome to lose, so a
+// later block at least twice as long may replace it.
+func fragmentOnly(paras []string) bool {
+	if len(paras) == 0 {
+		return false
+	}
+	for _, p := range paras {
+		if utf8.RuneCountInString(p) > fragmentRunes {
+			return false
+		}
+	}
+	return true
 }
 
 // paragraphs returns the text of the non-empty paragraphs in a block.
@@ -192,6 +215,9 @@ const (
 	maxParagraphs    = 3
 	maxBodyRunes     = 1500
 	maxFallbackRunes = 800
+	// fragmentRunes bounds a byline or dateline paragraph. A sentence
+	// naming an outcome ("Rajab moon sighted.") is longer.
+	fragmentRunes = 15
 )
 
 func collapseSpace(s string) string { return strings.Join(strings.Fields(s), " ") }
