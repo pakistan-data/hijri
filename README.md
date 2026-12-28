@@ -226,6 +226,25 @@ every date of the year in coverage.
 commit (a short SHA) for the hosted API and the static copy, and the release
 tag for release binaries and container images.
 
+## Versioning
+
+The API is versioned by URL path: everything stable lives under `/v1`. Within
+a major version, the path keeps its promise:
+
+- No endpoint, field or response shape is removed, renamed or changed in
+  meaning, and documented query parameters keep working.
+- Additions are always fine: new endpoints, new optional fields, new
+  confirmed months.
+
+A breaking change therefore ships under a new path (`/v2`) with a deprecation
+window for the old one. Data corrections are not API changes: fixing a month's
+start date changes what `/v1` answers, not how it answers.
+
+v0.4.0 was the last breaking change of its kind — it renamed the `schema`
+value from `hijri-api/v1` to `hijri/v1` without touching paths or shapes, and
+announced it in the release notes. Release versions track the code and can
+move freely; the path is the contract.
+
 ## Confidence and coverage
 
 - **`confirmed`**: the answer follows from announcements stored in the data.
