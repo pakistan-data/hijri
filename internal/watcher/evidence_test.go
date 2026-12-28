@@ -128,6 +128,7 @@ func TestSightingDirectionOutcomeForms(t *testing.T) {
 	for text, want := range map[string]direction{
 		"Ruet-e-Hilal Committee announces Shaban moon sighting": dirSighted,
 		"Shaban moon sighting announced, first day January 9":   dirSighted,
+		"Shaban moon sighting reported in Pakistan":             dirSighted,
 		"Shaban crescent was seen in Pakistan":                  dirSighted,
 		"The moon has been visible in Pakistan":                 dirSighted,
 		"Crescent spotted in Pakistan":                          dirSighted,
@@ -150,6 +151,13 @@ func TestSightingDirectionOutcomeForms(t *testing.T) {
 		"Shaban moon will be observed on December 11":                                    dirUnknown,
 		"Hilal sighting to be announced in Pakistan":                                     dirUnknown,
 		"Shaban moon to be sighted tonight":                                              dirUnknown,
+		// Pre-decision notices, nothing-heard reports, the committee's own
+		// name and still-collecting reports state no outcome either: the
+		// announcement has not happened, or the wording reports the wait.
+		"Shaban moon sighting announcement shortly, says Ruet-e-Hilal Committee":  dirUnknown,
+		"No report of Shaban moon sighting received in Pakistan":                  dirUnknown,
+		"Central Moon Sighting Committee announces first Shaban date in Pakistan": dirUnknown,
+		"Ruet committee collecting Shaban moon sighting reports":                  dirUnknown,
 	} {
 		if got := sightingDirection(text); got != want {
 			t.Errorf("sightingDirection(%q) = %v, want %v", text, got, want)

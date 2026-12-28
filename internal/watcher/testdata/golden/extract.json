@@ -4434,6 +4434,114 @@
         "reason": "",
         "sightings": []
       }
+    },
+    {
+      "name": "announcement-shortly-pre-decision",
+      "note": "A pre-decision notice: the announcement is still to come, so the sighting/announcement pair states no outcome.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon sighting announcement shortly, says Ruet-e-Hilal Committee",
+        "link": "https://a.example/announcement-shortly-pre-decision",
+        "published": "2027-01-08T17:30:00+05:00"
+      },
+      "want": {
+        "title": "Shaban moon sighting announcement shortly, says Ruet-e-Hilal Committee",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": []
+      }
+    },
+    {
+      "name": "no-report-received-wait",
+      "note": "Nothing heard yet: \"no report … received\" reports the wait, not the decision.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "No report of Shaban moon sighting received in Pakistan",
+        "link": "https://a.example/no-report-received-wait",
+        "published": "2027-01-08T17:30:00+05:00"
+      },
+      "want": {
+        "title": "No report of Shaban moon sighting received in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": []
+      }
+    },
+    {
+      "name": "committee-name-not-outcome",
+      "note": "The committee's own name pairs \"Sighting\" with \"announces\"; stripped to its head noun, no outcome remains.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Central Moon Sighting Committee announces first Shaban date in Pakistan",
+        "link": "https://a.example/committee-name-not-outcome",
+        "published": "2027-01-08T17:30:00+05:00"
+      },
+      "want": {
+        "title": "Central Moon Sighting Committee announces first Shaban date in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": []
+      }
+    },
+    {
+      "name": "collecting-reports-wait",
+      "note": "\"Collecting reports\" says the search is on, not what the reports found.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet committee collecting Shaban moon sighting reports",
+        "link": "https://a.example/collecting-reports-wait",
+        "published": "2027-01-08T17:30:00+05:00"
+      },
+      "want": {
+        "title": "Ruet committee collecting Shaban moon sighting reports",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": []
+      }
     }
   ]
 }
