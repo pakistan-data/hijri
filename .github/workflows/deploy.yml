@@ -113,7 +113,7 @@ jobs:
           SITE: https://hijri.vercel.app
         run: |
           if curl -fsS --max-time 10 --retry 3 --retry-all-errors "$SITE/static/v1/meta.json" |
-            jq -e '.schema == "hijri-api/v1"' >/dev/null; then
+            jq -e '.schema == "hijri/v1"' >/dev/null; then
             echo "$SITE/static/ serves the static copy"
           else
             echo "::warning::$SITE/static/v1/meta.json is not serving the static copy. Check the rewrites in vercel.json and the Static copy workflow."
