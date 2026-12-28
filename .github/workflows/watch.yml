@@ -114,7 +114,7 @@ jobs:
             run.json
             pr-body.md
           if-no-files-found: ignore
-          retention-days: 30
+          retention-days: 90
 
       - name: Open a pull request for the proposed month
         if: steps.result.outputs.status == 'proposed' && !inputs.now
