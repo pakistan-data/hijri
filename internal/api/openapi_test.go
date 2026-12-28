@@ -426,7 +426,9 @@ func TestOpenAPIIndexHTMLVariant(t *testing.T) {
 // month, the first predicted month) must be exercised explicitly.
 func TestOpenAPIHijriDayPredictedShapes(t *testing.T) {
 	d := loadSpec(t)
-	ts := newServer(t)
+	// The real data moves: the next confirmed month turns these predicted
+	// shapes into confirmed ones. The fixed fixture keeps them true.
+	ts := newServerWithFixtures(t)
 	defer ts.Close()
 	daySchema := map[string]any{"$ref": "#/components/schemas/HijriDay"}
 
