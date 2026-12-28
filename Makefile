@@ -9,7 +9,7 @@ help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
 
 build: ## Build all binaries into ./bin
-	$(GO) build -trimpath -ldflags "$(LDFLAGS)" -o bin/hijri-api ./cmd/server
+	$(GO) build -trimpath -ldflags "$(LDFLAGS)" -o bin/hijri ./cmd/server
 	$(GO) build -trimpath -ldflags "$(LDFLAGS)" -o bin/ ./cmd/hijri-watch ./cmd/hijri-candidates ./cmd/hijri-static ./cmd/hijri-audit
 
 run: ## Run the API on :8080

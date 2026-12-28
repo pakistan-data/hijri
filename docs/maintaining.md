@@ -427,7 +427,7 @@ button. A run with it set is a rehearsal: it opens no pull request or issue.
    ```
 
 3. The **Release** workflow runs the tests, then:
-   - GoReleaser publishes a GitHub release with `hijri-api` and `hijri-watch`
+   - GoReleaser publishes a GitHub release with `hijri` and `hijri-watch`
      archives for Linux, macOS and Windows on amd64 and arm64, a
      `checksums.txt`, and a changelog built from commit messages (`docs:` and
      `test:` commits are left out);
@@ -443,7 +443,7 @@ Both the binaries and the image report the tag as `version`.
 ## Running an instance
 
 ```sh
-docker run -d --name hijri-api -p 8080:8080 \
+docker run -d --name hijri -p 8080:8080 \
   -e OVERRIDES_URL=https://raw.githubusercontent.com/pakistan-data/hijri/main/internal/data/overrides.json \
   ghcr.io/pakistan-data/hijri:latest
 ```

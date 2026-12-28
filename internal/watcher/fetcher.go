@@ -27,7 +27,7 @@ func (f *HTTPFetcher) userAgent() string {
 	if v == "" {
 		v = "dev"
 	}
-	return "hijri-api-watcher/" + v + " (+https://github.com/pakistan-data/hijri)"
+	return "hijri-watch/" + v + " (+https://github.com/pakistan-data/hijri)"
 }
 
 // NewHTTPFetcher returns an HTTPFetcher with a reasonable default timeout.

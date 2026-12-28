@@ -1,9 +1,9 @@
 version: 2
 
 builds:
-  - id: hijri-api
+  - id: hijri
     main: ./cmd/server
-    binary: hijri-api
+    binary: hijri
     env:
       - CGO_ENABLED=0
     goos:
