@@ -427,18 +427,21 @@ button. A run with it set is a rehearsal: it opens no pull request or issue.
    ```
 
 3. The **Release** workflow runs the tests, then:
-   - GoReleaser publishes a GitHub release with `hijri` and `hijri-watch`
-     archives for Linux, macOS and Windows on amd64 and arm64, a
-     `checksums.txt`, and a changelog built from commit messages (`docs:` and
-     `test:` commits are left out);
+   - GoReleaser publishes a GitHub release with one `hijri_*` archive per
+     platform — Linux, macOS and Windows on amd64 and arm64 — each holding
+     the `hijri` and `hijri-watch` binaries, plus a `checksums.txt` and a
+     changelog built from commit messages (`docs:` and `test:` commits are
+     left out);
    - the image is pushed to `ghcr.io/pakistan-data/hijri` as `<version>`,
      `<major>.<minor>` and `latest`.
 4. After the **first** release, open the new package under *Packages* and make
    it public, so anyone can pull it.
-5. Check it: `docker run --rm -p 8080:8080 ghcr.io/pakistan-data/hijri:vX.Y.Z`,
-   then `curl localhost:8080/v1/meta` should report that version.
+5. Check it: `docker run --rm -p 8080:8080 ghcr.io/pakistan-data/hijri:X.Y.Z`
+   — the image tags drop the `v` — then `curl localhost:8080/v1/meta` should
+   report the full tag.
 
-Both the binaries and the image report the tag as `version`.
+Both the release binaries and the image report the full tag (`vX.Y.Z`) as
+their `version`.
 
 ## Running an instance
 
