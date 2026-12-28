@@ -2,7 +2,7 @@ package api
 
 import "github.com/pakistan-data/hijri/internal/overrides"
 
-const schemaVersion = "hijri-api/v1"
+const schemaVersion = "hijri/v1"
 
 type hijriPoint struct {
 	Year  int `json:"year"`

@@ -133,7 +133,7 @@ func TestMeta(t *testing.T) {
 	var m map[string]any
 	resp := get(t, ts, "/v1/meta", nil)
 	decode(t, resp, &m)
-	if m["schema"] != "hijri-api/v1" {
+	if m["schema"] != "hijri/v1" {
 		t.Errorf("schema = %v", m["schema"])
 	}
 	if !strings.HasPrefix(m["data_hash"].(string), "sha256:") {
@@ -202,7 +202,7 @@ func TestToday(t *testing.T) {
 	defer ts.Close()
 	var m map[string]any
 	decode(t, get(t, ts, "/v1/today", nil), &m)
-	if m["tz"] != "Asia/Karachi" || m["schema"] != "hijri-api/v1" {
+	if m["tz"] != "Asia/Karachi" || m["schema"] != "hijri/v1" {
 		t.Errorf("tz/schema = %v / %v", m["tz"], m["schema"])
 	}
 	h := m["hijri"].(map[string]any)
@@ -859,7 +859,7 @@ func TestHijriYearMonthsHaveNoSchema(t *testing.T) {
 		Months []map[string]any `json:"months"`
 	}
 	decode(t, get(t, ts, "/v1/hijri/1448", nil), &m)
-	if m.Schema != "hijri-api/v1" || len(m.Months) == 0 {
+	if m.Schema != "hijri/v1" || len(m.Months) == 0 {
 		t.Fatalf("schema = %q, months = %d", m.Schema, len(m.Months))
 	}
 	for _, mo := range m.Months {
@@ -971,7 +971,7 @@ func TestIndex(t *testing.T) {
 	defer ts.Close()
 	var m map[string]any
 	decode(t, get(t, ts, "/", nil), &m)
-	if m["schema"] != "hijri-api/v1" {
+	if m["schema"] != "hijri/v1" {
 		t.Errorf("schema = %v", m["schema"])
 	}
 }

@@ -64,7 +64,7 @@ func TestIndexNegotiation(t *testing.T) {
 				if ct != "text/html; charset=utf-8" || !strings.HasPrefix(body, "<!doctype html>") {
 					t.Errorf("want the HTML page, got %q: %.60s", ct, body)
 				}
-			} else if ct != "application/json; charset=utf-8" || !strings.Contains(body, `"schema":"hijri-api/v1"`) {
+			} else if ct != "application/json; charset=utf-8" || !strings.Contains(body, `"schema":"hijri/v1"`) {
 				t.Errorf("want the JSON index, got %q: %.60s", ct, body)
 			}
 		})

@@ -8,11 +8,9 @@ An HTTP API for Hijri dates **as Pakistan observes them**.
 In Pakistan each Islamic month begins when the Central Ruet-e-Hilal Committee
 announces its decision on the moon, so a month can start a day or more away from
 what a calendar calculation says. hijri records those announcements as data,
-with the news links that confirm each one, and answers from them. The schema id
-(`hijri-api/v1`) keeps the project's original name; the repository, binary,
-image and docs are `hijri`. For months nobody has announced yet it falls back to
-the standard tabular Islamic calendar and says so: every answer carries a
-`confidence` of `confirmed` or `predicted`.
+with the news links that confirm each one, and answers from them. For months
+nobody has announced yet it falls back to the standard tabular Islamic calendar
+and says so: every answer carries a `confidence` of `confirmed` or `predicted`.
 
 - Convert in both directions, or list a whole Hijri month or year, or a Gregorian month or year.
 - Every confirmed month cites public sources, and the data itself is served at `/v1/overrides`.
@@ -56,7 +54,7 @@ curl 'http://localhost:8080/v1/convert?from=gregorian&date=2026-11-12'
 ## Endpoints
 
 Every endpoint takes `GET` (and `HEAD`). The date, calendar and metadata
-endpoints return JSON carrying `"schema": "hijri-api/v1"`. `/v1/overrides`
+endpoints return JSON carrying `"schema": "hijri/v1"`. `/v1/overrides`
 returns the raw data file, `/healthz` and `/readyz` return plain `ok` (or an
 error envelope on failure), and errors use the envelope under [Errors](#errors).
 A browser that opens `/` gets an HTML page instead of the JSON index (see
@@ -125,7 +123,7 @@ snapshot from December 2026 and change as months are announced.
 
 ```json
 {
-  "schema": "hijri-api/v1",
+  "schema": "hijri/v1",
   "input": { "calendar": "gregorian", "date": "2026-11-12" },
   "output": { "calendar": "hijri", "date": "1448-06-01", "year": 1448, "month": 6, "day": 1 },
   "confidence": "confirmed"
@@ -136,7 +134,7 @@ snapshot from December 2026 and change as months are announced.
 
 ```json
 {
-  "schema": "hijri-api/v1",
+  "schema": "hijri/v1",
   "tz": "Asia/Karachi",
   "gregorian": "2026-12-14",
   "hijri": { "year": 1448, "month": 7, "day": 4 },
@@ -148,7 +146,7 @@ snapshot from December 2026 and change as months are announced.
 
 ```json
 {
-  "schema": "hijri-api/v1",
+  "schema": "hijri/v1",
   "gregorian": "2026-11-12",
   "hijri": { "year": 1448, "month": 6, "day": 1 },
   "confidence": "confirmed",
@@ -164,7 +162,7 @@ snapshot from December 2026 and change as months are announced.
 
 ```json
 {
-  "schema": "hijri-api/v1",
+  "schema": "hijri/v1",
   "hijri": { "year": 1448, "month": 6 },
   "start": "2026-11-12",
   "start_confidence": "confirmed",
@@ -182,7 +180,7 @@ carries no sources:
 
 ```json
 {
-  "schema": "hijri-api/v1",
+  "schema": "hijri/v1",
   "hijri": { "year": 1448, "month": 8 },
   "start": "2027-01-10",
   "start_confidence": "predicted",
@@ -197,7 +195,7 @@ Only the first and last days are shown here; the real response has all 30:
 
 ```json
 {
-  "schema": "hijri-api/v1",
+  "schema": "hijri/v1",
   "gregorian": { "year": 2025, "month": 1 },
   "coverage_from": "2025-01-02",
   "coverage_to": "2025-01-31",
@@ -215,7 +213,7 @@ every date of the year in coverage.
 
 ```json
 {
-  "schema": "hijri-api/v1",
+  "schema": "hijri/v1",
   "version": "dev",
   "data_hash": "sha256:...",
   "latest_confirmed": { "hijri": { "year": 1448, "month": 7 }, "gregorian": "2026-12-11" },
