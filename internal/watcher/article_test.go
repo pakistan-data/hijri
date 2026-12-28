@@ -156,10 +156,9 @@ func TestExtractArticleTextIgnoresArticlesInsideChrome(t *testing.T) {
 }
 
 // Paragraph length alone does not distinguish a short announcement from
-// a longer related card that follows it: a later block displaces the
-// first only when it is clearly more substantial (more paragraphs, or
-// at least twice as much paragraph text), which still lets a story
-// below a short teaser card win.
+// a longer related card that follows it: with equal paragraph counts
+// the first block wins, while a story below a short teaser card wins
+// on more paragraphs.
 func TestExtractArticleTextKeepsAnnouncementBeforeLongerCard(t *testing.T) {
 	announcement := `<article><p>The Central Ruet-e-Hilal Committee announced that the Rajab moon had been sighted.</p></article>`
 	longerCard := `<article><p>The committee confirms that the Shaban moon was not sighted in Pakistan and the first day of Shaban will fall on the 30th day of Rajab this year.</p></article>`
@@ -169,10 +168,27 @@ func TestExtractArticleTextKeepsAnnouncementBeforeLongerCard(t *testing.T) {
 	}
 
 	card := `<article><p>Shaban moon not sighted.</p></article>`
-	story := `<article><p>The Central Ruet-e-Hilal Committee announced that the Rajab moon had been sighted and the first day of Rajab will fall on Friday, December 11.</p></article>`
+	story := `<article><p>The Central Ruet-e-Hilal Committee announced that the Rajab moon had been sighted.</p>` +
+		`<p>The first day of Rajab will fall on Friday, December 11.</p></article>`
 	got = extractArticleText([]byte(`<html><body>` + card + story + `</body></html>`))
-	if !strings.Contains(got, "had been sighted") || strings.Contains(got, "not sighted") {
+	if !strings.Contains(got, "had been sighted") || !strings.Contains(got, "December 11") || strings.Contains(got, "not sighted") {
 		t.Errorf("story below a short card missed: %q", got)
+	}
+}
+
+// Length alone never displaces a first block that states a sentence,
+// however much longer the following card runs: the card can state the
+// opposite outcome for the same month.
+func TestExtractArticleTextKeepsFirstAnnouncementBeforeContradictoryCard(t *testing.T) {
+	announcement := `<article><p>Rajab moon sighted.</p></article>`
+	for name, card := range map[string]string{
+		"card at least twice as long": `<article><p>The Rajab moon was not sighted in Pakistan, according to the committee.</p></article>`,
+		"card several times as long":  `<article><p>The Rajab moon was not sighted in Pakistan, according to the committee, and the first day of Ramadan will fall on the 30th of Shaban this year.</p></article>`,
+	} {
+		got := extractArticleText([]byte(`<html><body>` + announcement + card + `</body></html>`))
+		if !strings.Contains(got, "Rajab moon sighted.") || strings.Contains(got, "not sighted") {
+			t.Errorf("%s: announcement replaced by following card: %q", name, got)
+		}
 	}
 }
 
@@ -227,14 +243,27 @@ func TestExtractArticleTextParagraphlessEmptyOuterArticle(t *testing.T) {
 	}
 }
 
-// The displacement rule is "more paragraphs, or at least twice as much
-// paragraph text" — the text alternative does not require an equal
-// paragraph count, so a one-paragraph announcement outweighs an outer
-// block of two short paragraphs ("By APP", "Islamabad").
+// A block of short fragments ("By APP", "Islamabad") carries no
+// outcome to lose: a later block at least twice as long displaces it
+// even with fewer paragraphs than the fragment block.
 func TestExtractArticleTextLongerCandidateWithFewerParagraphs(t *testing.T) {
-	got := extractArticleText([]byte(`<html><body><article><p>By APP</p><p>Islamabad</p>` +
-		`<article><p>The Central Ruet-e-Hilal Committee announced that the Rajab moon had been sighted.</p></article></article></body></html>`))
-	if !strings.Contains(got, "had been sighted") {
-		t.Errorf("announcement missed behind short outer paragraphs: %q", got)
+	for _, byline := range []string{"By APP", "By Staff Reporter"} {
+		got := extractArticleText([]byte(`<html><body><article><p>` + byline + `</p><p>Islamabad</p>` +
+			`<article><p>The Central Ruet-e-Hilal Committee announced that the Rajab moon had been sighted.</p></article></article></body></html>`))
+		if !strings.Contains(got, "had been sighted") {
+			t.Errorf("announcement missed behind %q outer paragraphs: %q", byline, got)
+		}
+	}
+}
+
+// A sentence starting with "By" is not a byline: length alone must
+// not displace it, even when the later block is at least twice as
+// long.
+func TestExtractArticleTextBySentenceIsNotByline(t *testing.T) {
+	first := `<article><p>By the committee, the Rajab moon was not sighted in Pakistan.</p></article>`
+	second := `<article><p>The Central Ruet-e-Hilal Committee announced that the Rajab moon had been sighted and the first day of Rajab will fall on Friday, December 11.</p></article>`
+	got := extractArticleText([]byte(`<html><body>` + first + second + `</body></html>`))
+	if !strings.Contains(got, "not sighted") || strings.Contains(got, "had been sighted") {
+		t.Errorf("first block replaced by longer later block: %q", got)
 	}
 }

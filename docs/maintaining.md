@@ -68,8 +68,11 @@ that notice, re-enable it (Actions → Watch → Enable workflow).
    usually where the committee's decision is stated plainly, so extraction
    works on headline, summary and body together. Many pages mark
     related-story cards as `<article>` too, so a later block displaces an
-    earlier one only when it is clearly more substantial (more paragraphs,
-    or at least twice as much paragraph text), and site furniture (nav,
+    earlier one only when it has more paragraphs, or the earlier block is
+    nothing but short byline/dateline fragments and the later one is at
+    least twice as long — length alone never displaces a block stating a
+    sentence, since a related card below the announcement can be far
+    longer and state the opposite outcome — and site furniture (nav,
     header, footer, aside) is removed, depth-aware, before articles are
     split — a card above or below the story is not read instead of it.
     A body adds evidence but does not reject an item, with one exception
