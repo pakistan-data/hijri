@@ -247,9 +247,23 @@ func TestExtractArticleTextParagraphlessEmptyOuterArticle(t *testing.T) {
 // outcome to lose: a later block at least twice as long displaces it
 // even with fewer paragraphs than the fragment block.
 func TestExtractArticleTextLongerCandidateWithFewerParagraphs(t *testing.T) {
-	got := extractArticleText([]byte(`<html><body><article><p>By APP</p><p>Islamabad</p>` +
-		`<article><p>The Central Ruet-e-Hilal Committee announced that the Rajab moon had been sighted.</p></article></article></body></html>`))
-	if !strings.Contains(got, "had been sighted") {
-		t.Errorf("announcement missed behind short outer paragraphs: %q", got)
+	for _, byline := range []string{"By APP", "By Staff Reporter"} {
+		got := extractArticleText([]byte(`<html><body><article><p>` + byline + `</p><p>Islamabad</p>` +
+			`<article><p>The Central Ruet-e-Hilal Committee announced that the Rajab moon had been sighted.</p></article></article></body></html>`))
+		if !strings.Contains(got, "had been sighted") {
+			t.Errorf("announcement missed behind %q outer paragraphs: %q", byline, got)
+		}
+	}
+}
+
+// A sentence starting with "By" is not a byline: length alone must
+// not displace it, even when the later block is at least twice as
+// long.
+func TestExtractArticleTextBySentenceIsNotByline(t *testing.T) {
+	first := `<article><p>By the committee, the Rajab moon was not sighted in Pakistan.</p></article>`
+	second := `<article><p>The Central Ruet-e-Hilal Committee announced that the Rajab moon had been sighted and the first day of Rajab will fall on Friday, December 11.</p></article>`
+	got := extractArticleText([]byte(`<html><body>` + first + second + `</body></html>`))
+	if !strings.Contains(got, "not sighted") || strings.Contains(got, "had been sighted") {
+		t.Errorf("first block replaced by longer later block: %q", got)
 	}
 }

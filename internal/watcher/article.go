@@ -3,6 +3,7 @@ package watcher
 import (
 	"regexp"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -175,15 +176,43 @@ func displaces(candidate []string, candidateRunes int, best []string, bestRunes 
 }
 
 // fragmentOnly reports whether every paragraph is a short fragment —
-// a byline ("By APP") or dateline ("Islamabad") — rather than a
-// sentence. A fragment-only block carries no outcome to lose, so a
-// later block at least twice as long may replace it.
+// a byline ("By APP", "By Staff Reporter") or dateline ("Islamabad")
+// — rather than a sentence. A fragment-only block carries no outcome
+// to lose, so a later block at least twice as long may replace it.
 func fragmentOnly(paras []string) bool {
 	if len(paras) == 0 {
 		return false
 	}
 	for _, p := range paras {
-		if utf8.RuneCountInString(p) > fragmentRunes {
+		if utf8.RuneCountInString(p) > fragmentRunes && !isByline(p) {
+			return false
+		}
+	}
+	return true
+}
+
+// isByline reports whether a paragraph is a byline ("By Staff
+// Reporter") rather than a sentence starting with "By". Bylines name
+// only a person or outlet, so every word after "By" starts with a
+// capital, the paragraph is short and it ends without sentence
+// punctuation; a sentence stating an outcome fails at least one of
+// those. The byline check is separate from fragmentRunes: raising
+// the shared limit to cover a longer byline would also cover a short
+// announcement sentence ("Rajab moon sighted.") and let a later card
+// displace it again.
+func isByline(p string) bool {
+	if utf8.RuneCountInString(p) > bylineRunes {
+		return false
+	}
+	fields := strings.Fields(p)
+	if len(fields) < 2 || !strings.EqualFold(fields[0], "by") {
+		return false
+	}
+	if r := []rune(p); r[len(r)-1] == '.' || r[len(r)-1] == '!' || r[len(r)-1] == '?' {
+		return false
+	}
+	for _, f := range fields[1:] {
+		if !unicode.IsUpper([]rune(f)[0]) {
 			return false
 		}
 	}
@@ -215,9 +244,14 @@ const (
 	maxParagraphs    = 3
 	maxBodyRunes     = 1500
 	maxFallbackRunes = 800
-	// fragmentRunes bounds a byline or dateline paragraph. A sentence
-	// naming an outcome ("Rajab moon sighted.") is longer.
+	// fragmentRunes bounds a dateline paragraph. A sentence naming
+	// an outcome ("Rajab moon sighted.") is longer; a byline is
+	// recognised separately by isByline.
 	fragmentRunes = 15
+	// bylineRunes bounds a byline paragraph ("By Staff Reporter").
+	// A sentence starting with "By" that states an outcome is
+	// longer, or ends with sentence punctuation.
+	bylineRunes = 30
 )
 
 func collapseSpace(s string) string { return strings.Join(strings.Fields(s), " ") }
