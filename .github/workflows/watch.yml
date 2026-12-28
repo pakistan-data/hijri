@@ -34,12 +34,6 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
-    env:
-      # Pull requests opened with the default token do not start other
-      # workflows, so CI would never run on them. Add a repository secret
-      # WATCHER_TOKEN (a fine-grained token or app token with contents, issues
-      # and pull requests write access) to get CI on watcher pull requests.
-      GH_TOKEN: ${{ secrets.WATCHER_TOKEN || github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -116,9 +110,16 @@ jobs:
           if-no-files-found: ignore
           retention-days: 90
 
+      # GH_TOKEN is set per step, not job-wide, so the watcher run and the
+      # tests never receive the write token. Pull requests opened with the
+      # default token do not start other workflows, so CI would never run on
+      # them: WATCHER_TOKEN (a fine-grained token or app token with contents,
+      # issues and pull requests write access) gets CI on watcher pull
+      # requests; github.token is the fallback.
       - name: Open a pull request for the proposed month
         if: steps.result.outputs.status == 'proposed' && !inputs.now
         env:
+          GH_TOKEN: ${{ secrets.WATCHER_TOKEN || github.token }}
           MONTH: ${{ steps.result.outputs.month }}
           DRAFT: ${{ steps.result.outputs.draft }}
         run: |
@@ -203,8 +204,9 @@ jobs:
           # file this script just wrote — internal/overrides has no tests, so
           # testing it would check nothing. A draft may carry Google News
           # links or look like one wire story, so the source audit is expected
-          # to fail until a person edits it.
-          go test ./internal/data/ -run '^(TestOverridesParse|TestOverridesContinuity)$'
+          # to fail until a person edits it. Both test runs read that file and
+          # never need the write token, so env -u removes it for them.
+          env -u GH_TOKEN go test ./internal/data/ -run '^(TestOverridesParse|TestOverridesContinuity)$'
           # A genuine announcement can still trip a test: a source URL that
           # reads like a preview, says "sighted" against the month length, or
           # breaks an internal/watcher test that reads overrides.json. That
@@ -215,7 +217,7 @@ jobs:
             # name a source URL; the status is kept separately because the
             # redirect would otherwise hide the failure behind cat.
             go_rc=0
-            go test ./... > go-test-output.txt 2>&1 || go_rc=$?
+            env -u GH_TOKEN go test ./... > go-test-output.txt 2>&1 || go_rc=$?
             cat go-test-output.txt
             if [ "$go_rc" -ne 0 ]; then
               DRAFT=true
@@ -278,6 +280,7 @@ jobs:
       - name: Open an issue when the announcement is missing or disputed
         if: (steps.result.outputs.status == 'overdue' || steps.result.outputs.status == 'conflict') && !inputs.now
         env:
+          GH_TOKEN: ${{ secrets.WATCHER_TOKEN || github.token }}
           STATUS: ${{ steps.result.outputs.status }}
           MONTH: ${{ steps.result.outputs.month }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -362,6 +365,7 @@ jobs:
       - name: Open an issue when the run is degraded
         if: steps.result.outputs.status == 'degraded' && !inputs.now
         env:
+          GH_TOKEN: ${{ secrets.WATCHER_TOKEN || github.token }}
           MONTH: ${{ steps.result.outputs.month }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
