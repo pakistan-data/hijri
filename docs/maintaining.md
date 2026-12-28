@@ -279,13 +279,14 @@ Mark the pull request ready once you have dealt with it.
 | `degraded` | Fewer than two fresh publishers (feeds unreadable, or their items stale or pre-meeting), so the two-source rule could not be met and a quiet night proves nothing | The job fails and GitHub emails you, and an issue is opened once per month; closing it while the run is still degraded brings back a daily comment on it instead of a new issue. Check the feeds and the run log. **Exception:** when the month is already `overdue`, a degraded run is reported as `overdue` instead — the issue is the louder signal, and `degraded` together with `fetch_errors` in `run.json` records why |
 
 Each run uploads `run.json` (and the pull request text, when there is one) as
-the `watcher-run` artifact for 30 days. It holds every item read, the items that
+the `watcher-run` artifact for 90 days. It holds every item read, the items that
 were rejected and why (each carries the first gate that dropped it as `reason`,
 every gate that fired as `reasons`, and the direction its fetched article body
 states as `body_says` when present — a possible false negative worth a check),
 and near misses, which is where to look when a night passes quietly. A proposed
-pull request also lists the rejected
-items and near misses in its "Not counted" sections. To keep a real run as a
+pull request also lists rejected items in its "Rejected items naming this
+month" section and near misses in its "Near misses" section. To keep a real
+run as a
 regression fixture, capture its artifact with
 `bash scripts/capture-replay.sh <artifact-dir> <slug> <status> [date]`; it
 lands under `internal/watcher/testdata/replay/` and `TestReplay` re-runs
