@@ -63,11 +63,21 @@ var (
 	// "has been visible"), since present/future forms are forecasts
 	// ("moon visible tonight"); the noun "sighting" needs an announcement
 	// verb nearby ("sighting announced"), since a bare "moon sighting"
-	// names the event, not its outcome.
+	// names the event, not its outcome. The verb must be a finite or past
+	// form: the noun "announcement" and a bare "reports" label the event
+	// or the wait, not the committee's decision ("sighting announcement
+	// shortly", "collecting moon sighting reports").
 	outcomeVerbRe   = regexp.MustCompile(`(?i)\b(?:sighted|spotted|observed)\b`)
 	outcomePastRe   = regexp.MustCompile(`(?i)\b(?:was|were|has been|have been|had been)\s+(?:\w+\s+){0,2}?(?:seen|visible)\b`)
-	nounAnnouncedRe = regexp.MustCompile(`(?i)\bsighting\b[^.!?]{0,40}?\b(?:announc\w*|report\w*|confirm\w*|declar\w*)\b` +
-		`|\b(?:announc\w*|report\w*|confirm\w*|declar\w*)\b[^.!?]{0,40}?\bsighting\b`)
+	nounAnnouncedRe = regexp.MustCompile(`(?i)\bsighting\b[^.!?]{0,40}?\b(?:announce[sd]?|reported|confirm(?:s|ed)?|declare[sd]?)\b` +
+		`|\b(?:announce[sd]?|reported|confirm(?:s|ed)?|declare[sd]?)\b[^.!?]{0,40}?\bsighting\b`)
+	// The committee's own name pairs "Sighting" with an announcement verb
+	// ("Moon Sighting Committee announces …") without stating an outcome;
+	// the phrase is reduced to its head noun before pairing.
+	sightingBodyRe = regexp.MustCompile(`(?i)\bmoon[\s-]+sighting\s+(committee|body)\b`)
+	// "No reports … received" and "not … confirmed" report the wait, not
+	// the decision: they veto the announcement pair anywhere in the text.
+	nothingHeardRe = regexp.MustCompile(`(?i)\bno\s+(?:reports?|testimon\w+|witness\w*)\b|\bnot\s+(?:been\s+|be\s+)?(?:announced|reported|confirmed|received)\b`)
 	// outcomeWordRe is the loose form used only to tell whether a clause
 	// is about an outcome at all (clause relevance, hedge position).
 	outcomeWordRe = regexp.MustCompile(`(?i)\b(?:sighted|sighting|seen|visible|spotted|observed)\b`)
@@ -421,7 +431,15 @@ func statesOutcomeVerb(text string) bool {
 // the announcement and states no outcome, and so does a future auxiliary
 // governing the verb from outside it ("Committee to announce … sighting",
 // "will announce … sighting"): a planned announcement is not an outcome.
+// Nothing-heard wording ("no reports … received", "not … confirmed") vetoes
+// the pair outright, and the committee's own name ("Moon Sighting Committee")
+// is reduced to its head noun first, so the name itself can never pair with
+// an announcement verb.
 func statesAnnouncedSighting(text string) bool {
+	if nothingHeardRe.MatchString(text) {
+		return false
+	}
+	text = sightingBodyRe.ReplaceAllString(text, "$1")
 	for _, m := range nounAnnouncedRe.FindAllStringIndex(text, -1) {
 		if futurePassiveWithinRe.MatchString(text[m[0]:m[1]]) {
 			continue
