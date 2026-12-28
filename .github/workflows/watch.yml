@@ -198,10 +198,13 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
           bash scripts/apply-proposal.sh run.json internal/data/overrides.json
-          # Parse and continuity must hold before anything is pushed. A draft
-          # may carry Google News links or look like one wire story, so the
-          # source audit is expected to fail until a person edits it.
-          go test ./internal/overrides/
+          # Parse and continuity must hold before anything is pushed. The
+          # tests that check them live in internal/data and read the embedded
+          # file this script just wrote — internal/overrides has no tests, so
+          # testing it would check nothing. A draft may carry Google News
+          # links or look like one wire story, so the source audit is expected
+          # to fail until a person edits it.
+          go test ./internal/data/ -run '^(TestOverridesParse|TestOverridesContinuity)$'
           # A genuine announcement can still trip a test: a source URL that
           # reads like a preview, says "sighted" against the month length, or
           # breaks an internal/watcher test that reads overrides.json. That
@@ -248,9 +251,6 @@ jobs:
                 } >> pr-body.md
               fi
             fi
-          fi
-          if [ "$DRAFT" = true ]; then
-            go test ./internal/data/ -run '^(TestOverridesParse|TestOverridesContinuity)$'
           fi
           git add internal/data/overrides.json
           git commit -m "data: add $MONTH start (proposed by the watcher)"
