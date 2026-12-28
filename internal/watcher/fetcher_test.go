@@ -76,7 +76,7 @@ func TestHTTPFetcherUserAgentCarriesTheVersion(t *testing.T) {
 	if _, err := f.Fetch(context.Background(), srv.URL); err != nil {
 		t.Fatal(err)
 	}
-	if ua := <-got; !strings.HasPrefix(ua, "hijri-api-watcher/v1.2.3 ") {
+	if ua := <-got; !strings.HasPrefix(ua, "hijri-watch/v1.2.3 ") {
 		t.Errorf("User-Agent = %q", ua)
 	}
 }

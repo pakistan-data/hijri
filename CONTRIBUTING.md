@@ -24,7 +24,7 @@ make help      # every target
 
 | Path | What lives there |
 | --- | --- |
-| `cmd/server` | The HTTP server (`hijri-api`) |
+| `cmd/server` | The HTTP server (`hijri`) |
 | `cmd/hijri-static` | Renders the static JSON copy of the API |
 | `internal/site` | What `cmd/hijri-static` renders, and where each file goes |
 | `cmd/hijri-watch` | The watcher that looks for new month announcements |

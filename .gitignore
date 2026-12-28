@@ -1,7 +1,7 @@
 # Build output. Anchored to the repo root so cmd/hijri-watch/ etc. stay tracked.
 /bin/
 /dist/
-/hijri-api
+/hijri
 /hijri-watch
 /hijri-candidates
 /hijri-static

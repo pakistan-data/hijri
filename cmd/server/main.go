@@ -1,4 +1,4 @@
-// Command server is hijri-api: it serves Hijri dates as observed in Pakistan
+// Command server is hijri: it serves Hijri dates as observed in Pakistan
 // over HTTP. It is configured by environment variables (PORT, OVERRIDES_URL,
 // OVERRIDES_TOKEN). It lives in cmd/server, one of the entry points Vercel
 // detects.
@@ -153,7 +153,7 @@ func main() {
 
 	errCh := make(chan error, 1)
 	go func() {
-		slog.Info("hijri-api listening", "addr", addr, "version", version)
+		slog.Info("hijri listening", "addr", addr, "version", version)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errCh <- err
 		}
