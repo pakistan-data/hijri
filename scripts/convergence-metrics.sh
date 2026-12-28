@@ -53,6 +53,6 @@ echo
 echo "| Month | fix: commits touching the extraction core |"
 echo "| --- | --- |"
 git log --format='%ad%x09%s' --date=format:'%Y-%m' -- \
-  internal/watcher/extract.go internal/watcher/engine.go |
+  internal/watcher/extract.go internal/watcher/engine.go internal/watcher/article.go |
   grep -E $'\tfix(\([^)]*\))?!?:' | cut -f1 | sort | uniq -c |
   awk '{ printf "| %s | %s |\n", $2, $1 }' || true

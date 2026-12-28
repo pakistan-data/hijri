@@ -297,10 +297,13 @@ corpus still matches the extractor, appends the case to
 `internal/watcher/testdata/golden/extract.json`, records the expectation
 and restores the file if recording fails — review the diff before
 committing. The **Fixture guard** workflow then holds any pull request
-whose `fix:` commits touch `internal/watcher/extract.go` or `engine.go`
-until the same pull request also adds a golden case or invariant-test
-content — edits or re-records of existing expectations do not count — so
-every wording fix is pinned the moment it lands.
+whose `fix:` commits touch `internal/watcher/extract.go`, `engine.go` or
+`article.go` until the same pull request also adds a golden case or
+invariant-test content — edits or re-records of existing expectations do
+not count — or, for a fix touching `article.go` only, `article_test.go`
+content; `article_test.go` growth does not pin a fix that also touches
+`extract.go` or `engine.go` — so every wording fix is pinned the moment
+it lands.
 
 **Measuring convergence.** The hardening plan that produced the guard above
 declares done when the per-window curve flattens, and
