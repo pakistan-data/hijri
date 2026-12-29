@@ -7,6 +7,9 @@
 #
 # Usage (from the repository root):
 #   bash scripts/check-fixture-guard.sh <base-ref> <head-ref>
+#
+# PR_TITLE, when set, is checked too: a squash merge puts it on main whatever
+# the branch commits say.
 set -euo pipefail
 
 if [ $# -ne 2 ]; then
@@ -49,6 +52,19 @@ while read -r line; do
     fi
   fi
 done <<<"$fix_lines"
+
+title=${PR_TITLE:-}
+title_re='^fix(\([^)]+\))?!?:'
+if [[ "$title" =~ $title_re ]]; then
+  files=$(git diff --name-only "$base" "$head")
+  if grep -qE "$core_re" <<<"$files"; then
+    core_fixes+="(pull request title) $title"$'\n'
+    if grep -qE "$extract_re" <<<"$files"; then
+      extract_core=1
+    fi
+  fi
+fi
+
 if [ -z "$core_fixes" ]; then
   exit 0
 fi
@@ -87,10 +103,11 @@ if [ -n "$added" ]; then
 fi
 
 {
-  echo "fixture guard: this pull request carries fix: commit(s) touching the"
-  echo "watcher extraction core (internal/watcher/extract.go, engine.go or"
-  echo "article.go) but adds no pin: no golden-corpus case and no"
-  echo "invariant-test content was added since the base."
+  echo "fixture guard: this pull request carries fix: commit(s) or a fix:"
+  echo "title touching the watcher extraction core (internal/watcher/"
+  echo "extract.go, engine.go or article.go) but adds no pin: no"
+  echo "golden-corpus case and no invariant-test content was added"
+  echo "since the base."
   if [ "$extract_core" -eq 0 ]; then
     echo "Pin the fixed behaviour before merging, e.g.:"
     echo
@@ -110,7 +127,7 @@ fi
   fi
   echo "Editing or re-recording existing expectations does not count."
   echo
-  echo "Fix commits touching the core:"
+  echo "Fix commits or the title, touching the core:"
   # shellcheck disable=SC2001 # prefix every line of a multi-line variable
   sed 's/^/  /' <<<"$core_fixes"
 } >&2
