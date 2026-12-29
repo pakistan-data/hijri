@@ -176,3 +176,25 @@ func TestMonthRegexpMatchesPublishedSpellings(t *testing.T) {
 		}
 	}
 }
+
+// "Eid moon" does not spell out which Eid, but in one watched window only
+// one Eid month can be meant: both Eid months claim the phrase, and no
+// other month does.
+func TestEidMoonNamesTheWatchedEidMonth(t *testing.T) {
+	for _, m := range []int{10, 12} {
+		month := overrides.HijriMonth{Year: 1448, Month: m}
+		items := []Item{art("a", "Eid moon sighted in Pakistan", "https://a/1")}
+		got := Extract(items, decCands, month)
+		if len(got) != 1 || got[0].Candidate != d11 {
+			t.Errorf("month %d: got %+v, want one sighting for %s", m, got, d11)
+		}
+	}
+	for m := 1; m <= 12; m++ {
+		if m == 10 || m == 12 {
+			continue
+		}
+		if monthRegexp(m).MatchString("Eid moon sighted in Pakistan") {
+			t.Errorf("month %d must not claim %q", m, "Eid moon sighted in Pakistan")
+		}
+	}
+}

@@ -4988,6 +4988,39 @@
         "reason": "",
         "sightings": []
       }
+    },
+    {
+      "name": "eid-moon-sighted-in-pakistan",
+      "note": "\"Eid moon\" names the watched Eid month: in one window only one Eid month can be meant.",
+      "watched_month": "1448-10",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Eid moon sighted in Pakistan",
+        "link": "https://a.example/eid-moon-sighted-in-pakistan"
+      },
+      "want": {
+        "title": "Eid moon sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted",
+            "rule": "direction-only"
+          }
+        ]
+      }
     }
   ]
 }

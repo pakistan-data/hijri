@@ -662,6 +662,12 @@ func monthRegexp(month int) *regexp.Regexp {
 	if len(parts) == 0 {
 		return nil
 	}
+	// "Eid moon" does not spell out which Eid, but in one watched window
+	// only one Eid month can be meant, so both Eid months claim the phrase
+	// and the watched month decides.
+	if month == 10 || month == 12 {
+		parts = append(parts, `Eid[\s\-]*moon`)
+	}
 	return regexp.MustCompile(`(?i)\b(?:` + strings.Join(parts, "|") + `)\b`)
 }
 
