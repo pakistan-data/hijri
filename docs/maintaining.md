@@ -422,12 +422,9 @@ Symptom first; the rest of this guide explains the mechanisms.
 
 ### When instances stop picking up new months
 
-An instance that follows `OVERRIDES_URL` rejects the whole file when it goes
-backwards, drops a month, changes the start date of any month but the newest,
-or adds months before the earliest confirmed one. It logs `overrides refresh
-failed` on every attempt and keeps its old data, so later months do not reach
-it either. What clears this depends on the change:
+An instance that follows `OVERRIDES_URL` rejects the whole file when it fails to parse, is rejected by Audit, goes backwards, drops a month, changes the start date of any month but the newest, or adds months before the earliest confirmed one. It logs `overrides refresh failed` on every attempt and keeps its old data, so later months do not reach it either. What clears this depends on the change:
 
+- **Parse or Audit failure.** Fix the file: make it parseable, or resolve the Audit issues (add independent sources, fix continuity, etc.). The instance accepts the corrected file on the next refresh.
 - **Wrong newest month.** Correct its date instead of reverting the entry: a
   corrected date is accepted. If it was reverted, instances accept the file
   again once the month is back with the right date; restarting one also clears
