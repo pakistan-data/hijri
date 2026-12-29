@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       now:
-        description: "Rehearse as if it were this time (RFC 3339), e.g. 2027-01-08T18:00:00+05:00; opens no PR or issue"
+        description: "Rehearse as if it were this time (RFC 3339), e.g. 2027-01-08T18:00:00+05:00; opens no PR or issue. A future time ends degraded and fails the run: it tests the plumbing, not the extraction"
         required: false
         default: ""
 

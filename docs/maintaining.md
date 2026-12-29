@@ -446,6 +446,11 @@ go run ./cmd/hijri-watch -now 2027-01-08T18:00:00+05:00 -out run.json -pr-body p
 The same clock override is an input on the Watch workflow's *Run workflow*
 button. A run with it set is a rehearsal: it opens no pull request or issue.
 
+A time later than the real one only tests the plumbing. Every real item is
+older than the pretend meeting, so the run ends `degraded` and exits 1; that is
+expected. `go test ./internal/watcher -run TestReplay` is the check on
+extraction outside a window.
+
 ## Releasing
 
 1. Make sure `main` is green.
