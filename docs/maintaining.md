@@ -124,10 +124,13 @@ headline that disputes or defers the outcome: denials, rejected or refuted
 claims, "fake" or "unconfirmed" reports, "hopes", a meeting that "continues"
 or is "underway", a decision "awaited", a moon "to be" seen, or a report that
 is contested or undecided: a "false claim", "residents claim … sighted", a
-committee "yet to decide", "still deliberating" or an "official announcement
-shortly". A headline that quotes forecasters instead of the committee —
-"experts", "astronomers", "astronomy", a "space agency" — or says the moon is
-not visible "tonight" is a prediction too. All three gates read the headline
+committee "yet to decide", deliberations "underway" or "still deliberating"
+(the ongoing form only — "after deliberations" reports a completed decision)
+or an "official announcement shortly". A headline that quotes forecasters
+instead of the committee — "experts", "astronomers", "astronomy", a "space
+agency" — or says the moon is visible or not visible "tonight" is a
+prediction too, unless a past auxiliary makes it a completed report ("was
+not visible"). All three gates read the headline
 only and are fail-closed: a genuine announcement that recalls a fake claim in
 its headline, or quotes astronomers in a clause about something else, is
 rejected too, and the month falls back to the overdue and catch-up path. The

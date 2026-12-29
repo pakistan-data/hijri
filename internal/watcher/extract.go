@@ -240,22 +240,32 @@ var (
 	// meeting ("Ruet meeting continues"), a pending outcome ("decision
 	// awaited", the moon "to be seen") or a report that is contested or
 	// undecided ("false claim", "residents claim … sighted", a committee
-	// "yet to decide", "still deliberating", an "official announcement
-	// shortly"). It is matched against the headline only, like forecastRe —
-	// a dispute word in the summary does not veto — and it is fail-closed: a
-	// genuine announcement that recalls a fake claim in its headline is
-	// rejected too, with the overdue and catch-up runs as the backstop.
+	// "yet to decide", "still deliberating" — the ongoing form only, since
+	// "after deliberations" reports a completed decision — an "official
+	// announcement shortly"). It is matched against the headline only, like
+	// forecastRe — a dispute word in the summary does not veto — and it is
+	// fail-closed: a genuine announcement that recalls a fake claim in its
+	// headline is rejected too, with the overdue and catch-up runs as the
+	// backstop.
 	disputeRe = regexp.MustCompile(`(?i)\b(?:den(?:y|ies|ied|ial)|rejects?|rejected|refutes?|refuted|fake|unconfirmed|hopes?)\b` +
 		`|\b(?:meeting\s+(?:continues|underway)|continues?\s+(?:its\s+)?meeting|await(?:s|ed|ing)?|to\s+be\s+(?:\w+\s+)?(?:visible|seen|sighted))\b` +
-		`|\b(?:false|claim(?:s|ed|ing)?|rumou?rs?|deliberat\w*|to\s+decide|yet\s+to\s+(?:decide|confirm)|official\s+announcement\s+(?:shortly|soon))\b`)
+		`|\b(?:false|claim(?:s|ed|ing)?|rumou?rs?|deliberating|under\s+deliberation|deliberations?\s+(?:underway|ongoing|continues?)|to\s+decide|yet\s+to\s+(?:decide|confirm)|official\s+announcement\s+(?:shortly|soon))\b`)
 
-	// expertRe marks a headline that quotes a forecaster, or says what will
-	// not be visible tonight: a prediction, not the committee's decision.
-	// Unlike forecastRe and disputeRe it is not clause-scoped and reads the
-	// whole headline: a prediction rarely sits in a clause about another
-	// subject, and failing closed on a genuine announcement that quotes
-	// astronomers costs the month only until the catch-up run.
-	expertRe = regexp.MustCompile(`(?i)\b(?:experts?|astronomers?|astronomy|space\s+agency)\b|\bvisible\b[^.!?]{0,40}\btonight\b`)
+	// expertRe marks a headline that quotes a forecaster instead of the
+	// committee: a prediction attributed to astronomers or a space agency,
+	// not the committee's decision.
+	expertRe = regexp.MustCompile(`(?i)\b(?:experts?|astronomers?|astronomy|space\s+agency)\b`)
+
+	// visibleTonightRe is the other forecast signature: the moon "visible
+	// … tonight" reads as a prediction of the night's sky rather than the
+	// committee's report. Tense decides — a completed past outcome ("was
+	// visible", "was not visible") reports like any other, so
+	// expertForecast skips a match governed by a past auxiliary.
+	visibleTonightRe = regexp.MustCompile(`(?i)\bvisible\b[^.!?]{0,40}\btonight\b`)
+	// pastAuxRe finds the auxiliary that turns a visibility report into a
+	// completed outcome ("was", "has been"), in the words just before the
+	// match, the way plannedBefore reads announcement verbs.
+	pastAuxRe = regexp.MustCompile(`(?i)\b(?:was|were|has|have|had)\s+(?:\w+\s+){0,2}$`)
 
 	// zonalRe marks a report from a zonal body. Only the central committee's
 	// announcement is evidence, so a headline naming a zonal body is rejected
@@ -714,6 +724,30 @@ const (
 	reasonNoContext  = "no-month-or-hilal" // names neither the watched month nor Ruet/Hilal
 )
 
+// expertForecast reports whether the headline is a forecast rather than the
+// committee's decision: it quotes forecasters, or says the moon is visible or
+// not visible "tonight" without a past auxiliary ("was", "has been") turning
+// the visibility into a completed report. Like the forecast and dispute gates
+// it reads the headline only, but it is not clause-scoped: a prediction
+// rarely sits in a clause about another subject, and failing closed on a
+// genuine announcement that quotes astronomers costs the month only until
+// the catch-up run.
+func expertForecast(title string) bool {
+	if expertRe.MatchString(title) {
+		return true
+	}
+	for _, m := range visibleTonightRe.FindAllStringIndex(title, -1) {
+		start := m[0] - 32
+		if start < 0 {
+			start = 0
+		}
+		if !pastAuxRe.MatchString(title[start:m[0]]) {
+			return true
+		}
+	}
+	return false
+}
+
 // hedgedPreview reports whether text hedges ("expected to", "likely to")
 // without the headline having stated an outcome before the hedge.
 // text starts with title, so an index into one is an index into the other. The
@@ -1031,7 +1065,7 @@ func screenAll(item Item, monthRe *regexp.Regexp) (title, text string, mentioned
 	if tentativeTitleRe.MatchString(title) || strings.Contains(title, "?") || tentativeRe.MatchString(text) || meetingPreview(title, text) ||
 		meetingPlanPreview(title, monthRe) ||
 		anyRelevantClause(forecastRe, norm, monthRe, false) || anyRelevantClause(disputeRe, title, monthRe, true) || preDecisionRe.MatchString(norm) ||
-		questionStartRe.MatchString(title) || expertRe.MatchString(title) || hedgedPreview(title, text) {
+		questionStartRe.MatchString(title) || expertForecast(title) || hedgedPreview(title, text) {
 		add(reasonPreview)
 	}
 	dir := sightingDirection(title)

@@ -437,3 +437,13 @@ func TestInvariantInterimAndForecastWordingIsNotEvidence(t *testing.T) {
 		invariantNoSighting(t, title, "", invariantLink)
 	}
 }
+
+// Completed deliberations and past-tense visibility reports are
+// announcements like any other: the interim and forecast gates veto the
+// pending form, not the completed one.
+func TestInvariantCompletedFormsAreStillEvidence(t *testing.T) {
+	invariantSighting(t, "Ruet announces Rajab moon sighted in Pakistan after deliberations", "", invariantLink, d11)
+	invariantSighting(t, "Ruet committee deliberated and announces Rajab moon sighted in Pakistan", "", invariantLink, d11)
+	invariantSighting(t, "Ruet confirms Rajab moon was visible in Pakistan tonight", "", invariantLink, d11)
+	invariantSighting(t, "Ruet confirms Rajab moon was not visible in Pakistan tonight", "", invariantLink, d12)
+}
