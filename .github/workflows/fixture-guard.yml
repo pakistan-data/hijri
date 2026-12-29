@@ -2,6 +2,8 @@ name: Fixture guard
 
 on:
   pull_request:
+    # "edited" so that changing the title re-runs the check.
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
@@ -22,4 +24,6 @@ jobs:
       - name: Extraction fixes pin their behaviour
         # The pull_request checkout is the merge commit, so HEAD^1 is the
         # base tip and HEAD^1..HEAD is exactly this pull request's commits.
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
         run: bash scripts/check-fixture-guard.sh "HEAD^1" HEAD

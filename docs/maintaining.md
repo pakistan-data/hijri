@@ -13,7 +13,8 @@ picks it up within about 15 minutes. Treat it like production.
   your own, leave required approvals at 0 — GitHub does not let you approve
   your own pull request, and a watcher pull request opened with `WATCHER_TOKEN`
   counts as yours.
-- Require the status checks `Test`, `Lint`, `govulncheck` and `GoReleaser snapshot`.
+- Require the status checks `Test`, `Lint`, `govulncheck`, `GoReleaser snapshot`
+  and `Fixture guard`.
 - Require two-factor authentication for everyone with write access.
 - `.github/CODEOWNERS` already assigns every path, including
   `internal/data/overrides.json`, to the maintainers team. With a second
@@ -303,7 +304,8 @@ corpus still matches the extractor, appends the case to
 `internal/watcher/testdata/golden/extract.json`, records the expectation
 and restores the file if recording fails — review the diff before
 committing. The **Fixture guard** workflow then holds any pull request
-whose `fix:` commits touch `internal/watcher/extract.go`, `engine.go` or
+whose `fix:` commits, or `fix:` title (which a squash merge puts on `main`),
+touch `internal/watcher/extract.go`, `engine.go` or
 `article.go` until the same pull request also adds a golden case or
 invariant-test content — edits or re-records of existing expectations do
 not count — or, for a fix touching `article.go` only, `article_test.go`
