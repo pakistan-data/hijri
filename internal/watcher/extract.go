@@ -53,6 +53,19 @@ const citiesOutsideCapital = `karachi|lahore|rawalpindi|peshawar|quetta|multan|f
 // pktLoc is a fixed zone: Pakistan has no DST, and this avoids needing tzdata.
 var pktLoc = time.FixedZone("PKT", 5*3600)
 
+// The word lists the announcement-pair and meeting-plan patterns combine.
+const (
+	// announcementVerbWords are the finite and past announcement forms
+	// that tie a "sighting" noun to a decision ("sighting announced",
+	// "committee announces … sighting"). The noun "announcement" and a
+	// bare "reports" label the event or the wait, not the committee's
+	// decision, and are not in the list.
+	announcementVerbWords = `announce[sd]?|reported|confirm(?:s|ed)?|declare[sd]?`
+	// planNounWords are the nouns a clause can announce instead of an
+	// outcome: a meeting to be held, a date, a venue, a schedule.
+	planNounWords = `meeting|dates?|schedule|venue|session|timing|arrangements`
+)
+
 var (
 	tagRe   = regexp.MustCompile(`<[^>]*>`)
 	hilalRe = regexp.MustCompile(`(?i)\b(?:ruet|hilal)\b`)
@@ -78,13 +91,20 @@ var (
 	// no outcome; in a noun-first pair the preposition belongs to the noun
 	// phrase itself ("sighting of the crescent announced") and does not
 	// block.
-	announcedPairRe = regexp.MustCompile(`(?i)\bsighting\b([^.!?]{0,40}?)\b(?:announce[sd]?|reported|confirm(?:s|ed)?|declare[sd]?)\b` +
-		`|\b(?:announce[sd]?|reported|confirm(?:s|ed)?|declare[sd]?)\b([^.!?]{0,40}?)\bsighting\b`)
+	announcedPairRe = regexp.MustCompile(`(?i)\bsighting\b([^.!?]{0,40}?)\b(?:` + announcementVerbWords + `)\b` +
+		`|\b(?:` + announcementVerbWords + `)\b([^.!?]{0,40}?)\bsighting\b`)
 	// gapPrepositionRe is a preposition that can sit between an
 	// announcement verb and the word it is matched with: the verb's object
 	// is whatever precedes the preposition, and the outcome word or plan
 	// noun after it is only the preposition's object.
 	gapPrepositionRe = regexp.MustCompile(`(?i)\b(?:for|of|after|about|regarding|concerning|re|upon|before|behind|towards?|against)\b`)
+	// Failure wording inside a pair's gap describes what the verb acts on:
+	// "announces failure of the sighting", "announces unsuccessful Rajab
+	// moon sighting" — the announcement names the outcome's absence, so
+	// the pair states no outcome. A failure about something else
+	// ("sighted in Pakistan despite power failure") does not sit in a gap
+	// and does not cancel the stated outcome.
+	failureWordRe = regexp.MustCompile(`(?i)\b(?:failure|unsuccessful)\b`)
 	// The committee's own name pairs "Sighting" with an announcement verb
 	// ("Moon Sighting Committee announces …") without stating an outcome;
 	// the phrase is reduced to its head noun before pairing.
@@ -100,11 +120,16 @@ var (
 	// fail closed at agreement) rather than reading them as sightings —
 	// but only where the wording sits with the outcome expression it
 	// governs (noOutcomeGoverns): wording about something else ("officials
-	// unable to attend briefing") must not cancel a stated sighting.
-	// "failure" and "unsuccessful" report that the sighting did not
-	// happen; they name the outcome's absence in words, so a clause with
-	// them states no direction ("announces failure of the sighting").
-	noOutcomeRe = regexp.MustCompile(`(?i)\b(?:no evidence|no sign|fails? to|failed to|unable to|failure|unsuccessful)\b`)
+	// unable to attend briefing", "sighted despite power failure") must not
+	// cancel a stated sighting. Failure wording ("failure",
+	// "unsuccessful") is not in this list: it only states no outcome where
+	// it governs an announcement pair (failureWordRe), so it cannot cancel
+	// an outcome word sharing its clause.
+	noOutcomeRe = regexp.MustCompile(`(?i)\b(?:no evidence|no sign|fails? to|failed to|unable to)\b`)
+	// planNounRe matches the plan nouns on their own, where a pattern
+	// needs the noun without an announcement verb beside it (a trailing
+	// plan object, a pair's gap).
+	planNounRe = regexp.MustCompile(`(?i)\b(?:` + planNounWords + `)\b`)
 	// A future or conditional auxiliary governs an outcome word into a
 	// forecast: "to be observed", "will be spotted", "sighting to be
 	// announced" — modifiers between the auxiliary and the word ("to be
@@ -180,14 +205,14 @@ var (
 
 	// meetingPlanRe pairs an announcement verb with a plan noun — a
 	// meeting to be held, a date, a venue, a schedule: the clause reports
-	// the plan, not the outcome of the watched month. Verb-first is
-	// tight: only an article or a day word may sit between the verb and
-	// the noun ("announced the meeting date"). Noun-first is loose up to
-	// 40 characters, because the pair can span the clause ("meeting for
-	// Shaban moon sighting announced", "date announced for Shaban moon
-	// sighting"); see meetingPlanPreview for when a pair is a plan.
-	meetingPlanRe = regexp.MustCompile(`(?i)\b(?:announce[sd]?|reported|confirm(?:s|ed)?|declare[sd]?)\b(?:\s+(?:the|its|a|an|today|tomorrow))?\s+(?:meeting|dates?|schedule|venue|session|timing|arrangements)\b` +
-		`|\b(?:meeting|dates?|schedule|venue|session|timing|arrangements)\b[^.!?]{0,40}?\b(?:announce[sd]?|reported|confirm(?:s|ed)?|declare[sd]?)\b`)
+	// the plan, not the outcome of the watched month. Both orders are
+	// loose up to 40 characters, because the pair can span the clause or
+	// the plan noun can trail the month phrase it modifies ("announced
+	// the meeting date", "meeting for Shaban moon sighting announced",
+	// "announces Rajab moon sighting schedule"); see meetingPlanPreview
+	// for when a pair is a plan.
+	meetingPlanRe = regexp.MustCompile(`(?i)\b(?:` + announcementVerbWords + `)\b[^.!?]{0,40}?\b(?:` + planNounWords + `)\b` +
+		`|\b(?:` + planNounWords + `)\b[^.!?]{0,40}?\b(?:` + announcementVerbWords + `)\b`)
 
 	// Hedges are previews only when no outcome comes before them:
 	// "Shaban moon sighted, Ramadan expected to start March 1" reports a
@@ -372,23 +397,38 @@ func relativeMatch(text string, published time.Time, target date.Date) string {
 }
 
 // itemDirection reads the direction from the headline and falls back to the
-// whole text only when the headline states none.
-func itemDirection(title, text string) direction {
-	if d := sightingDirection(title); d != dirUnknown {
+// whole text only when the headline states none. monthRe scopes the
+// announcement-pair evidence to the watched month (see
+// sightingDirectionForMonth).
+func itemDirection(title, text string, monthRe *regexp.Regexp) direction {
+	if d := sightingDirectionForMonth(title, monthRe); d != dirUnknown {
 		return d
 	}
-	return sightingDirection(text)
+	return sightingDirectionForMonth(text, monthRe)
 }
 
+// sightingDirection reads the direction with no month context: the
+// announcement-pair evidence is not scoped to a watched month.
 func sightingDirection(text string) direction {
+	return sightingDirectionForMonth(text, nil)
+}
+
+// sightingDirectionForMonth reads the direction like sightingDirection,
+// but the announcement pair is scoped to the watched month: a clause that
+// names another Hijri month confirms that month, not the watched one
+// ("no reports of Rajab moon sighting received, last year's Shaban
+// sighting confirmed" states nothing about Rajab), while a clause naming
+// the watched month or no month at all still counts. monthRe nil reads
+// the direction unscoped.
+func sightingDirectionForMonth(text string, monthRe *regexp.Regexp) direction {
 	text = normalizeNegations(text)
 	switch {
 	case notSightedRe.MatchString(text):
 		return dirNotSighted
-	case noOutcomeGoverns(text):
+	case noOutcomeGoverns(text, monthRe):
 		return dirUnknown
 	case statesOutcomeVerb(text) || outcomePastRe.MatchString(text) ||
-		statesAnnouncedSighting(text):
+		statesAnnouncedSighting(text, monthRe):
 		return dirSighted
 	}
 	return dirUnknown
@@ -398,11 +438,12 @@ func sightingDirection(text string) direction {
 // the watched decision, or dirUnknown. It backs the BodySays diagnostic and is
 // deliberately stricter than sightingDirection: the body must name the watched
 // month (apostrophes normalized, so "Sha'ban" matches), must not be a
-// foreign-only sighting, must not be an explicit historical reference, and a
-// not-sighted reading is dropped when a future auxiliary governs it into a
-// forecast. This keeps BodySays from corroborating the wrong decision or a
-// prediction. sightingDirection itself is unchanged — screening still reads
-// direction the loose way.
+// foreign-only sighting, must not be an explicit historical reference,
+// announcement pairs are scoped to the watched month like
+// sightingDirectionForMonth, and a not-sighted reading is dropped when a
+// future auxiliary governs it into a forecast. This keeps BodySays from
+// corroborating the wrong decision or a prediction. sightingDirection
+// itself is unchanged — screening still reads direction the loose way.
 func bodyEvidence(body string, monthRe *regexp.Regexp) direction {
 	if body == "" {
 		return dirUnknown
@@ -416,7 +457,7 @@ func bodyEvidence(body string, monthRe *regexp.Regexp) direction {
 	if historicalRe.MatchString(body) {
 		return dirUnknown
 	}
-	d := sightingDirection(body)
+	d := sightingDirectionForMonth(body, monthRe)
 	if d == dirNotSighted && forecastNegRe.MatchString(normalizeNegations(body)) {
 		return dirUnknown
 	}
@@ -428,11 +469,13 @@ func bodyEvidence(body string, monthRe *regexp.Regexp) direction {
 // "moon fails to be sighted", "moon sighted — no evidence of sighting").
 // Wording about something else ("officials unable to attend briefing")
 // mentions no outcome expression and must not cancel a stated sighting.
-func noOutcomeGoverns(text string) bool {
+// monthRe scopes the announcement-pair check to the watched month, like
+// statesAnnouncedSighting.
+func noOutcomeGoverns(text string, monthRe *regexp.Regexp) bool {
 	for _, clause := range clauseRe.Split(text, -1) {
 		if noOutcomeRe.MatchString(clause) &&
 			(outcomeWordRe.MatchString(clause) || outcomePastRe.MatchString(clause) ||
-				statesAnnouncedSighting(clause)) {
+				statesAnnouncedSighting(clause, monthRe)) {
 			return true
 		}
 	}
@@ -458,24 +501,36 @@ func statesOutcomeVerb(text string) bool {
 // inside one clause. Pairing is clause-scoped: a comma or a colon ends the
 // pair's reach, so wording about another subject in a neighbouring clause
 // ("sighting unsuccessful, committee announces 30-day month") cannot pair
-// with an announcement verb. A future passive inside the pair ("sighting
-// to be announced") forecasts the announcement and states no outcome, and
-// so does a future auxiliary governing the verb from outside it ("Committee
+// with an announcement verb. A clause that names another Hijri month
+// confirms that month, not the watched one (monthRe), so its pairs do not
+// count either. A future passive inside the pair ("sighting to be
+// announced") forecasts the announcement and states no outcome, and so
+// does a future auxiliary governing the verb from outside it ("Committee
 // to announce … sighting", "will announce … sighting"): a planned
 // announcement is not an outcome. In a verb-first pair a preposition
 // between the words means the verb acts on something else ("announces
-// failure of the sighting") and the pair states no outcome. Nothing-heard
-// wording ("no reports … received", "not … confirmed") reports the wait and
-// vetoes the pairs inside its own clause only, so a stated confirmation in
-// another clause stands ("sighting confirmed, no reports from Karachi"), and
-// the committee's own name ("Moon Sighting Committee") is reduced to its
-// head noun first, so the name itself can never pair with an announcement
-// verb.
-func statesAnnouncedSighting(text string) bool {
+// failure of the sighting") and the pair states no outcome, and so does
+// failure wording in the gap ("announces unsuccessful … sighting"): the
+// pair names the outcome's absence. Nothing-heard wording ("no reports …
+// received", "not … confirmed") reports the wait and vetoes the pairs
+// inside its own clause only, so a stated confirmation in another clause
+// stands ("sighting confirmed, no reports from Karachi"), and the
+// committee's own name ("Moon Sighting Committee") is reduced to its head
+// noun first, so the name itself can never pair with an announcement verb.
+func statesAnnouncedSighting(text string, monthRe *regexp.Regexp) bool {
 	text = sightingBodyRe.ReplaceAllString(text, "$1")
 	for _, clause := range clauseRe.Split(text, -1) {
 		if nothingHeardRe.MatchString(clause) {
 			continue
+		}
+		// A clause about another month confirms that month, not the
+		// watched one; a clause naming no month takes its month from
+		// context and still counts.
+		if monthRe != nil {
+			normalized := apostrophes.Replace(clause)
+			if anyHijriMonthRe.MatchString(normalized) && !monthRe.MatchString(normalized) {
+				continue
+			}
 		}
 		for _, m := range announcedPairRe.FindAllStringSubmatchIndex(clause, -1) {
 			span := clause[m[0]:m[1]]
@@ -489,6 +544,14 @@ func statesAnnouncedSighting(text string) bool {
 			// object is something else ("announces venue for the
 			// sighting"), not the sighting.
 			if m[4] >= 0 && gapPrepositionRe.MatchString(clause[m[4]:m[5]]) {
+				continue
+			}
+			// Either gap holding failure wording describes what the verb
+			// acts on: the announcement names the outcome's absence
+			// ("announces unsuccessful Rajab moon sighting"), not an
+			// outcome.
+			if (m[2] >= 0 && failureWordRe.MatchString(clause[m[2]:m[3]])) ||
+				(m[4] >= 0 && failureWordRe.MatchString(clause[m[4]:m[5]])) {
 				continue
 			}
 			return true
@@ -544,7 +607,10 @@ func datePatterns(d date.Date) []*regexp.Regexp {
 	}
 }
 
-func monthRegexp(month int) *regexp.Regexp {
+// monthVariantAlternatives returns the regex alternatives for one month's
+// name spellings, separators interchangeable and particles matching any
+// spelling of themselves.
+func monthVariantAlternatives(month int) []string {
 	var parts []string
 	for _, v := range hijri.MonthNameVariants(month) {
 		fields := strings.FieldsFunc(v, func(r rune) bool { return r == ' ' || r == '-' })
@@ -560,11 +626,27 @@ func monthRegexp(month int) *regexp.Regexp {
 		}
 		parts = append(parts, strings.Join(fields, `[\s\-]*`))
 	}
+	return parts
+}
+
+func monthRegexp(month int) *regexp.Regexp {
+	parts := monthVariantAlternatives(month)
 	if len(parts) == 0 {
 		return nil
 	}
 	return regexp.MustCompile(`(?i)\b(?:` + strings.Join(parts, "|") + `)\b`)
 }
+
+// anyHijriMonthRe matches any Hijri month's name in any spelling. A
+// clause naming a month other than the watched one is about that month,
+// so pair-based direction reading skips it (sightingDirectionForMonth).
+var anyHijriMonthRe = func() *regexp.Regexp {
+	var parts []string
+	for m := 1; m <= 12; m++ {
+		parts = append(parts, monthVariantAlternatives(m)...)
+	}
+	return regexp.MustCompile(`(?i)\b(?:` + strings.Join(parts, "|") + `)\b`)
+}()
 
 func hasSightingKeyword(text string) bool {
 	for _, kw := range []string{
@@ -660,17 +742,19 @@ func meetingPreview(title, text string) bool {
 // moon sighting" states the outcome. Clauses that state the outcome
 // themselves ("the meeting announced Shaban moon sighted"), have the
 // announcement verb act on the month ("Ruet meeting confirms Rajab moon
-// sighting"), or belong to another subject ("Eid date announced") are
-// left to the other gates. A day the clause names does not lift it —
-// "meeting for Shaban moon sighting announced on Friday" still reports
-// the plan, and the day only says when.
+// sighting"), confirm a sighting stated before a contextual plan noun
+// ("after Ruet session Rajab moon sighting confirmed"), or belong to
+// another subject ("Eid date announced") are left to the other gates. A
+// day the clause names does not lift it — "meeting for Shaban moon
+// sighting announced on Friday" still reports the plan, and the day only
+// says when.
 func meetingPlanPreview(title string, monthRe *regexp.Regexp) bool {
 	for _, clause := range clauseRe.Split(title, -1) {
 		if !meetingPlanRe.MatchString(clause) || !clauseRelevant(clause, monthRe) {
 			continue
 		}
 		if statesOutcomeVerb(clause) || outcomePastRe.MatchString(clause) ||
-			verbActsOnOutcome(clause, monthRe) {
+			verbActsOnOutcome(clause, monthRe) || nounFirstConfirms(clause) {
 			continue
 		}
 		return true
@@ -678,9 +762,10 @@ func meetingPlanPreview(title string, monthRe *regexp.Regexp) bool {
 	return false
 }
 
-// planVerbRe finds an announcement verb and holds the words after it, up
-// to 40 characters.
-var planVerbRe = regexp.MustCompile(`(?i)\b(?:announce[sd]?|reported|confirm(?:s|ed)?|declare[sd]?)\b(.{0,40})`)
+// planVerbRe finds an announcement verb on its own; verbActsOnOutcome
+// inspects the window after each match separately, so an early verb
+// cannot consume a later one's window.
+var planVerbRe = regexp.MustCompile(`(?i)\b(?:` + announcementVerbWords + `)\b`)
 
 // verbActsOnOutcome reports whether an announcement verb in the clause
 // acts directly on an outcome word or the watched month: "Ruet committee
@@ -688,10 +773,16 @@ var planVerbRe = regexp.MustCompile(`(?i)\b(?:announce[sd]?|reported|confirm(?:s
 // outcome, not a plan for it. Articles and modifiers may sit between the
 // verb and its object; a preposition ("date announced for Rajab moon
 // sighting") means the verb's object is something else and the clause
-// stays a plan.
+// stays a plan, and so does a plan noun trailing the month phrase
+// ("confirms Rajab moon sighting arrangements"): there the month and
+// sighting modify the plan noun, which is what the verb acts on.
 func verbActsOnOutcome(clause string, monthRe *regexp.Regexp) bool {
-	for _, m := range planVerbRe.FindAllStringSubmatch(clause, -1) {
-		tail := apostrophes.Replace(m[1])
+	for _, loc := range planVerbRe.FindAllStringIndex(clause, -1) {
+		end := loc[1] + 40
+		if end > len(clause) {
+			end = len(clause)
+		}
+		tail := apostrophes.Replace(clause[loc[1]:end])
 		outcome := -1
 		if i := outcomeWordRe.FindStringIndex(tail); i != nil {
 			outcome = i[0]
@@ -704,7 +795,41 @@ func verbActsOnOutcome(clause string, monthRe *regexp.Regexp) bool {
 		if outcome == -1 {
 			continue
 		}
+		// A plan noun after the month phrase is the verb's object; the
+		// month and sighting only modify it.
+		if planNounRe.MatchString(tail[outcome:]) {
+			continue
+		}
 		if i := gapPrepositionRe.FindStringIndex(tail); i == nil || i[0] > outcome {
+			return true
+		}
+	}
+	return false
+}
+
+// nounFirstConfirms reports whether the clause's announcement verb acts on
+// a sighting stated before it — "After Ruet session Rajab moon sighting
+// confirmed": the session is context, the sighting is what was confirmed.
+// Two shapes stay plans: a preposition links the clause's plan noun to the
+// month phrase ("meeting for Rajab moon sighting announced"), or a plan
+// noun sits inside the pair ("sighting date announced") — then the verb
+// acts on the plan, not on the outcome.
+func nounFirstConfirms(clause string) bool {
+	for _, m := range announcedPairRe.FindAllStringSubmatchIndex(clause, -1) {
+		if m[2] < 0 {
+			continue // verb-first pair; verbActsOnOutcome reads those
+		}
+		if planNounRe.MatchString(clause[m[2]:m[3]]) {
+			continue // "sighting date announced": the date is the plan
+		}
+		linked := false
+		for _, n := range planNounRe.FindAllStringIndex(clause[:m[0]], -1) {
+			if gapPrepositionRe.MatchString(clause[n[1]:m[0]]) {
+				linked = true
+				break
+			}
+		}
+		if !linked {
 			return true
 		}
 	}

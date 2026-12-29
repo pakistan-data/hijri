@@ -4806,6 +4806,188 @@
           }
         ]
       }
+    },
+    {
+      "name": "preview-trailing-schedule",
+      "note": "A trailing plan noun is the plan: the verb acts on the schedule the month phrase modifies, not on the sighting.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet committee announces Shaban moon sighting schedule",
+        "link": "https://a.example/preview-trailing-schedule",
+        "published": "2027-01-08T19:00:00+05:00"
+      },
+      "want": {
+        "title": "Ruet committee announces Shaban moon sighting schedule",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-confirmed-arrangements",
+      "note": "A trailing plan noun defeats the outcome exemption: what is confirmed is the arrangements, not the sighting.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet committee meeting confirms Shaban moon sighting arrangements",
+        "link": "https://a.example/preview-confirmed-arrangements",
+        "published": "2027-01-08T19:00:00+05:00"
+      },
+      "want": {
+        "title": "Ruet committee meeting confirms Shaban moon sighting arrangements",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "session-context-confirmed",
+      "note": "A plan noun used as context does not make a plan: the sighting is what was confirmed, before the verb.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "After Ruet session Shaban moon sighting confirmed in Pakistan",
+        "link": "https://a.example/session-context-confirmed",
+        "published": "2027-01-08T19:00:00+05:00"
+      },
+      "want": {
+        "title": "After Ruet session Shaban moon sighting confirmed in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2027-01-09",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted",
+            "rule": "direction-only"
+          }
+        ]
+      }
+    },
+    {
+      "name": "failure-aside-sighted",
+      "note": "A failure about something else does not cancel a stated outcome: the power failure shares the clause but governs nothing.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon sighted in Pakistan despite power failure",
+        "link": "https://a.example/failure-aside-sighted",
+        "published": "2027-01-08T19:00:00+05:00"
+      },
+      "want": {
+        "title": "Shaban moon sighted in Pakistan despite power failure",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2027-01-09",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted",
+            "rule": "direction-only"
+          }
+        ]
+      }
+    },
+    {
+      "name": "venue-aside-confirms-outcome",
+      "note": "Each announcement verb's window is inspected on its own: the plan verb first, the confirming verb after it, must not hide the confirmation.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet session announces venue for observers and confirms Shaban moon sighting",
+        "link": "https://a.example/venue-aside-confirms-outcome",
+        "published": "2027-01-08T19:00:00+05:00"
+      },
+      "want": {
+        "title": "Ruet session announces venue for observers and confirms Shaban moon sighting",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2027-01-09",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted",
+            "rule": "direction-only"
+          }
+        ]
+      }
+    },
+    {
+      "name": "other-month-confirmation",
+      "note": "A confirmation naming another month is evidence about that month, not the watched one, even when the headline mentions the watched month elsewhere.",
+      "watched_month": "1448-07",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "No reports of Rajab moon sighting received, last year's Shaban sighting confirmed",
+        "link": "https://a.example/other-month-confirmation"
+      },
+      "want": {
+        "title": "No reports of Rajab moon sighting received, last year's Shaban sighting confirmed",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": []
+      }
     }
   ]
 }

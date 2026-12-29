@@ -383,8 +383,9 @@ func TestInvariantCityBesideCommittee(t *testing.T) {
 // the announcement and states no outcome, whatever the word order: the
 // announcement pair alone ("sighting announced") must not read as a
 // direction. Clauses that state the outcome themselves, have the
-// announcement verb act on the month, or belong to another subject still
-// produce a sighting.
+// announcement verb act on the month, confirm a sighting stated before a
+// contextual plan noun, or belong to another subject still produce a
+// sighting.
 func TestInvariantMeetingPlanHeadlinesStateNoOutcome(t *testing.T) {
 	for _, title := range []string{
 		"Ruet committee meeting for Rajab moon sighting announced",
@@ -398,6 +399,10 @@ func TestInvariantMeetingPlanHeadlinesStateNoOutcome(t *testing.T) {
 		"Ruet committee announces date for Rajab moon sighting today",
 		"Ruet committee: Rajab moon sighting date announced on Friday",
 		"Ruet committee announces failure of Rajab moon sighting",
+		"Ruet committee announces Rajab moon sighting schedule",
+		"Ruet committee announces Rajab moon sighting dates",
+		"Ruet committee meeting confirms Rajab moon sighting arrangements",
+		"Ruet committee announces unsuccessful Rajab moon sighting",
 	} {
 		invariantNoSighting(t, title, "", invariantLink)
 	}
@@ -410,6 +415,9 @@ func TestInvariantMeetingPlanHeadlinesStateNoOutcome(t *testing.T) {
 		"Ruet meeting confirms Rajab moon sighting",
 		"Ruet committee meeting in Islamabad confirms Rajab moon sighting",
 		"Rajab moon sighting confirmed in Pakistan, no reports from Karachi",
+		"Rajab moon sighted in Pakistan despite power failure",
+		"After Ruet session Rajab moon sighting confirmed in Pakistan",
+		"Ruet session announces venue for observers and confirms Rajab moon sighting",
 	} {
 		invariantSighting(t, title, "", invariantLink, d11)
 	}
