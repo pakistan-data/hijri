@@ -1,8 +1,8 @@
 # feeds.yaml — RSS/Atom sources for the watcher.
 #
-# Each entry has a URL and a publisher domain. The watcher deduplicates
-# sightings by publisher domain, not by feed URL, so two feeds from the same
-# outlet count as one source.
+# Each entry has a URL and a publisher domain. Agreement counts ownership
+# families (internal/publisher/publisher.go), not feeds: two feeds from one
+# outlet, or two outlets with one owner, count as one source.
 
 # The watcher also searches Google News for the month it is watching. That is an
 # unofficial RSS endpoint: set this to false to read only the feeds below. The
