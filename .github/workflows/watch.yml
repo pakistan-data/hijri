@@ -386,7 +386,7 @@ jobs:
             + (.feeds | map("  - \(.publisher): \(.status)\(if .status == "ok" and .item_count > 0 then ", \(.item_count) items" else "" end)") | join("\n"))
             + "\n\n"
             + "The full `run.json` is attached to [this run](\($url)).\n\n"
-            + "To resolve it, check the feed results above: a `fetch_error` or `parse_error` means fixing the feed or setting `enabled: false` in `feeds.yaml` for one that is gone for good, while working feeds with no fresh items mean their items are stale or predate the meeting, so the next run's window may clear it (see docs/maintaining.md, *When something goes wrong*). Until at least two publishers have fresh items the watcher proposes nothing."
+            + "To resolve it, check the feed results above: a `fetch_error` or `parse_error` means fixing the feed or setting `enabled: false` in `feeds.yaml` for one that is gone for good, while working feeds with no fresh items mean their items are stale or predate the meeting, so a later run may clear it (see docs/maintaining.md, *When something goes wrong*). Until at least two publishers have fresh items the watcher proposes nothing."
           ' run.json)
           # A closed degraded issue must not silence a month that is still
           # degraded: comment on it once a day instead of opening a duplicate.
