@@ -662,13 +662,29 @@ func monthRegexp(month int) *regexp.Regexp {
 	if len(parts) == 0 {
 		return nil
 	}
-	// "Eid moon" does not spell out which Eid, but in one watched window
-	// only one Eid month can be meant, so both Eid months claim the phrase
-	// and the watched month decides.
-	if month == 10 || month == 12 {
-		parts = append(parts, `Eid[\s\-]*moon`)
-	}
 	return regexp.MustCompile(`(?i)\b(?:` + strings.Join(parts, "|") + `)\b`)
+}
+
+// eidMoonRe is the generic phrase "Eid moon": it names an Eid month without
+// saying which. It is a fallback for the watched month's naming, not a
+// month spelling of its own (namesWatchedMonth); anyHijriMonthRe
+// deliberately does not carry it, so the phrase names no month outside a
+// watched Eid window.
+var eidMoonRe = regexp.MustCompile(`(?i)\bEid[\s\-]*moon\b`)
+
+// namesWatchedMonth reports whether text names the watched month: by one of
+// its plain spellings, or — for the two Eid months only, since in one
+// watched window only one of them can be meant — by the generic "Eid moon"
+// when the text names no Hijri month explicitly. A plain month name is
+// authoritative: a headline about another month ("Eid moon … for Dhul
+// Hijjah …" while watching Shawwal) is not read as about the watched one.
+func namesWatchedMonth(text string, monthRe *regexp.Regexp, month int) bool {
+	normalized := apostrophes.Replace(text)
+	if monthRe != nil && monthRe.MatchString(normalized) {
+		return true
+	}
+	return (month == 10 || month == 12) &&
+		eidMoonRe.MatchString(normalized) && !anyHijriMonthRe.MatchString(normalized)
 }
 
 // anyHijriMonthRe matches any Hijri month's name in any spelling. A
@@ -1037,7 +1053,7 @@ func privateAnnouncement(body string) bool {
 // veto a headline that looks like an announcement. That is deliberate (it fails
 // closed); rejected items are listed in run.json with their reasons. A fetched
 // body is filtered first (usableBody) and vetoes only as privateAnnouncement.
-func screenAll(item Item, monthRe *regexp.Regexp) (title, text string, mentionedMonth bool, reasons []string) {
+func screenAll(item Item, monthRe *regexp.Regexp, month int) (title, text string, mentionedMonth bool, reasons []string) {
 	title = stripTags(item.Title)
 	if isGoogleLink(item.Link) {
 		// Google News appends " - Outlet"; the outlet name is not evidence about
@@ -1103,7 +1119,7 @@ func screenAll(item Item, monthRe *regexp.Regexp) (title, text string, mentioned
 	if !hasSightingKeyword(strings.ToLower(text)) {
 		add(reasonNoKeyword)
 	}
-	mentioned := monthRe != nil && monthRe.MatchString(apostrophes.Replace(text))
+	mentioned := namesWatchedMonth(text, monthRe, month)
 	if !mentioned && !hilalRe.MatchString(text) {
 		add(reasonNoContext)
 	}
@@ -1120,8 +1136,8 @@ func screenAll(item Item, monthRe *regexp.Regexp) (title, text string, mentioned
 // the text names the watched month, and the reason the item was rejected ("" if
 // it passed) — the first gate screenAll reports. Google News summaries are
 // never searched: they are clusters of other outlets' headlines.
-func screen(item Item, monthRe *regexp.Regexp) (title, text string, mentionedMonth bool, reason string) {
-	title, text, mentionedMonth, reasons := screenAll(item, monthRe)
+func screen(item Item, monthRe *regexp.Regexp, month int) (title, text string, mentionedMonth bool, reason string) {
+	title, text, mentionedMonth, reasons := screenAll(item, monthRe, month)
 	if len(reasons) > 0 {
 		return title, text, mentionedMonth, reasons[0]
 	}
@@ -1129,8 +1145,8 @@ func screen(item Item, monthRe *regexp.Regexp) (title, text string, mentionedMon
 }
 
 // considered reports whether an item passes the context gates.
-func considered(item Item, monthRe *regexp.Regexp) (title, text string, mentionedMonth, ok bool) {
-	title, text, mentionedMonth, reason := screen(item, monthRe)
+func considered(item Item, monthRe *regexp.Regexp, month int) (title, text string, mentionedMonth, ok bool) {
+	title, text, mentionedMonth, reason := screen(item, monthRe, month)
 	return title, text, mentionedMonth, reason == ""
 }
 
@@ -1170,11 +1186,11 @@ func RejectedItems(items []Item, month overrides.HijriMonth, limit int) []Reject
 	monthRe := monthRegexp(month.Month)
 	var out []RejectedItem
 	for _, it := range items {
-		title, _, _, reasons := screenAll(it, monthRe)
+		title, _, _, reasons := screenAll(it, monthRe, month.Month)
 		if len(reasons) == 0 || reasons[0] == reasonNoContext {
 			continue
 		}
-		namesMonth := monthRe != nil && monthRe.MatchString(apostrophes.Replace(title))
+		namesMonth := namesWatchedMonth(title, monthRe, month.Month)
 		if !namesMonth && !hilalRe.MatchString(title) {
 			continue
 		}
@@ -1218,7 +1234,7 @@ func NearMisses(items []Item, sightings []Sighting, month overrides.HijriMonth, 
 		if matched[itemKey(it)] {
 			continue
 		}
-		if _, _, _, ok := considered(it, monthRe); !ok {
+		if _, _, _, ok := considered(it, monthRe, month.Month); !ok {
 			continue
 		}
 		out = append(out, NearMiss{Publisher: it.Publisher, Title: it.Title, Link: it.Link})

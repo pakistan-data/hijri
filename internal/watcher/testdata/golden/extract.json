@@ -5021,6 +5021,32 @@
           }
         ]
       }
+    },
+    {
+      "name": "eid-moon-for-dhul-hijjah-watching-shawwal",
+      "note": "An explicit month overrides the \"Eid moon\" fallback: while watching Shawwal this announces Dhul-Hijjah, not the watched month.",
+      "watched_month": "1448-10",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Eid moon sighting confirmed for Dhul Hijjah in Pakistan",
+        "link": "https://a.example/eid-moon-for-dhul-hijjah-watching-shawwal"
+      },
+      "want": {
+        "title": "Eid moon sighting confirmed for Dhul Hijjah in Pakistan",
+        "mentioned_month": false,
+        "reason": "no-month-or-hilal",
+        "sightings": []
+      }
     }
   ]
 }

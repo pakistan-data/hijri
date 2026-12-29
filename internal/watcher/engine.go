@@ -184,7 +184,7 @@ func Extract(items []Item, cands []Candidate, month overrides.HijriMonth) []Sigh
 	for _, item := range items {
 		// Google News descriptions are clusters of other outlets' headlines;
 		// using them would break the "independent publisher" guarantee.
-		title, text, mentionedMonth, ok := considered(item, monthRe)
+		title, text, mentionedMonth, ok := considered(item, monthRe, month.Month)
 		if !ok {
 			continue
 		}

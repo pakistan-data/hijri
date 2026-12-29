@@ -178,23 +178,33 @@ func TestMonthRegexpMatchesPublishedSpellings(t *testing.T) {
 }
 
 // "Eid moon" does not spell out which Eid, but in one watched window only
-// one Eid month can be meant: both Eid months claim the phrase, and no
-// other month does.
+// one Eid month can be meant: both Eid months claim the phrase, only while
+// the text names no month explicitly — a plain month name is authoritative
+// — and no other month does.
 func TestEidMoonNamesTheWatchedEidMonth(t *testing.T) {
-	for _, m := range []int{10, 12} {
-		month := overrides.HijriMonth{Year: 1448, Month: m}
-		items := []Item{art("a", "Eid moon sighted in Pakistan", "https://a/1")}
-		got := Extract(items, decCands, month)
-		if len(got) != 1 || got[0].Candidate != d11 {
-			t.Errorf("month %d: got %+v, want one sighting for %s", m, got, d11)
-		}
-	}
-	for m := 1; m <= 12; m++ {
-		if m == 10 || m == 12 {
+	shawwal := overrides.HijriMonth{Year: 1448, Month: 10}
+	dhulHijjah := overrides.HijriMonth{Year: 1448, Month: 12}
+	for _, c := range []struct {
+		name  string
+		title string
+		month overrides.HijriMonth
+		want  int
+	}{
+		{"bare phrase, watching Shawwal", "Eid moon sighted in Pakistan", shawwal, 1},
+		{"bare phrase, watching Dhul-Hijjah", "Eid moon sighted in Pakistan", dhulHijjah, 1},
+		{"hyphenated bare phrase", "Eid-moon sighted in Pakistan", dhulHijjah, 1},
+		{"explicit month agrees with the watched one", "Eid moon sighting confirmed for Shawwal in Pakistan", shawwal, 1},
+		{"explicit month conflicts with the watched one", "Eid moon sighting confirmed for Dhul Hijjah in Pakistan", shawwal, 0},
+		{"conflict the other way", "Eid moon sighting confirmed for Shawwal in Pakistan", dhulHijjah, 0},
+		{"a non-Eid month does not claim the phrase", "Eid moon sighted in Pakistan", rajab, 0},
+	} {
+		got := Extract([]Item{art("a", c.title, "https://a/1")}, decCands, c.month)
+		if len(got) != c.want {
+			t.Errorf("%s: got %d sighting(s) %+v, want %d", c.name, len(got), got, c.want)
 			continue
 		}
-		if monthRegexp(m).MatchString("Eid moon sighted in Pakistan") {
-			t.Errorf("month %d must not claim %q", m, "Eid moon sighted in Pakistan")
+		if c.want == 1 && got[0].Candidate != d11 {
+			t.Errorf("%s: got %+v, want the sighting for %s", c.name, got, d11)
 		}
 	}
 }
