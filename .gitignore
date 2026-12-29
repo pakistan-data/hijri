@@ -20,7 +20,7 @@
 # Go tooling
 *.test
 *.out
-coverage.*
+/coverage.*
 
 # Local environment and secrets
 .env
