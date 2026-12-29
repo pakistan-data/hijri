@@ -119,9 +119,11 @@ whole test suite. Pass another path to audit a file outside the tree.
 
 A running service accepts a corrected start date only for the newest confirmed
 month. A remote file that changes an older month's date, drops a month or goes
-backwards is refused (a replaced source link is fine). Correcting an older month
-therefore needs a redeploy (or a new release, for the container images and
-binaries).
+backwards is refused (a replaced source link is fine), and so is one that adds
+months before the earliest confirmed one. Correcting an older month or
+backfilling therefore needs a redeploy (or a new release, for the container
+images and binaries); until then, instances that follow the file receive no new
+months either. See [docs/maintaining.md](docs/maintaining.md#when-instances-stop-picking-up-new-months).
 
 The watcher normally proposes new months itself; see
 [docs/maintaining.md](docs/maintaining.md). `go run ./cmd/hijri-candidates`
