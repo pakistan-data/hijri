@@ -133,7 +133,8 @@ the source itself. A headline naming a **zonal** body is rejected unless it
 also references the **central** committee — a genuine central announcement
 that recalls zonal reports still passes. And a "not sighted" headline scoped
 to a major city (Karachi, Lahore, Islamabad, Rawalpindi, Peshawar, Quetta,
-Multan) without a national scope word ("Pakistan", "country") or a reference
+Multan, Faisalabad, Abbottabad, Sialkot, Gujranwala, Hyderabad) without a
+national scope word ("Pakistan", "country") or a reference
 to the central committee is rejected: central announcements are national, and
 a city-scoped "not sighted" is the interim-report signature. Both gates look
 for a central-committee reference — "central Ruet-e-Hilal Committee",
