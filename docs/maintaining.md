@@ -101,10 +101,12 @@ Headlines are read first for the direction (moon sighted or not sighted); the
 summary supplies a direction only when the headline states none, and its dates
 are ignored when it names another country. Items are rejected as previews when
 the headline asks a question or uses "if"/"whether", announces a meeting
-("meets today", "meets on Friday") without a sighting, announces a meeting or
-a date instead of the outcome ("meeting for Rajab moon sighting announced",
-"date announced for Rajab moon sighting" — unless the clause states the
-outcome itself or names its day), uses "expected to" or
+("meets today", "meets on Friday") without a sighting, announces a plan —
+a meeting, a date, a venue, a schedule — instead of the outcome ("meeting
+for Rajab moon sighting announced", "date announced for Rajab moon
+sighting", "announces venue for Rajab moon sighting" — unless the clause
+states the outcome itself or has the announcement verb act directly on the
+month; a day the clause names does not lift the gate), uses "expected to" or
 "likely to" before any stated outcome, or reports the search as still on
 ("not sighted yet", "so far", a headline that opens with "Will"/"Can" even
 without a question mark). A headline that reads like a forecast
@@ -176,14 +178,21 @@ resolve "today" and "yesterday" against the publish date, under the same
 start-cue-in-the-same-clause rule as weekdays; a negated mention ("not
 today") does not resolve to that day. The direction reader accepts
 more than "sighted": "spotted"/"observed", past-tense "was seen" /
-"has been visible", and the noun "sighting" with a finite or past
-announcement verb ("sighting announced", "sighting reported"). A bare
+"has been visible", and the noun "sighting" paired with a finite or past
+announcement verb inside one clause ("sighting announced", "sighting
+reported", "committee announces … sighting"). The pairing never crosses a
+comma or a colon, and in a verb-first pair a preposition between the words
+means the verb acts on something else ("announces venue for the sighting",
+"announces failure of the sighting"), so the pair states no outcome either.
+A bare
 "moon sighting", a pre-decision notice ("sighting announcement shortly"),
-nothing-heard wording ("no report of a sighting received", "not
-confirmed"), the committee's own name ("Moon Sighting Committee announces
+nothing-heard wording in the same clause as the pair ("no report of a
+sighting received", "not confirmed") — which does not veto a confirmation
+stated in another clause ("sighting confirmed, no reports from Karachi") —
+the committee's own name ("Moon Sighting Committee announces
 …") or still-collecting wording ("collecting sighting reports"), no-outcome
 wording sitting in the same clause as an outcome expression ("no evidence
-of a sighting", "fails to be sighted"), a future passive ("to be observed",
+of a sighting", "fails to be sighted", "sighting unsuccessful"), a future passive ("to be observed",
 "to be officially observed", "sighting to be announced") or a planned
 announcement ("Committee to announce … sighting") states no direction and
 fails closed, and a negation next to one of these outcome words ("not

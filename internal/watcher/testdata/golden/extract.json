@@ -4630,6 +4630,182 @@
           }
         ]
       }
+    },
+    {
+      "name": "preview-meeting-plan-venue",
+      "note": "The plan noun is not only \"meeting\" and \"date\": a venue announced for the sighting is the plan, not the outcome.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet committee announces venue for Shaban moon sighting",
+        "link": "https://a.example/preview-meeting-plan-venue",
+        "published": "2027-01-08T19:00:00+05:00"
+      },
+      "want": {
+        "title": "Ruet committee announces venue for Shaban moon sighting",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-meeting-plan-day",
+      "note": "A named day does not lift the plan gate: the day says when the meeting is, not what it decided.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet committee meeting for Shaban moon sighting announced on Friday",
+        "link": "https://a.example/preview-meeting-plan-day",
+        "published": "2027-01-08T19:00:00+05:00"
+      },
+      "want": {
+        "title": "Ruet committee meeting for Shaban moon sighting announced on Friday",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-date-plan-today",
+      "note": "The same with \"date\" and a relative day: the clause announces a date to come.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet committee announces date for Shaban moon sighting today",
+        "link": "https://a.example/preview-date-plan-today",
+        "published": "2027-01-08T19:00:00+05:00"
+      },
+      "want": {
+        "title": "Ruet committee announces date for Shaban moon sighting today",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "meeting-confirms-outcome",
+      "note": "The meeting itself acting on the month states the outcome: the plan gate must not reject it.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet committee meeting confirms Shaban moon sighting",
+        "link": "https://a.example/meeting-confirms-outcome",
+        "published": "2027-01-08T19:00:00+05:00"
+      },
+      "want": {
+        "title": "Ruet committee meeting confirms Shaban moon sighting",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2027-01-09",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted",
+            "rule": "direction-only"
+          }
+        ]
+      }
+    },
+    {
+      "name": "failure-wording-states-no-outcome",
+      "note": "Failure wording names the outcome's absence: the item passes the gates but states no direction, so it never joins a proposal.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet committee announces failure of Shaban moon sighting",
+        "link": "https://a.example/failure-wording-states-no-outcome",
+        "published": "2027-01-08T19:00:00+05:00"
+      },
+      "want": {
+        "title": "Ruet committee announces failure of Shaban moon sighting",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": []
+      }
+    },
+    {
+      "name": "nothing-heard-other-clause",
+      "note": "Nothing-heard wording in one clause does not veto a confirmation stated in another.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon sighting confirmed in Pakistan, no reports from Karachi",
+        "link": "https://a.example/nothing-heard-other-clause",
+        "published": "2027-01-08T19:00:00+05:00"
+      },
+      "want": {
+        "title": "Shaban moon sighting confirmed in Pakistan, no reports from Karachi",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2027-01-09",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted",
+            "rule": "direction-only"
+          }
+        ]
+      }
     }
   ]
 }

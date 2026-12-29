@@ -158,6 +158,17 @@ func TestSightingDirectionOutcomeForms(t *testing.T) {
 		"No report of Shaban moon sighting received in Pakistan":                  dirUnknown,
 		"Central Moon Sighting Committee announces first Shaban date in Pakistan": dirUnknown,
 		"Ruet committee collecting Shaban moon sighting reports":                  dirUnknown,
+		// Plans and failures name the outcome's absence or the wait for
+		// it: the announcement verb acts on the plan, not on the sighting.
+		"Ruet committee announces venue for Shaban moon sighting":                  dirUnknown,
+		"Ruet committee announces failure of Shaban moon sighting":                 dirUnknown,
+		"Shaban moon sighting unsuccessful, Ruet committee announces 30-day month": dirUnknown,
+		// The meeting itself reporting the outcome states a sighting, and
+		// nothing-heard wording in one clause does not veto a confirmation
+		// stated in another.
+		"Ruet committee meeting announces Shaban moon sighting":   dirSighted,
+		"Ruet meeting confirms Shaban moon sighting":              dirSighted,
+		"Shaban moon sighting confirmed, no reports from Karachi": dirSighted,
 	} {
 		if got := sightingDirection(text); got != want {
 			t.Errorf("sightingDirection(%q) = %v, want %v", text, got, want)
