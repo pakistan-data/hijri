@@ -224,8 +224,10 @@ jobs:
           bash scripts/apply-proposal.sh run.json internal/data/overrides.json
           # Parse and continuity must hold before anything is pushed. The
           # tests that check them live in internal/data and read the embedded
-          # file this script just wrote — internal/overrides has no tests, so
-          # testing it would check nothing. A draft may carry Google News
+          # file this script just wrote; internal/overrides has tests of its
+          # own, but they exercise the parsing code with inline fixtures and
+          # never read the embedded file, so running them here would check
+          # nothing about the file just written. A draft may carry Google News
           # links or look like one wire story, so the source audit is expected
           # to fail until a person edits it. Both test runs read that file and
           # never need the write token, so env -u removes it for them.
