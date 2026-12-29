@@ -47,9 +47,9 @@ func extractFeatures(item Item, title, text string, mentionedMonth bool, monthRe
 	// no foreign country). Without this, two foreign quotes could satisfy
 	// the two-source rule's direction requirement, and a foreign "not
 	// sighted" could suppress a date the domestic headline states.
-	dir := itemDirection(title, text)
+	dir := itemDirection(title, text, monthRe)
 	if foreign {
-		dir = sightingDirection(title)
+		dir = sightingDirectionForMonth(title, monthRe)
 	}
 
 	// A summary that mentions another country may quote that country's

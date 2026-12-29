@@ -158,9 +158,43 @@ func TestSightingDirectionOutcomeForms(t *testing.T) {
 		"No report of Shaban moon sighting received in Pakistan":                  dirUnknown,
 		"Central Moon Sighting Committee announces first Shaban date in Pakistan": dirUnknown,
 		"Ruet committee collecting Shaban moon sighting reports":                  dirUnknown,
+		// Plans and failures name the outcome's absence or the wait for
+		// it: the announcement verb acts on the plan, not on the sighting.
+		"Ruet committee announces venue for Shaban moon sighting":                  dirUnknown,
+		"Ruet committee announces failure of Shaban moon sighting":                 dirUnknown,
+		"Shaban moon sighting unsuccessful, Ruet committee announces 30-day month": dirUnknown,
+		"Ruet committee announces unsuccessful Rajab moon sighting":                dirUnknown,
+		// A failure about something else does not cancel a stated outcome,
+		// and a confirmation stated after a plan verb still reads.
+		"Rajab moon sighted in Pakistan despite power failure": dirSighted,
+		// The meeting itself reporting the outcome states a sighting, and
+		// nothing-heard wording in one clause does not veto a confirmation
+		// stated in another.
+		"Ruet committee meeting announces Shaban moon sighting":   dirSighted,
+		"Ruet meeting confirms Shaban moon sighting":              dirSighted,
+		"Shaban moon sighting confirmed, no reports from Karachi": dirSighted,
 	} {
 		if got := sightingDirection(text); got != want {
 			t.Errorf("sightingDirection(%q) = %v, want %v", text, got, want)
+		}
+	}
+}
+
+// A confirmation naming another month is evidence about that month, not
+// the watched one: while watching Rajab, "no reports of Rajab moon
+// sighting received, last year's Shaban sighting confirmed" states
+// nothing about Rajab. A clause naming the watched month, or no month at
+// all, still counts.
+func TestSightingDirectionMonthAttribution(t *testing.T) {
+	rajabRe := monthRegexp(7)
+	for text, want := range map[string]direction{
+		"No reports of Rajab moon sighting received, last year's Shaban sighting confirmed": dirUnknown,
+		"Shaban moon sighting confirmed in Pakistan":                                        dirUnknown,
+		"Rajab moon sighting confirmed in Pakistan, no reports from Karachi":                dirSighted,
+		"No reports of Rajab moon sighting received":                                        dirUnknown,
+	} {
+		if got := sightingDirectionForMonth(text, rajabRe); got != want {
+			t.Errorf("sightingDirectionForMonth(%q) = %v, want %v", text, got, want)
 		}
 	}
 }
