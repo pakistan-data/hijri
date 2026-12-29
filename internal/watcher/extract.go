@@ -249,23 +249,30 @@ var (
 	// backstop.
 	disputeRe = regexp.MustCompile(`(?i)\b(?:den(?:y|ies|ied|ial)|rejects?|rejected|refutes?|refuted|fake|unconfirmed|hopes?)\b` +
 		`|\b(?:meeting\s+(?:continues|underway)|continues?\s+(?:its\s+)?meeting|await(?:s|ed|ing)?|to\s+be\s+(?:\w+\s+)?(?:visible|seen|sighted))\b` +
-		`|\b(?:false|claim(?:s|ed|ing)?|rumou?rs?|deliberating|under\s+deliberation|deliberations?\s+(?:underway|ongoing|continues?)|to\s+decide|yet\s+to\s+(?:decide|confirm)|official\s+announcement\s+(?:shortly|soon))\b`)
+		`|\b(?:false|claim(?:s|ed|ing)?|rumou?rs?|deliberating|under\s+deliberation|deliberations?\s+(?:(?:are|is|still|being)\s+)*(?:underway|ongoing|continues?)|to\s+decide|yet\s+to\s+(?:decide|confirm)|official\s+announcement\s+(?:shortly|soon))\b`)
 
 	// expertRe marks a headline that quotes a forecaster instead of the
 	// committee: a prediction attributed to astronomers or a space agency,
 	// not the committee's decision.
 	expertRe = regexp.MustCompile(`(?i)\b(?:experts?|astronomers?|astronomy|space\s+agency)\b`)
 
-	// visibleTonightRe is the other forecast signature: the moon "visible
-	// … tonight" reads as a prediction of the night's sky rather than the
-	// committee's report. Tense decides — a completed past outcome ("was
-	// visible", "was not visible") reports like any other, so
-	// expertForecast skips a match governed by a past auxiliary.
-	visibleTonightRe = regexp.MustCompile(`(?i)\bvisible\b[^.!?]{0,40}\btonight\b`)
+	// The forecast gate reads each occurrence of "visible" separately:
+	// "tonight" up to 40 characters after a visibility word, with no
+	// sentence punctuation between, makes it a prediction of the night's
+	// sky rather than the committee's report. Tense decides — a completed
+	// past outcome ("was visible", "has not been visible") reports like any
+	// other, so expertForecast exempts only an occurrence governed by a
+	// past auxiliary. One completed phrase must not exempt a separate
+	// later prediction ("was visible yesterday; not visible … tonight").
+	visibleWordRe  = regexp.MustCompile(`(?i)\bvisible\b`)
+	tonightAfterRe = regexp.MustCompile(`(?i)^[^.!?]{0,40}\btonight\b`)
 	// pastAuxRe finds the auxiliary that turns a visibility report into a
-	// completed outcome ("was", "has been"), in the words just before the
-	// match, the way plannedBefore reads announcement verbs.
-	pastAuxRe = regexp.MustCompile(`(?i)\b(?:was|were|has|have|had)\s+(?:\w+\s+){0,2}$`)
+	// completed outcome ("was", "wasn't", "has been"), in the words just
+	// before the match, the way plannedBefore reads announcement verbs.
+	// "has"/"have"/"had" count only with "been": "has no visible moon" is
+	// possession, not a completed outcome.
+	pastAuxRe = regexp.MustCompile(`(?i)\b(?:was|were)(?:n['’]t)?\s+(?:\w+\s+){0,2}$` +
+		`|\b(?:has|have|had)(?:n['’]t)?\s+(?:\w+\s+){0,2}?been\s*$`)
 
 	// zonalRe marks a report from a zonal body. Only the central committee's
 	// announcement is evidence, so a headline naming a zonal body is rejected
@@ -727,16 +734,20 @@ const (
 // expertForecast reports whether the headline is a forecast rather than the
 // committee's decision: it quotes forecasters, or says the moon is visible or
 // not visible "tonight" without a past auxiliary ("was", "has been") turning
-// the visibility into a completed report. Like the forecast and dispute gates
-// it reads the headline only, but it is not clause-scoped: a prediction
-// rarely sits in a clause about another subject, and failing closed on a
-// genuine announcement that quotes astronomers costs the month only until
-// the catch-up run.
+// the visibility into a completed report. Each visibility occurrence is
+// judged on its own: a completed phrase does not exempt a separate later
+// prediction. Like the forecast and dispute gates it reads the headline only,
+// but it is not clause-scoped: a prediction rarely sits in a clause about
+// another subject, and failing closed on a genuine announcement that quotes
+// astronomers costs the month only until the catch-up run.
 func expertForecast(title string) bool {
 	if expertRe.MatchString(title) {
 		return true
 	}
-	for _, m := range visibleTonightRe.FindAllStringIndex(title, -1) {
+	for _, m := range visibleWordRe.FindAllStringIndex(title, -1) {
+		if !tonightAfterRe.MatchString(title[m[1]:]) {
+			continue
+		}
 		start := m[0] - 32
 		if start < 0 {
 			start = 0

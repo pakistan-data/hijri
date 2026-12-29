@@ -130,7 +130,9 @@ or an "official announcement shortly". A headline that quotes forecasters
 instead of the committee — "experts", "astronomers", "astronomy", a "space
 agency" — or says the moon is visible or not visible "tonight" is a
 prediction too, unless a past auxiliary makes it a completed report ("was
-not visible"). All three gates read the headline
+not visible", "has been visible"); each visibility phrase is judged on its
+own, so a completed report does not exempt a separate later prediction.
+All three gates read the headline
 only and are fail-closed: a genuine announcement that recalls a fake claim in
 its headline, or quotes astronomers in a clause about something else, is
 rejected too, and the month falls back to the overdue and catch-up path. The

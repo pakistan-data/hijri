@@ -432,7 +432,10 @@ func TestInvariantInterimAndForecastWordingIsNotEvidence(t *testing.T) {
 		"False claim: Rajab moon sighted in Pakistan",
 		"Rajab moon sighted in Pakistan, Ruet committee still deliberating",
 		"Rajab moon sighted in Pakistan, Ruet committee to decide tomorrow",
+		"Rajab moon sighted in Pakistan, deliberations are ongoing",
 		"Rajab moon not visible in Pakistan tonight: experts",
+		"Pakistan has no visible Rajab moon tonight",
+		"Rajab moon was visible yesterday; not visible in Pakistan tonight",
 	} {
 		invariantNoSighting(t, title, "", invariantLink)
 	}
@@ -446,4 +449,8 @@ func TestInvariantCompletedFormsAreStillEvidence(t *testing.T) {
 	invariantSighting(t, "Ruet committee deliberated and announces Rajab moon sighted in Pakistan", "", invariantLink, d11)
 	invariantSighting(t, "Ruet confirms Rajab moon was visible in Pakistan tonight", "", invariantLink, d11)
 	invariantSighting(t, "Ruet confirms Rajab moon was not visible in Pakistan tonight", "", invariantLink, d12)
+	// The contracted form is the same completed report; the apostrophe
+	// must not be the reason it is rejected.
+	invariantSighting(t, "Ruet confirms Rajab moon wasn't visible in Pakistan tonight", "", invariantLink, d12)
+	invariantSighting(t, "Ruet confirms Rajab moon wasn’t visible in Pakistan tonight", "", invariantLink, d12)
 }
