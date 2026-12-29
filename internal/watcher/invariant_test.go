@@ -422,3 +422,35 @@ func TestInvariantMeetingPlanHeadlinesStateNoOutcome(t *testing.T) {
 		invariantSighting(t, title, "", invariantLink, d11)
 	}
 }
+
+// Claims, undecided committees and forecasts are not the announcement.
+func TestInvariantInterimAndForecastWordingIsNotEvidence(t *testing.T) {
+	for _, title := range []string{
+		"Rajab moon sighted in parts of Pakistan, committee yet to decide",
+		"Residents claim Rajab moon sighted in Pakistan",
+		"Residents claiming Rajab moon sighted in Pakistan",
+		"False claim: Rajab moon sighted in Pakistan",
+		"Rajab moon sighted in Pakistan, Ruet committee still deliberating",
+		"Rajab moon sighted in Pakistan, Ruet committee to decide tomorrow",
+		"Rajab moon sighted in Pakistan, deliberations are ongoing",
+		"Rajab moon not visible in Pakistan tonight: experts",
+		"Pakistan has no visible Rajab moon tonight",
+		"Rajab moon was visible yesterday; not visible in Pakistan tonight",
+	} {
+		invariantNoSighting(t, title, "", invariantLink)
+	}
+}
+
+// Completed deliberations and past-tense visibility reports are
+// announcements like any other: the interim and forecast gates veto the
+// pending form, not the completed one.
+func TestInvariantCompletedFormsAreStillEvidence(t *testing.T) {
+	invariantSighting(t, "Ruet announces Rajab moon sighted in Pakistan after deliberations", "", invariantLink, d11)
+	invariantSighting(t, "Ruet committee deliberated and announces Rajab moon sighted in Pakistan", "", invariantLink, d11)
+	invariantSighting(t, "Ruet confirms Rajab moon was visible in Pakistan tonight", "", invariantLink, d11)
+	invariantSighting(t, "Ruet confirms Rajab moon was not visible in Pakistan tonight", "", invariantLink, d12)
+	// The contracted form is the same completed report; the apostrophe
+	// must not be the reason it is rejected.
+	invariantSighting(t, "Ruet confirms Rajab moon wasn't visible in Pakistan tonight", "", invariantLink, d12)
+	invariantSighting(t, "Ruet confirms Rajab moon wasn’t visible in Pakistan tonight", "", invariantLink, d12)
+}
