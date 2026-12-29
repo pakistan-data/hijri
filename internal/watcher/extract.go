@@ -161,6 +161,26 @@ var (
 	// see meetingPreview for when this wording counts.
 	meetingTimeRe = regexp.MustCompile(`(?i)\b(?:meets? (?:today|tonight|tomorrow|on)|meeting (?:today|tonight|tomorrow|on)|convenes? (?:today|tonight|tomorrow|on)|convening)\b`)
 
+	// meetingPlanRe pairs an announcement verb with "meeting" or "date":
+	// the clause reports a plan — a meeting to be held, a date to be
+	// announced — not the outcome of the watched month. Verb-first is
+	// tight: only an article or a day word may sit between the verb and
+	// the noun ("announced the meeting date"). Noun-first is loose up to
+	// 40 characters, because the pair can span the clause ("meeting for
+	// Shaban moon sighting announced", "date announced for Shaban moon
+	// sighting").
+	meetingPlanRe = regexp.MustCompile(`(?i)\b(?:announce[sd]?|reported|confirm(?:s|ed)?|declare[sd]?)\b(?:\s+(?:the|its|today|tomorrow))?\s+(?:meeting|date)\b` +
+		`|\b(?:meeting|date)\b[^.!?]{0,40}?\b(?:announce[sd]?|reported|confirm(?:s|ed)?|declare[sd]?)\b`)
+	// clauseNamesDateRe finds the days a clause can name: a weekday, a
+	// relative day, or a day number beside a month word in either order,
+	// spelled out or abbreviated. A clause that already names its day
+	// states more than a plan; the meeting-plan gate leaves it to the
+	// other gates.
+	clauseNamesDateRe = regexp.MustCompile(`(?i)\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b` +
+		`|\b(?:today|tomorrow|tonight|yesterday)\b` +
+		`|\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}\b` +
+		`|\b\d{1,2}\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b`)
+
 	// Hedges are previews only when no outcome comes before them:
 	// "Shaban moon sighted, Ramadan expected to start March 1" reports a
 	// sighting, "Rajab moon not expected to be visible" and "committee expected
@@ -571,7 +591,7 @@ const (
 	reasonPrivate    = "private-committee" // Popalzai / Qasim Ali Khan
 	reasonZonal      = "zonal"             // the headline names a zonal body, not the central committee
 	reasonCityScoped = "city-scoped"       // a headline scoped to a city or city committee, not the central announcement
-	reasonPreview    = "preview"           // if/whether, "?", "expected to", "to be sighted", forecasts, disputes and denials, "not … yet", "so far", leading Will/Can questions
+	reasonPreview    = "preview"           // if/whether, "?", "expected to", "to be sighted", meeting/date plans, forecasts, disputes and denials, "not … yet", "so far", leading Will/Can questions
 	reasonNoKeyword  = "no-keyword"        // no moon/sighting/hilal word
 	reasonNoContext  = "no-month-or-hilal" // names neither the watched month nor Ruet/Hilal
 )
@@ -602,6 +622,32 @@ func meetingPreview(title, text string) bool {
 		return true
 	}
 	return meetingTimeRe.MatchString(text) && sightingDirection(title) == dirUnknown
+}
+
+// meetingPlanPreview reports whether the headline announces a meeting or
+// a date instead of an outcome. A clause that pairs an announcement verb
+// with "meeting" or "date", is about the watched month, states no direct
+// outcome and names no day is a plan: the announcement pair alone
+// ("sighting announced") would otherwise read as a direction, but the
+// clause reports when the committee will meet or what date it will
+// announce, not what it decided. "Ruet committee meeting for Shaban moon
+// sighting announced" is such a plan; "Ruet committee announces Shaban
+// moon sighting" states the outcome. Clauses that state the outcome
+// themselves ("the meeting announced Shaban moon sighted"), name their
+// day, or belong to another subject ("Eid date announced") are left to
+// the other gates.
+func meetingPlanPreview(title string, monthRe *regexp.Regexp) bool {
+	for _, clause := range clauseRe.Split(title, -1) {
+		if !meetingPlanRe.MatchString(clause) || !clauseRelevant(clause, monthRe) {
+			continue
+		}
+		if statesOutcomeVerb(clause) || outcomePastRe.MatchString(clause) ||
+			clauseNamesDateRe.MatchString(clause) {
+			continue
+		}
+		return true
+	}
+	return false
 }
 
 // clauseRelevant reports whether a clause is about the watched month's
@@ -786,6 +832,7 @@ func screenAll(item Item, monthRe *regexp.Regexp) (title, text string, mentioned
 		add(reasonZonal)
 	}
 	if tentativeTitleRe.MatchString(title) || strings.Contains(title, "?") || tentativeRe.MatchString(text) || meetingPreview(title, text) ||
+		meetingPlanPreview(title, monthRe) ||
 		anyRelevantClause(forecastRe, norm, monthRe, false) || anyRelevantClause(disputeRe, title, monthRe, true) || preDecisionRe.MatchString(norm) ||
 		questionStartRe.MatchString(title) || hedgedPreview(title, text) {
 		add(reasonPreview)
