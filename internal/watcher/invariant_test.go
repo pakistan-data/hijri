@@ -378,3 +378,28 @@ func TestInvariantCityBesideCommittee(t *testing.T) {
 		invariantNoSighting(t, title, "", invariantLink)
 	}
 }
+
+// A headline that announces a meeting or a date about the sighting plans
+// the announcement and states no outcome, whatever the word order: the
+// announcement pair alone ("sighting announced") must not read as a
+// direction. Clauses that state the outcome themselves, name their day,
+// or belong to another subject still produce a sighting.
+func TestInvariantMeetingPlanHeadlinesStateNoOutcome(t *testing.T) {
+	for _, title := range []string{
+		"Ruet committee meeting for Rajab moon sighting announced",
+		"Ruet committee date announced for Rajab moon sighting",
+		"Ruet committee announces meeting for Rajab moon sighting",
+		"Committee reported the meeting for Rajab moon sighting",
+	} {
+		invariantNoSighting(t, title, "", invariantLink)
+	}
+	for _, title := range []string{
+		"Ruet committee announces Rajab moon sighting",
+		"Rajab moon sighted in Pakistan, Eid date announced",
+		"The meeting announced Rajab moon sighted in Pakistan",
+		"Meeting announced, Rajab moon sighted in Pakistan",
+		"Ruet committee: Rajab moon sighting date announced on Friday",
+	} {
+		invariantSighting(t, title, "", invariantLink, d11)
+	}
+}

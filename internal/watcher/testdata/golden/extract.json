@@ -4542,6 +4542,94 @@
         "reason": "",
         "sightings": []
       }
+    },
+    {
+      "name": "preview-meeting-plan",
+      "note": "A headline announcing the meeting about the sighting plans the announcement: the sighting-and-announcement pair alone must not read as a direction.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet committee meeting for Shaban moon sighting announced",
+        "link": "https://a.example/preview-meeting-plan",
+        "published": "2027-01-08T19:00:00+05:00"
+      },
+      "want": {
+        "title": "Ruet committee meeting for Shaban moon sighting announced",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-date-plan",
+      "note": "Same class with \"date\": the clause announces a date to come, not the month's outcome.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet committee date announced for Shaban moon sighting",
+        "link": "https://a.example/preview-date-plan",
+        "published": "2027-01-08T19:00:00+05:00"
+      },
+      "want": {
+        "title": "Ruet committee date announced for Shaban moon sighting",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "meeting-announced-outcome",
+      "note": "The meeting wording must not veto a clause that states the outcome itself: \"sighted\" wins over the plan gate.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "The meeting announced Shaban moon sighted in Pakistan",
+        "link": "https://a.example/meeting-announced-outcome",
+        "published": "2027-01-08T19:00:00+05:00"
+      },
+      "want": {
+        "title": "The meeting announced Shaban moon sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2027-01-09",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted",
+            "rule": "direction-only"
+          }
+        ]
+      }
     }
   ]
 }

@@ -101,7 +101,10 @@ Headlines are read first for the direction (moon sighted or not sighted); the
 summary supplies a direction only when the headline states none, and its dates
 are ignored when it names another country. Items are rejected as previews when
 the headline asks a question or uses "if"/"whether", announces a meeting
-("meets today", "meets on Friday") without a sighting, uses "expected to" or
+("meets today", "meets on Friday") without a sighting, announces a meeting or
+a date instead of the outcome ("meeting for Rajab moon sighting announced",
+"date announced for Rajab moon sighting" — unless the clause states the
+outcome itself or names its day), uses "expected to" or
 "likely to" before any stated outcome, or reports the search as still on
 ("not sighted yet", "so far", a headline that opens with "Will"/"Can" even
 without a question mark). A headline that reads like a forecast
