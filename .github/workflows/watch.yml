@@ -38,6 +38,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ secrets.WATCHER_TOKEN || github.token }}
+          # Otherwise the write token stays on disk for every later step,
+          # including the watcher run and the tests.
+          persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -123,6 +126,8 @@ jobs:
           MONTH: ${{ steps.result.outputs.month }}
           DRAFT: ${{ steps.result.outputs.draft }}
         run: |
+          # Git reads GH_TOKEN through gh, so only steps that set it can push.
+          gh auth setup-git
           branch="watch/$MONTH"
           # Only this repository's own pull requests count as proposals; see
           # the lookup comments in scripts/proposal-state.sh and below.
