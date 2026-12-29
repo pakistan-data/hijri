@@ -63,8 +63,10 @@ make help      # every target
    this repository in front of them. Do not refer to private notes, tickets or
    files that are not in the repository.
 6. Use a short prefix in commit messages and pull request titles:
-   `feat:`, `fix:`, `data:`, `docs:`, `test:`, `chore:`. Release notes are
-   generated from them, and `docs:` and `test:` commits are left out.
+   `feat:`, `fix:`, `data:`, `docs:`, `test:`, `chore:`. Add `!` after
+   the prefix (e.g. `feat!:`) for a breaking change. Release notes are
+   generated from them: `docs:` and `test:` commits are left out, and
+   breaking changes are grouped under *Breaking changes*.
 
 ## Adding or correcting a month start
 
