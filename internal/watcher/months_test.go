@@ -196,6 +196,8 @@ func TestEidMoonNamesTheWatchedEidMonth(t *testing.T) {
 		{"explicit month agrees with the watched one", "Eid moon sighting confirmed for Shawwal in Pakistan", shawwal, 1},
 		{"explicit month conflicts with the watched one", "Eid moon sighting confirmed for Dhul Hijjah in Pakistan", shawwal, 0},
 		{"conflict the other way", "Eid moon sighting confirmed for Shawwal in Pakistan", dhulHijjah, 0},
+		{"explicit date through the fallback", "Eid moon sighted, December 11", shawwal, 1},
+		{"explicit date, conflicting month", "Eid moon sighting confirmed for Dhul Hijjah on December 11", shawwal, 0},
 		{"a non-Eid month does not claim the phrase", "Eid moon sighted in Pakistan", rajab, 0},
 	} {
 		got := Extract([]Item{art("a", c.title, "https://a/1")}, decCands, c.month)

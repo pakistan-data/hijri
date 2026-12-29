@@ -5047,6 +5047,65 @@
         "reason": "no-month-or-hilal",
         "sightings": []
       }
+    },
+    {
+      "name": "eid-moon-forecast-is-rejected",
+      "note": "The generic \"Eid moon\" clause is about the watched Eid month, so the forecast veto sees it and rejects the item as a preview.",
+      "watched_month": "1448-10",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "PMD predicts Eid moon in Pakistan on December 11",
+        "link": "https://a.example/eid-moon-forecast-is-rejected"
+      },
+      "want": {
+        "title": "PMD predicts Eid moon in Pakistan on December 11",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "eid-moon-explicit-date",
+      "note": "The generic \"Eid moon\" clause is about the watched month, so the explicit date in it matches a candidate.",
+      "watched_month": "1448-10",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Eid moon sighted, December 11",
+        "link": "https://a.example/eid-moon-explicit-date"
+      },
+      "want": {
+        "title": "Eid moon sighted, December 11",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "December 11",
+            "direction": "sighted",
+            "rule": "explicit-date"
+          }
+        ]
+      }
     }
   ]
 }

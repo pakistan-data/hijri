@@ -24,6 +24,19 @@ func TestScreenRejectsForecasts(t *testing.T) {
 	}
 }
 
+// The generic "Eid moon" names the watched Eid month too
+// (namesWatchedMonth), so forecast wording in a clause about it is vetoed
+// like a forecast naming the month — a summary cannot then supply the
+// direction of a forecast.
+func TestScreenRejectsForecastsAboutTheEidMoon(t *testing.T) {
+	for _, month := range []int{10, 12} {
+		it := Item{Title: "PMD predicts Eid moon in Pakistan on December 11", Link: "https://a.example/x"}
+		if _, _, _, reason := screen(it, monthRegexp(month), month); reason != reasonPreview {
+			t.Errorf("month %d: reason = %q, want %q", month, reason, reasonPreview)
+		}
+	}
+}
+
 // A report of the announcement is not a forecast, even when its summary
 // recalls one.
 func TestScreenKeepsReportsThatRecallAForecast(t *testing.T) {

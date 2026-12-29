@@ -672,6 +672,10 @@ func monthRegexp(month int) *regexp.Regexp {
 // watched Eid window.
 var eidMoonRe = regexp.MustCompile(`(?i)\bEid[\s\-]*moon\b`)
 
+// eidMonth reports whether month is one of the two Eid months — the only
+// ones the generic "Eid moon" phrase can name.
+func eidMonth(month int) bool { return month == 10 || month == 12 }
+
 // namesWatchedMonth reports whether text names the watched month: by one of
 // its plain spellings, or — for the two Eid months only, since in one
 // watched window only one of them can be meant — by the generic "Eid moon"
@@ -683,7 +687,7 @@ func namesWatchedMonth(text string, monthRe *regexp.Regexp, month int) bool {
 	if monthRe != nil && monthRe.MatchString(normalized) {
 		return true
 	}
-	return (month == 10 || month == 12) &&
+	return eidMonth(month) &&
 		eidMoonRe.MatchString(normalized) && !anyHijriMonthRe.MatchString(normalized)
 }
 
@@ -826,9 +830,9 @@ func meetingPreview(title, text string) bool {
 // day the clause names does not lift it — "meeting for Shaban moon
 // sighting announced on Friday" still reports the plan, and the day only
 // says when.
-func meetingPlanPreview(title string, monthRe *regexp.Regexp) bool {
+func meetingPlanPreview(title string, monthRe *regexp.Regexp, month int) bool {
 	for _, clause := range clauseRe.Split(title, -1) {
-		if !meetingPlanRe.MatchString(clause) || !clauseRelevant(clause, monthRe) {
+		if !meetingPlanRe.MatchString(clause) || !clauseRelevant(clause, monthRe, month) {
 			continue
 		}
 		if statesOutcomeVerb(clause) || outcomePastRe.MatchString(clause) ||
@@ -919,12 +923,12 @@ func nounFirstConfirms(clause string) bool {
 // Forecast and dispute wording in a clause about anything else (the next
 // month, the weather, another event) must not veto a reported outcome
 // stated in a different clause.
-func clauseRelevant(clause string, monthRe *regexp.Regexp) bool {
+func clauseRelevant(clause string, monthRe *regexp.Regexp, month int) bool {
 	if outcomeWordRe.MatchString(clause) || notSightedRe.MatchString(clause) ||
 		hilalRe.MatchString(clause) {
 		return true
 	}
-	return monthRe != nil && monthRe.MatchString(apostrophes.Replace(clause))
+	return namesWatchedMonth(clause, monthRe, month)
 }
 
 // anyRelevantClause reports whether re matches in any clause of text that
@@ -939,20 +943,20 @@ func clauseRelevant(clause string, monthRe *regexp.Regexp) bool {
 // inherits relevance: a forecast about the sky or a dispute about another
 // subject must not veto a reported outcome stated elsewhere in the
 // headline, in either clause order.
-func anyRelevantClause(re *regexp.Regexp, text string, monthRe *regexp.Regexp, bindBack bool) bool {
+func anyRelevantClause(re *regexp.Regexp, text string, monthRe *regexp.Regexp, month int, bindBack bool) bool {
 	clauses := clauseRe.Split(text, -1)
 	for i, clause := range clauses {
 		if !re.MatchString(clause) {
 			continue
 		}
-		if clauseRelevant(clause, monthRe) {
+		if clauseRelevant(clause, monthRe, month) {
 			return true
 		}
 		if i+1 < len(clauses) && bareAttribution(clause) &&
-			clauseRelevant(clauses[i+1], monthRe) {
+			clauseRelevant(clauses[i+1], monthRe, month) {
 			return true
 		}
-		if bindBack && i > 0 && clauseRelevant(clauses[i-1], monthRe) {
+		if bindBack && i > 0 && clauseRelevant(clauses[i-1], monthRe, month) {
 			return true
 		}
 	}
@@ -1096,8 +1100,8 @@ func screenAll(item Item, monthRe *regexp.Regexp, month int) (title, text string
 		add(reasonZonal)
 	}
 	if tentativeTitleRe.MatchString(title) || strings.Contains(title, "?") || tentativeRe.MatchString(text) || meetingPreview(title, text) ||
-		meetingPlanPreview(title, monthRe) ||
-		anyRelevantClause(forecastRe, norm, monthRe, false) || anyRelevantClause(disputeRe, title, monthRe, true) || preDecisionRe.MatchString(norm) ||
+		meetingPlanPreview(title, monthRe, month) ||
+		anyRelevantClause(forecastRe, norm, monthRe, month, false) || anyRelevantClause(disputeRe, title, monthRe, month, true) || preDecisionRe.MatchString(norm) ||
 		questionStartRe.MatchString(title) || expertForecast(title) || hedgedPreview(title, text) {
 		add(reasonPreview)
 	}
@@ -1186,11 +1190,22 @@ func RejectedItems(items []Item, month overrides.HijriMonth, limit int) []Reject
 	monthRe := monthRegexp(month.Month)
 	var out []RejectedItem
 	for _, it := range items {
-		title, _, _, reasons := screenAll(it, monthRe, month.Month)
+		title, text, _, reasons := screenAll(it, monthRe, month.Month)
 		if len(reasons) == 0 || reasons[0] == reasonNoContext {
 			continue
 		}
-		namesMonth := namesWatchedMonth(title, monthRe, month.Month)
+		// The headline names the month: by a plain spelling — the title
+		// alone, as always — or, for the two Eid months, by the generic
+		// "Eid moon" while no other Hijri month appears in the screened
+		// text. A summary naming another month is why screening rejected
+		// the item (no-month-or-hilal), so the title alone must not claim
+		// the fallback.
+		namesMonth := monthRe != nil && monthRe.MatchString(apostrophes.Replace(title))
+		if !namesMonth && eidMonth(month.Month) &&
+			eidMoonRe.MatchString(apostrophes.Replace(title)) &&
+			!anyHijriMonthRe.MatchString(apostrophes.Replace(text)) {
+			namesMonth = true
+		}
 		if !namesMonth && !hilalRe.MatchString(title) {
 			continue
 		}

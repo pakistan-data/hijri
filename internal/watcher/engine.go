@@ -23,6 +23,10 @@ type features struct {
 	direction  direction
 	searchText string
 	monthRe    *regexp.Regexp
+	// month is the watched month number; the naming fallback for the two
+	// Eid months (namesWatchedMonth) needs it where a plain month spelling
+	// would be read.
+	month int
 	// explicitContext reports whether the searchable text itself names the
 	// watched month, Pakistan or Ruet/Hilal. Screen guarantees one of them
 	// in the full text, but when a foreign mention restricts the searchable
@@ -35,7 +39,7 @@ type features struct {
 }
 
 // extractFeatures reads the features the match rules decide on.
-func extractFeatures(item Item, title, text string, mentionedMonth bool, monthRe *regexp.Regexp, targets []target) features {
+func extractFeatures(item Item, title, text string, mentionedMonth bool, monthRe *regexp.Regexp, month int, targets []target) features {
 	foreign := namesForeignCountry(text)
 
 	// The headline states the outcome; a summary often quotes other
@@ -60,7 +64,7 @@ func extractFeatures(item Item, title, text string, mentionedMonth bool, monthRe
 		searchText = title
 	}
 	explicitContext := pakistanRe.MatchString(searchText) || hilalRe.MatchString(searchText) ||
-		(monthRe != nil && monthRe.MatchString(apostrophes.Replace(searchText)))
+		namesWatchedMonth(searchText, monthRe, month)
 
 	// Date-less headlines ("Rajab moon sighted in Pakistan"): the direction
 	// alone picks the candidate. Fails closed: needs the watched month,
@@ -79,6 +83,7 @@ func extractFeatures(item Item, title, text string, mentionedMonth bool, monthRe
 		direction:       dir,
 		searchText:      searchText,
 		monthRe:         monthRe,
+		month:           month,
 		explicitContext: explicitContext,
 		dirOnly:         dirOnly,
 		published:       item.Published,
@@ -127,7 +132,7 @@ func ruleExplicitDate(f features, t target) string {
 	}
 	clauses := dateClauseRe.Split(f.searchText, -1)
 	for i, clause := range clauses {
-		if !hasDateContext(clause, f.monthRe) && (i == 0 || !hasDateContext(clauses[i-1], f.monthRe)) {
+		if !hasDateContext(clause, f.monthRe, f.month) && (i == 0 || !hasDateContext(clauses[i-1], f.monthRe, f.month)) {
 			continue
 		}
 		for _, re := range t.pats {
@@ -144,10 +149,9 @@ func ruleExplicitDate(f features, t target) string {
 // Pakistan. The preceding clause counts too ("first Rajab on Friday,
 // December 11"), but a date separated from any context by a proposition
 // clause does not.
-func hasDateContext(clause string, monthRe *regexp.Regexp) bool {
+func hasDateContext(clause string, monthRe *regexp.Regexp, month int) bool {
 	return startCueRe.MatchString(clause) || hilalRe.MatchString(clause) ||
-		pakistanRe.MatchString(clause) ||
-		(monthRe != nil && monthRe.MatchString(apostrophes.Replace(clause)))
+		pakistanRe.MatchString(clause) || namesWatchedMonth(clause, monthRe, month)
 }
 
 // ruleDirectionOnly lets the direction alone pick the candidate, for headlines
@@ -188,7 +192,7 @@ func Extract(items []Item, cands []Candidate, month overrides.HijriMonth) []Sigh
 		if !ok {
 			continue
 		}
-		f := extractFeatures(item, title, text, mentionedMonth, monthRe, targets)
+		f := extractFeatures(item, title, text, mentionedMonth, monthRe, month.Month, targets)
 		// The text a match can rest on without the body: the headline and
 		// summary, as screen joins them. Google News items carry neither a
 		// body nor a summary in the searchable text.
