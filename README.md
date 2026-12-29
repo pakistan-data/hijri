@@ -240,10 +240,9 @@ A breaking change therefore ships under a new path (`/v2`) with a deprecation
 window for the old one. Data corrections are not API changes: fixing a month's
 start date changes what `/v1` answers, not how it answers.
 
-v0.4.0 was the last breaking change of its kind — it renamed the `schema`
-value from `hijri-api/v1` to `hijri/v1` without touching paths or shapes, and
-announced it in the release notes. Release versions track the code and can
-move freely; the path is the contract.
+The schema rename in v0.4.0 — from `hijri-api/v1` to `hijri/v1`, without
+touching paths or shapes — predates this policy. Release versions track the
+code and can move freely; the path is the contract.
 
 ## Confidence and coverage
 
