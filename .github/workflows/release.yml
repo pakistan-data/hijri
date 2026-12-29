@@ -20,6 +20,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          # The tests below must not find a contents: write token on disk.
+          persist-credentials: false
       # Catches a tag pushed from a branch by mistake. A tag ruleset is what
       # limits who can push tags: this file is read from the tagged commit.
       - name: The tagged commit is on main
