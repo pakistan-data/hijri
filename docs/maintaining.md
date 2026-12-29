@@ -122,12 +122,18 @@ be visible") is a preview too, even if it also reports the outcome.
     observed on …". So is a
 headline that disputes or defers the outcome: denials, rejected or refuted
 claims, "fake" or "unconfirmed" reports, "hopes", a meeting that "continues"
-or is "underway", a decision "awaited", or a moon "to be" seen. Like the
-forecast gate, it reads the headline only and is fail-closed — a genuine
-announcement that recalls a fake claim in its headline is rejected too, and
-the month falls back to the overdue and catch-up path. Both gates are
-clause-scoped: forecast and dispute wording vetoes only when it sits in a
-clause about the watched month's outcome (an outcome word, the month, or
+or is "underway", a decision "awaited", a moon "to be" seen, or a report that
+is contested or undecided: a "false claim", "residents claim … sighted", a
+committee "yet to decide", "still deliberating" or an "official announcement
+shortly". A headline that quotes forecasters instead of the committee —
+"experts", "astronomers", "astronomy", a "space agency" — or says the moon is
+not visible "tonight" is a prediction too. All three gates read the headline
+only and are fail-closed: a genuine announcement that recalls a fake claim in
+its headline, or quotes astronomers in a clause about something else, is
+rejected too, and the month falls back to the overdue and catch-up path. The
+forecast and dispute gates are clause-scoped: forecast and dispute wording
+vetoes only when it sits in a clause about the watched month's outcome (an
+outcome word, the month, or
 Ruet/Hilal), when a bare attribution clause ("PMD") introduces such a
 clause, or — for disputes only — when it qualifies the relevant clause
 immediately before it ("… moon sighted in Pakistan; reports unconfirmed"),

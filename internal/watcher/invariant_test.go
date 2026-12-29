@@ -422,3 +422,18 @@ func TestInvariantMeetingPlanHeadlinesStateNoOutcome(t *testing.T) {
 		invariantSighting(t, title, "", invariantLink, d11)
 	}
 }
+
+// Claims, undecided committees and forecasts are not the announcement.
+func TestInvariantInterimAndForecastWordingIsNotEvidence(t *testing.T) {
+	for _, title := range []string{
+		"Rajab moon sighted in parts of Pakistan, committee yet to decide",
+		"Residents claim Rajab moon sighted in Pakistan",
+		"Residents claiming Rajab moon sighted in Pakistan",
+		"False claim: Rajab moon sighted in Pakistan",
+		"Rajab moon sighted in Pakistan, Ruet committee still deliberating",
+		"Rajab moon sighted in Pakistan, Ruet committee to decide tomorrow",
+		"Rajab moon not visible in Pakistan tonight: experts",
+	} {
+		invariantNoSighting(t, title, "", invariantLink)
+	}
+}

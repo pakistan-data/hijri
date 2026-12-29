@@ -237,14 +237,25 @@ var (
 	// disputeRe marks a headline that disputes or defers the decision instead
 	// of reporting it: denials ("Officials deny reports … sighted"), fake or
 	// unconfirmed claims, hopes ("Hopes of … being sighted"), an interim
-	// meeting ("Ruet meeting continues") or a pending outcome ("decision
-	// awaited", the moon "to be seen"). It is matched against the headline
-	// only, like forecastRe — a dispute word in the summary does not veto —
-	// and it is fail-closed: a genuine announcement that recalls a fake claim
-	// in its headline is rejected too, with the overdue and catch-up runs as
-	// the backstop.
+	// meeting ("Ruet meeting continues"), a pending outcome ("decision
+	// awaited", the moon "to be seen") or a report that is contested or
+	// undecided ("false claim", "residents claim … sighted", a committee
+	// "yet to decide", "still deliberating", an "official announcement
+	// shortly"). It is matched against the headline only, like forecastRe —
+	// a dispute word in the summary does not veto — and it is fail-closed: a
+	// genuine announcement that recalls a fake claim in its headline is
+	// rejected too, with the overdue and catch-up runs as the backstop.
 	disputeRe = regexp.MustCompile(`(?i)\b(?:den(?:y|ies|ied|ial)|rejects?|rejected|refutes?|refuted|fake|unconfirmed|hopes?)\b` +
-		`|\b(?:meeting\s+(?:continues|underway)|continues?\s+(?:its\s+)?meeting|await(?:s|ed|ing)?|to\s+be\s+(?:\w+\s+)?(?:visible|seen|sighted))\b`)
+		`|\b(?:meeting\s+(?:continues|underway)|continues?\s+(?:its\s+)?meeting|await(?:s|ed|ing)?|to\s+be\s+(?:\w+\s+)?(?:visible|seen|sighted))\b` +
+		`|\b(?:false|claim(?:s|ed|ing)?|rumou?rs?|deliberat\w*|to\s+decide|yet\s+to\s+(?:decide|confirm)|official\s+announcement\s+(?:shortly|soon))\b`)
+
+	// expertRe marks a headline that quotes a forecaster, or says what will
+	// not be visible tonight: a prediction, not the committee's decision.
+	// Unlike forecastRe and disputeRe it is not clause-scoped and reads the
+	// whole headline: a prediction rarely sits in a clause about another
+	// subject, and failing closed on a genuine announcement that quotes
+	// astronomers costs the month only until the catch-up run.
+	expertRe = regexp.MustCompile(`(?i)\b(?:experts?|astronomers?|astronomy|space\s+agency)\b|\bvisible\b[^.!?]{0,40}\btonight\b`)
 
 	// zonalRe marks a report from a zonal body. Only the central committee's
 	// announcement is evidence, so a headline naming a zonal body is rejected
@@ -698,7 +709,7 @@ const (
 	reasonPrivate    = "private-committee" // Popalzai / Qasim Ali Khan
 	reasonZonal      = "zonal"             // the headline names a zonal body, not the central committee
 	reasonCityScoped = "city-scoped"       // a headline scoped to a city or city committee, not the central announcement
-	reasonPreview    = "preview"           // if/whether, "?", "expected to", "to be sighted", meeting/date plans, forecasts, disputes and denials, "not … yet", "so far", leading Will/Can questions
+	reasonPreview    = "preview"           // if/whether, "?", "expected to", "to be sighted", meeting/date plans, forecasts, expert-quoted predictions, disputes and denials, contested or undecided reports, "not … yet", "so far", leading Will/Can questions
 	reasonNoKeyword  = "no-keyword"        // no moon/sighting/hilal word
 	reasonNoContext  = "no-month-or-hilal" // names neither the watched month nor Ruet/Hilal
 )
@@ -1020,7 +1031,7 @@ func screenAll(item Item, monthRe *regexp.Regexp) (title, text string, mentioned
 	if tentativeTitleRe.MatchString(title) || strings.Contains(title, "?") || tentativeRe.MatchString(text) || meetingPreview(title, text) ||
 		meetingPlanPreview(title, monthRe) ||
 		anyRelevantClause(forecastRe, norm, monthRe, false) || anyRelevantClause(disputeRe, title, monthRe, true) || preDecisionRe.MatchString(norm) ||
-		questionStartRe.MatchString(title) || hedgedPreview(title, text) {
+		questionStartRe.MatchString(title) || expertRe.MatchString(title) || hedgedPreview(title, text) {
 		add(reasonPreview)
 	}
 	dir := sightingDirection(title)
