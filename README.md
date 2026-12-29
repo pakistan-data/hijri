@@ -330,7 +330,13 @@ A remote file is only applied when it is safe to:
   embedded data;
 - it may not go backwards, drop a month, or change the start date of any month
   but the newest (replacing a source link is fine);
+- it may not add months before the earliest confirmed one;
 - a bad file is ignored and the previous data stays in use.
+
+A file is accepted or rejected as a whole, so while one of these rules rejects
+it, a running instance receives **no new months** either; it only logs a
+warning. See [When instances stop picking up new
+months](docs/maintaining.md#when-instances-stop-picking-up-new-months).
 
 Embedded data that fails Audit is served with a startup warning, because CI blocks it before
 deploy. Data fetched from `OVERRIDES_URL` that fails Audit is rejected, and the static site
