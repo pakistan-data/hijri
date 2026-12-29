@@ -61,31 +61,32 @@ changelog:
   abbrev: 8
   filters:
     exclude:
-      - '^docs:'
-      - '^test:'
+      - '^docs(\([^)]+\))?:'
+      - '^test(\([^)]+\))?:'
       # Routine dependency bumps stay out of the notes; the Dependabot pull
       # requests and the compare view are their record. Substantive chore:
       # commits still appear, under Chores.
-      - '^chore: bump'
-  # The group regexes match exactly one type prefix each, so no commit can
-  # land in two groups; the order only sets the section order. A conventional
-  # breaking marker (feat!: or fix(scope)!:) matches the first group and
-  # nothing else, so breaking changes are never listed twice.
+      - '^chore(\([^)]+\))?: bump'
+  # The group regexes match exactly one type prefix each, scoped or bare
+  # ("feat:" and "feat(api):" alike), so no commit can land in two groups;
+  # the order only sets the section order. A conventional breaking marker
+  # (feat!: or fix(api)!:) matches the first group and nothing else, so
+  # breaking changes are never listed twice.
   groups:
     - title: Breaking changes
       regexp: '^[a-z]+(\([^)]+\))?!:'
       order: 0
     - title: Features
-      regexp: '^feat:'
+      regexp: '^feat(\([^)]+\))?:'
       order: 10
     - title: Bug fixes
-      regexp: '^fix:'
+      regexp: '^fix(\([^)]+\))?:'
       order: 20
     - title: Data
-      regexp: '^data:'
+      regexp: '^data(\([^)]+\))?:'
       order: 30
     - title: Chores
-      regexp: '^chore:'
+      regexp: '^chore(\([^)]+\))?:'
       order: 40
     # Everything else — commits without a known prefix — lands here.
     - title: Others
