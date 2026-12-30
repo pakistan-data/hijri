@@ -103,6 +103,36 @@ func TestPRBodySanitizesFeedText(t *testing.T) {
 	}
 }
 
+// Dissenting links render like the evidence, rejected and near-miss lists:
+// a well-formed http(s) URL is a clickable autolink, anything else falls
+// back to a code span.
+func TestPRBodyDissentLinksAreClickable(t *testing.T) {
+	agreed := Sighting{Item: Item{Publisher: "a.example", Title: "Moon sighted", Link: "https://a/1"},
+		Candidate: d11, MatchedStr: "Friday", Direction: "sighted"}
+	dissent := Sighting{Item: Item{Publisher: "b.example", Title: "t", Link: "https://d/1"},
+		Candidate: d12, MatchedStr: "Dec 12", Direction: "not-sighted"}
+	malformed := Sighting{Item: Item{Publisher: "c.example", Title: "t", Link: "https://c/1) [click](https://evil.example"},
+		Candidate: d12, MatchedStr: "Dec 12", Direction: "not-sighted"}
+	res := &RunResult{
+		WatchedMonth: "1448-07-01",
+		Candidates:   []string{"2026-12-11", "2026-12-12"},
+		Agreement:    &Agreement{Date: d11, Sightings: []Sighting{agreed}},
+		Sightings:    []Sighting{agreed, dissent, malformed},
+	}
+	body := res.PRBody()
+	for _, want := range []string{
+		"<https://d/1>", // clickable autolink
+		"`https://c/1) [click](https://evil.example`", // malformed falls back to a code span
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("PR body missing %q:\n%s", want, body)
+		}
+	}
+	if strings.Contains(body, "](https://evil.example)") {
+		t.Errorf("PR body contains live markup:\n%s", body)
+	}
+}
+
 func TestPRBodyNamesOutletsAndWireCopySuspects(t *testing.T) {
 	res := &RunResult{
 		WatchedMonth: "1448-07-01",

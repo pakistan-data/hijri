@@ -119,7 +119,7 @@ func (r *RunResult) PRBody() string {
 	var dissent []string
 	for _, s := range r.Sightings {
 		if s.Candidate != agr.Date {
-			dissent = append(dissent, fmt.Sprintf("- %s: %s (%s)", inline(s.Item.Publisher), inline(s.Item.Link), s.Candidate))
+			dissent = append(dissent, fmt.Sprintf("- %s: %s (%s)", inline(s.Item.Publisher), linkTo(s.Item.Link), s.Candidate))
 		}
 	}
 	if len(dissent) > 0 {
