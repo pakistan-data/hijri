@@ -48,7 +48,6 @@ type coverageRange struct {
 
 type todayResponse struct {
 	Schema     string               `json:"schema"`
-	TZ         string               `json:"tz"`
 	Gregorian  string               `json:"gregorian"`
 	Hijri      hijriPoint           `json:"hijri"`
 	Confidence overrides.Confidence `json:"confidence"`

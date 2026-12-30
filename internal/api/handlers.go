@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/pakistan-data/hijri/internal/date"
@@ -85,35 +84,16 @@ func (s *Server) handleReadyz(w http.ResponseWriter, r *http.Request) {
 
 // ---- Today ------------------------------------------------------------------
 
+// karachiLoc is a fixed zone: Pakistan has no DST, and this avoids needing
+// tzdata. /v1/today and the landing page both show the civil date at
+// midnight PKT (UTC+5).
+var karachiLoc = time.FixedZone("PKT", 5*3600)
+
 func (s *Server) handleToday(w http.ResponseWriter, r *http.Request) {
-	tz := "Asia/Karachi"
-	if q := r.URL.Query(); q.Has("tz") {
-		tz = q.Get("tz")
-		if tz == "" {
-			writeError(w, http.StatusBadRequest, "bad_timezone", "tz must not be empty", "tz")
-			return
-		}
-	}
-	if !plausibleZoneName(tz) {
-		msg := "tz is not a valid time zone name"
-		if strings.Contains(tz, " ") {
-			msg += `; encode "+" as %2B, for example tz=Etc/GMT%2B5`
-		}
-		writeError(w, http.StatusBadRequest, "bad_timezone", msg, "tz")
-		return
-	}
-	loc, err := loadLocation(tz)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "bad_timezone",
-			"unknown timezone; IANA names are case-sensitive, for example Asia/Karachi", "tz")
-		return
-	}
-	now := s.now().In(loc)
+	now := s.now().In(karachiLoc)
 	d := date.Date{Year: now.Year(), Month: int(now.Month()), Day: now.Day()}
 
-	// Time left in the day, counted on the wall clock: where a clock change
-	// skips midnight, time.Date for tomorrow 00:00 can name an instant that has
-	// already passed, which made the TTL negative.
+	// Time left in the day, counted on the wall clock.
 	left := 24*3600 - (now.Hour()*3600 + now.Minute()*60 + now.Second())
 	if now.Nanosecond() > 0 {
 		left-- // whole seconds only, never past midnight
@@ -132,7 +112,6 @@ func (s *Server) handleToday(w http.ResponseWriter, r *http.Request) {
 
 	resp := todayResponse{
 		Schema:     schemaVersion,
-		TZ:         tz,
 		Gregorian:  d.String(),
 		Hijri:      hijriPoint{Year: res.Hijri.Year, Month: res.Hijri.Month, Day: res.HijriDay},
 		Confidence: res.Confidence,
@@ -141,81 +120,6 @@ func (s *Server) handleToday(w http.ResponseWriter, r *http.Request) {
 		body:         resp,
 		cacheControl: fmt.Sprintf("public, max-age=0, s-maxage=%d", ttl),
 	})
-}
-
-// maxZoneNameLen bounds a time zone name; the longest IANA names are about 30 bytes.
-const maxZoneNameLen = 64
-
-// plausibleZoneName is a cheap syntax check run before any lookup:
-// 1-64 bytes of letters, digits and "/_+-", which covers every IANA name
-// ("America/Argentina/Buenos_Aires", "Etc/GMT+5"). A name may not start or
-// end with "/" or contain "//", spellings time.LoadLocation accepts on a host
-// with zoneinfo and that would each become a separate cache entry. It also
-// keeps junk, control characters and very long values away from
-// time.LoadLocation, which would try the file system for each of them.
-func plausibleZoneName(s string) bool {
-	if s == "" || len(s) > maxZoneNameLen ||
-		strings.HasPrefix(s, "/") || strings.HasSuffix(s, "/") || strings.Contains(s, "//") {
-		return false
-	}
-	for i := 0; i < len(s); i++ {
-		switch c := s[i]; {
-		case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c >= '0' && c <= '9',
-			c == '/', c == '_', c == '+', c == '-':
-		default:
-			return false
-		}
-	}
-	return true
-}
-
-// tzCache memoizes successfully loaded locations. The tz database holds far
-// fewer names than maxCachedZones, but on a case-insensitive file system
-// (macOS) every casing of a name loads too, so the cache stops growing there.
-// Names past the limit still resolve, uncached.
-var tzCache sync.Map // string -> *time.Location
-
-const maxCachedZones = 1000
-
-// tzCacheMu serializes admission so the capacity check, insertion and
-// tzCached increment cannot race: two concurrent misses for distinct names
-// must not both slip past the limit.
-var tzCacheMu sync.Mutex
-var tzCached int
-
-// loadLocation is time.LoadLocation with a cache, rejecting names that load
-// from a host's zoneinfo directory but do not name a place, so the answer
-// never depends on the server's own zone.
-func loadLocation(name string) (*time.Location, error) {
-	if !allowedZoneName(name) {
-		return nil, fmt.Errorf("unsupported timezone %q", name)
-	}
-	if v, ok := tzCache.Load(name); ok {
-		return v.(*time.Location), nil
-	}
-	loc, err := time.LoadLocation(name)
-	if err != nil {
-		return nil, err
-	}
-	tzCacheMu.Lock()
-	if tzCached < maxCachedZones {
-		if _, loaded := tzCache.LoadOrStore(name, loc); !loaded {
-			tzCached++
-		}
-	}
-	tzCacheMu.Unlock()
-	return loc, nil
-}
-
-// allowedZoneName rejects names that load from a host's zoneinfo directory
-// but do not name a place: the host's own zone and internal aliases.
-func allowedZoneName(name string) bool {
-	l := strings.ToLower(name)
-	switch l {
-	case "local", "localtime", "posixrules", "factory":
-		return false
-	}
-	return !strings.HasPrefix(l, "posix/") && !strings.HasPrefix(l, "right/")
 }
 
 // pathInt parses a path segment that is exactly `width` ASCII digits. Width is

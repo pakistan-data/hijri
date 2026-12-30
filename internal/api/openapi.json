@@ -185,22 +185,9 @@
     "/v1/today": {
       "get": {
         "summary": "Today",
-        "description": "Today's Hijri date. The day changes at midnight in the zone given. Non-canonical query spellings redirect with 308.",
+        "description": "Today's Hijri date, at midnight PKT (Asia/Karachi).",
         "tags": [
           "Dates"
-        ],
-        "parameters": [
-          {
-            "name": "tz",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "Asia/Karachi"
-            },
-            "example": "Asia/Karachi",
-            "description": "An IANA zone name, case-sensitive. Encode a literal `+` as `%2B`."
-          }
         ],
         "responses": {
           "200": {
@@ -224,9 +211,6 @@
           "304": {
             "$ref": "#/components/responses/NotModified"
           },
-          "308": {
-            "$ref": "#/components/responses/CanonicalRedirect"
-          },
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
@@ -249,19 +233,6 @@
         "tags": [
           "Dates"
         ],
-        "parameters": [
-          {
-            "name": "tz",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "Asia/Karachi"
-            },
-            "example": "Asia/Karachi",
-            "description": "An IANA zone name, case-sensitive. Encode a literal `+` as `%2B`."
-          }
-        ],
         "responses": {
           "200": {
             "description": "Today",
@@ -276,9 +247,6 @@
           },
           "304": {
             "$ref": "#/components/responses/NotModified"
-          },
-          "308": {
-            "$ref": "#/components/responses/CanonicalRedirect"
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -1785,7 +1753,6 @@
                   "bad_month",
                   "bad_param",
                   "bad_path",
-                  "bad_timezone",
                   "bad_year",
                   "day_not_in_month",
                   "internal",
@@ -1886,16 +1853,12 @@
         "type": "object",
         "required": [
           "schema",
-          "tz",
           "gregorian",
           "hijri",
           "confidence"
         ],
         "properties": {
           "schema": {
-            "type": "string"
-          },
-          "tz": {
             "type": "string"
           },
           "gregorian": {
@@ -2297,7 +2260,7 @@
         "description": "The query is not in canonical form; redirects permanently to the canonical URL.",
         "headers": {
           "Location": {
-            "description": "The canonical URL: parameters in the documented order, with `/` literal in `tz`.",
+            "description": "The canonical URL: parameters in the documented order.",
             "schema": {
               "type": "string"
             }

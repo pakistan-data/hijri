@@ -6,8 +6,6 @@ import (
 	"net/http"
 	"time"
 
-	_ "time/tzdata"
-
 	"github.com/pakistan-data/hijri/internal/hijri"
 )
 
