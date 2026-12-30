@@ -103,6 +103,44 @@ func TestPRBodySanitizesFeedText(t *testing.T) {
 	}
 }
 
+// Dissenting links render like the evidence, rejected and near-miss lists:
+// a well-formed http(s) URL is a clickable autolink, anything else falls
+// back to a code span.
+func TestPRBodyDissentLinksAreClickable(t *testing.T) {
+	agreed := Sighting{Item: Item{Publisher: "a.example", Title: "Moon sighted", Link: "https://a/1"},
+		Candidate: d11, MatchedStr: "Friday", Direction: "sighted"}
+	dissent := Sighting{Item: Item{Publisher: "b.example", Title: "t", Link: "https://d/1"},
+		Candidate: d12, MatchedStr: "Dec 12", Direction: "not-sighted"}
+	malformed := Sighting{Item: Item{Publisher: "c.example", Title: "t", Link: "https://c/1) [click](https://evil.example"},
+		Candidate: d12, MatchedStr: "Dec 12", Direction: "not-sighted"}
+	// A control character keeps the value out of CommonMark's autolink
+	// grammar, so an autolink would render as literal text and the markdown
+	// inside it would parse as a live link; the code span keeps it inert.
+	controlChar := Sighting{Item: Item{Publisher: "d.example", Title: "t", Link: "https://d.example/\x01[official](https://evil2.example)"},
+		Candidate: d12, MatchedStr: "Dec 12", Direction: "not-sighted"}
+	res := &RunResult{
+		WatchedMonth: "1448-07-01",
+		Candidates:   []string{"2026-12-11", "2026-12-12"},
+		Agreement:    &Agreement{Date: d11, Sightings: []Sighting{agreed}},
+		Sightings:    []Sighting{agreed, dissent, malformed, controlChar},
+	}
+	body := res.PRBody()
+	for _, want := range []string{
+		"<https://d/1>", // clickable autolink
+		"`https://c/1) [click](https://evil.example`",               // malformed falls back to a code span
+		"`https://d.example/\x01[official](https://evil2.example)`", // control character stays a code span
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("PR body missing %q:\n%s", want, body)
+		}
+	}
+	for _, bad := range []string{"](https://evil.example)", "<https://d.example/"} {
+		if strings.Contains(body, bad) {
+			t.Errorf("PR body contains live markup %q:\n%s", bad, body)
+		}
+	}
+}
+
 func TestPRBodyNamesOutletsAndWireCopySuspects(t *testing.T) {
 	res := &RunResult{
 		WatchedMonth: "1448-07-01",
@@ -127,7 +165,10 @@ func TestPRBodyNamesOutletsAndWireCopySuspects(t *testing.T) {
 	}
 }
 
-// Only http(s) URLs become links; "<word>" would be read as HTML.
+// Only http(s) URLs become links; "<word>" would be read as HTML. URLs that
+// do not parse, or parse without a host, are not autolinks either: CommonMark
+// excludes malformed hosts and ASCII control characters from autolink URIs,
+// so the value would render as literal text and could carry live markdown.
 func TestLinkTo(t *testing.T) {
 	for in, want := range map[string]string{
 		"https://a.example/x":     "<https://a.example/x>",
@@ -137,6 +178,9 @@ func TestLinkTo(t *testing.T) {
 		"mailto:a@b.example":      "`mailto:a@b.example`",
 		"@octocat":                "`@octocat`",
 		"https://a.example/<img>": "`https://a.example/<img>`",
+		"https://[broken":         "`https://[broken`",
+		"https://":                "`https://`",
+		"https://a.example/\x01[official](https://evil.example)": "`https://a.example/\x01[official](https://evil.example)`",
 	} {
 		if got := linkTo(in); got != want {
 			t.Errorf("linkTo(%q) = %q, want %q", in, got, want)

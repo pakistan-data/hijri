@@ -2,6 +2,7 @@ package watcher
 
 import (
 	"fmt"
+	"net/url"
 	"strings"
 	"time"
 
@@ -33,6 +34,15 @@ func inline(s string) string {
 func linkTo(u string) string {
 	web := strings.HasPrefix(u, "https://") || strings.HasPrefix(u, "http://")
 	if !web || strings.ContainsAny(u, " \t\r\n<>`") {
+		return inline(u)
+	}
+	// url.Parse rejects malformed hosts (a missing "]" and the like) and
+	// ASCII control characters, which CommonMark excludes from autolink
+	// URIs: such a value would not render as an autolink, and anything
+	// inside it could then parse as live markdown. An empty host is no URL
+	// either. Anything unparseable falls back to the code span.
+	parsed, err := url.Parse(u)
+	if err != nil || parsed.Host == "" {
 		return inline(u)
 	}
 	return "<" + u + ">"
@@ -119,7 +129,7 @@ func (r *RunResult) PRBody() string {
 	var dissent []string
 	for _, s := range r.Sightings {
 		if s.Candidate != agr.Date {
-			dissent = append(dissent, fmt.Sprintf("- %s: %s (%s)", inline(s.Item.Publisher), inline(s.Item.Link), s.Candidate))
+			dissent = append(dissent, fmt.Sprintf("- %s: %s (%s)", inline(s.Item.Publisher), linkTo(s.Item.Link), s.Candidate))
 		}
 	}
 	if len(dissent) > 0 {
