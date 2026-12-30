@@ -4988,6 +4988,157 @@
         "reason": "",
         "sightings": []
       }
+    },
+    {
+      "name": "eid-moon-sighted-in-pakistan",
+      "note": "\"Eid moon\" names the watched Eid month: in one window only one Eid month can be meant.",
+      "watched_month": "1448-10",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Eid moon sighted in Pakistan",
+        "link": "https://a.example/eid-moon-sighted-in-pakistan"
+      },
+      "want": {
+        "title": "Eid moon sighted in Pakistan",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted",
+            "rule": "direction-only"
+          }
+        ]
+      }
+    },
+    {
+      "name": "eid-moon-for-dhul-hijjah-watching-shawwal",
+      "note": "An explicit month overrides the \"Eid moon\" fallback: while watching Shawwal this announces Dhul-Hijjah, not the watched month.",
+      "watched_month": "1448-10",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Eid moon sighting confirmed for Dhul Hijjah in Pakistan",
+        "link": "https://a.example/eid-moon-for-dhul-hijjah-watching-shawwal"
+      },
+      "want": {
+        "title": "Eid moon sighting confirmed for Dhul Hijjah in Pakistan",
+        "mentioned_month": false,
+        "reason": "no-month-or-hilal",
+        "sightings": []
+      }
+    },
+    {
+      "name": "eid-moon-forecast-is-rejected",
+      "note": "The generic \"Eid moon\" clause is about the watched Eid month, so the forecast veto sees it and rejects the item as a preview.",
+      "watched_month": "1448-10",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "PMD predicts Eid moon in Pakistan on December 11",
+        "link": "https://a.example/eid-moon-forecast-is-rejected"
+      },
+      "want": {
+        "title": "PMD predicts Eid moon in Pakistan on December 11",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "eid-moon-explicit-date",
+      "note": "The generic \"Eid moon\" clause is about the watched month, so the explicit date in it matches a candidate.",
+      "watched_month": "1448-10",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Eid moon sighted, December 11",
+        "link": "https://a.example/eid-moon-explicit-date"
+      },
+      "want": {
+        "title": "Eid moon sighted, December 11",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "December 11",
+            "direction": "sighted",
+            "rule": "explicit-date"
+          }
+        ]
+      }
+    },
+    {
+      "name": "eid-moon-forecast-clause-after-explicit-month",
+      "note": "Fallback eligibility is decided once from the full text: the Dhul Hijjah clause disables \"Eid moon\" for the rest of the item, so the PMD clause is not the forecast's subject and the Shawwal clause stays a sighting.",
+      "watched_month": "1448-10",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shawwal moon sighted in Pakistan; for Dhul Hijjah, PMD predicts Eid moon",
+        "link": "https://a.example/eid-moon-forecast-clause-after-explicit-month"
+      },
+      "want": {
+        "title": "Shawwal moon sighted in Pakistan; for Dhul Hijjah, PMD predicts Eid moon",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted",
+            "rule": "direction-only"
+          }
+        ]
+      }
     }
   ]
 }

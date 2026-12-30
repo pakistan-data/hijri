@@ -23,6 +23,11 @@ type features struct {
 	direction  direction
 	searchText string
 	monthRe    *regexp.Regexp
+	// eidFallback is the "Eid moon" naming fallback for this item, decided
+	// once from the full screened text (eidMoonFallback): the clause-level
+	// context checks reuse it so an isolated clause cannot regain the
+	// phrase after an explicit month elsewhere disabled it.
+	eidFallback bool
 	// explicitContext reports whether the searchable text itself names the
 	// watched month, Pakistan or Ruet/Hilal. Screen guarantees one of them
 	// in the full text, but when a foreign mention restricts the searchable
@@ -35,7 +40,7 @@ type features struct {
 }
 
 // extractFeatures reads the features the match rules decide on.
-func extractFeatures(item Item, title, text string, mentionedMonth bool, monthRe *regexp.Regexp, targets []target) features {
+func extractFeatures(item Item, title, text string, mentionedMonth bool, monthRe *regexp.Regexp, month int, targets []target) features {
 	foreign := namesForeignCountry(text)
 
 	// The headline states the outcome; a summary often quotes other
@@ -59,8 +64,13 @@ func extractFeatures(item Item, title, text string, mentionedMonth bool, monthRe
 	if foreign {
 		searchText = title
 	}
+	// The "Eid moon" fallback is this item's, decided once from the full
+	// screened text: the foreign-restricted headline below reuses it, and
+	// so do the clause-level checks in ruleExplicitDate.
+	eidFallback := eidMoonFallback(text, month)
 	explicitContext := pakistanRe.MatchString(searchText) || hilalRe.MatchString(searchText) ||
-		(monthRe != nil && monthRe.MatchString(apostrophes.Replace(searchText)))
+		(monthRe != nil && monthRe.MatchString(apostrophes.Replace(searchText))) ||
+		(eidFallback && eidMoonRe.MatchString(apostrophes.Replace(searchText)))
 
 	// Date-less headlines ("Rajab moon sighted in Pakistan"): the direction
 	// alone picks the candidate. Fails closed: needs the watched month,
@@ -79,6 +89,7 @@ func extractFeatures(item Item, title, text string, mentionedMonth bool, monthRe
 		direction:       dir,
 		searchText:      searchText,
 		monthRe:         monthRe,
+		eidFallback:     eidFallback,
 		explicitContext: explicitContext,
 		dirOnly:         dirOnly,
 		published:       item.Published,
@@ -127,7 +138,7 @@ func ruleExplicitDate(f features, t target) string {
 	}
 	clauses := dateClauseRe.Split(f.searchText, -1)
 	for i, clause := range clauses {
-		if !hasDateContext(clause, f.monthRe) && (i == 0 || !hasDateContext(clauses[i-1], f.monthRe)) {
+		if !hasDateContext(clause, f.monthRe, f.eidFallback) && (i == 0 || !hasDateContext(clauses[i-1], f.monthRe, f.eidFallback)) {
 			continue
 		}
 		for _, re := range t.pats {
@@ -144,10 +155,12 @@ func ruleExplicitDate(f features, t target) string {
 // Pakistan. The preceding clause counts too ("first Rajab on Friday,
 // December 11"), but a date separated from any context by a proposition
 // clause does not.
-func hasDateContext(clause string, monthRe *regexp.Regexp) bool {
+func hasDateContext(clause string, monthRe *regexp.Regexp, eidFallback bool) bool {
+	normalized := apostrophes.Replace(clause)
 	return startCueRe.MatchString(clause) || hilalRe.MatchString(clause) ||
 		pakistanRe.MatchString(clause) ||
-		(monthRe != nil && monthRe.MatchString(apostrophes.Replace(clause)))
+		(monthRe != nil && monthRe.MatchString(normalized)) ||
+		(eidFallback && eidMoonRe.MatchString(normalized))
 }
 
 // ruleDirectionOnly lets the direction alone pick the candidate, for headlines
@@ -184,11 +197,11 @@ func Extract(items []Item, cands []Candidate, month overrides.HijriMonth) []Sigh
 	for _, item := range items {
 		// Google News descriptions are clusters of other outlets' headlines;
 		// using them would break the "independent publisher" guarantee.
-		title, text, mentionedMonth, ok := considered(item, monthRe)
+		title, text, mentionedMonth, ok := considered(item, monthRe, month.Month)
 		if !ok {
 			continue
 		}
-		f := extractFeatures(item, title, text, mentionedMonth, monthRe, targets)
+		f := extractFeatures(item, title, text, mentionedMonth, monthRe, month.Month, targets)
 		// The text a match can rest on without the body: the headline and
 		// summary, as screen joins them. Google News items carry neither a
 		// body nor a summary in the searchable text.

@@ -122,7 +122,7 @@ func TestGoldenExtract(t *testing.T) {
 				t.Fatal(err)
 			}
 			item := c.Item.toItem()
-			title, _, mentionedMonth, reason := screen(item, monthRegexp(month.Month))
+			title, _, mentionedMonth, reason := screen(item, monthRegexp(month.Month), month.Month)
 			if title != c.Want.Title {
 				t.Errorf("screen title = %q, want %q", title, c.Want.Title)
 			}
@@ -161,7 +161,7 @@ func recordGolden(t *testing.T, doc *goldenDoc) {
 			t.Fatalf("%s: %v", c.Name, err)
 		}
 		item := c.Item.toItem()
-		title, _, mentionedMonth, reason := screen(item, monthRegexp(month.Month))
+		title, _, mentionedMonth, reason := screen(item, monthRegexp(month.Month), month.Month)
 		want := goldenWant{
 			Title:          title,
 			MentionedMonth: mentionedMonth,

@@ -81,7 +81,7 @@ func TestExtractSkipsPreDecisionHeadlines(t *testing.T) {
 		"Can Rajab moon be sighted in Pakistan today",
 	} {
 		it := art("a", title, "https://a/1")
-		if _, _, _, reason := screen(it, monthRegexp(7)); reason != reasonPreview {
+		if _, _, _, reason := screen(it, monthRegexp(7), 7); reason != reasonPreview {
 			t.Errorf("%q: reason = %q, want %q", title, reason, reasonPreview)
 		}
 		if got := Extract([]Item{it}, decCands, rajab); len(got) != 0 {
@@ -642,7 +642,7 @@ func TestScreen(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			title, _, month, reason := screen(c.item, monthRe)
+			title, _, month, reason := screen(c.item, monthRe, rajab.Month)
 			if title != c.wantTitle || month != c.wantMonth || reason != c.wantReason {
 				t.Errorf("screen() = title %q, month %v, reason %q; want %q, %v, %q",
 					title, month, reason, c.wantTitle, c.wantMonth, c.wantReason)
@@ -683,12 +683,12 @@ func TestScreenAllRecordsEveryFiredGate(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			_, _, _, reasons := screenAll(c.item, monthRe)
+			_, _, _, reasons := screenAll(c.item, monthRe, rajab.Month)
 			if !slices.Equal(reasons, c.want) {
 				t.Errorf("screenAll reasons = %v, want %v", reasons, c.want)
 			}
 			// screen's primary reason is screenAll's first reason.
-			_, _, _, reason := screen(c.item, monthRe)
+			_, _, _, reason := screen(c.item, monthRe, rajab.Month)
 			if len(reasons) == 0 {
 				if reason != "" {
 					t.Errorf("screen reason %q, want \"\" (no reasons)", reason)
@@ -1067,6 +1067,42 @@ func TestRejectedItems(t *testing.T) {
 	}
 }
 
+// The RejectedItems listing reads the screened text before the "Eid moon"
+// fallback claims a headline: a summary naming another month is why the
+// item was rejected (no-month-or-hilal), so the title alone must not claim
+// the watched month. A plain month spelling in the headline still lists the
+// item on its own.
+func TestRejectedItemsEidMoonFallbackReadsTheSummary(t *testing.T) {
+	shawwal := overrides.HijriMonth{Year: 1448, Month: 10}
+	for _, c := range []struct {
+		name string
+		item Item
+		want int
+	}{
+		{
+			name: "summary names another month: not listed",
+			item: Item{Publisher: "a", Title: "Eid moon sighted in Pakistan?", Summary: "The committee awaits news for Dhul Hijjah.", Link: "https://a/1"},
+			want: 0,
+		},
+		{
+			name: "summary names no month: listed",
+			item: Item{Publisher: "a", Title: "Eid moon sighted in Pakistan?", Summary: "The Ruet committee announced the sighting.", Link: "https://a/2"},
+			want: 1,
+		},
+		{
+			name: "plain spelling in the headline: listed regardless",
+			item: Item{Publisher: "a", Title: "Shawwal moon sighted in Pakistan?", Summary: "The committee awaits news for Dhul Hijjah.", Link: "https://a/3"},
+			want: 1,
+		},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if got := RejectedItems([]Item{c.item}, shawwal, 25); len(got) != c.want {
+				t.Errorf("RejectedItems = %+v, want %d item(s)", got, c.want)
+			}
+		})
+	}
+}
+
 // TestBodyEvidence pins the scoping that keeps BodySays from corroborating the
 // wrong decision: the body must name the watched month, must not be a
 // foreign-only sighting, must not be an explicit historical reference, and a
@@ -1183,7 +1219,7 @@ func TestExtractHedgeWithoutOutcomeIsAPreview(t *testing.T) {
 		"Rajab moon expected to be sighted in Pakistan tonight",
 	} {
 		it := art("a", title, "https://a/1")
-		if _, _, _, reason := screen(it, monthRegexp(7)); reason != reasonPreview {
+		if _, _, _, reason := screen(it, monthRegexp(7), 7); reason != reasonPreview {
 			t.Errorf("%q: reason = %q, want %q", title, reason, reasonPreview)
 		}
 		if got := Extract([]Item{it}, decCands, rajab); len(got) != 0 {
@@ -1235,7 +1271,7 @@ func TestMeetingWordingInSummary(t *testing.T) {
 	}
 	for _, tc := range tests {
 		item := Item{Title: tc.title, Summary: tc.summary, Link: "https://example.com/a"}
-		if _, _, _, got := screen(item, monthRegexp(8)); got != tc.want {
+		if _, _, _, got := screen(item, monthRegexp(8), 8); got != tc.want {
 			t.Errorf("screen(%q, %q) reason = %q, want %q", tc.title, tc.summary, got, tc.want)
 		}
 	}

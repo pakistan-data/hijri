@@ -356,12 +356,12 @@ func TestScreenForecastClauseAboutOtherThings(t *testing.T) {
 	monthRe := monthRegexp(rajab.Month)
 	it := Item{Title: "Rajab moon sighted in Pakistan, first day December 11; Suparco had predicted clear skies",
 		Link: "https://a.example/x"}
-	if _, _, _, reason := screen(it, monthRe); reason != "" {
+	if _, _, _, reason := screen(it, monthRe, rajab.Month); reason != "" {
 		t.Errorf("forecast clause about the sky rejected item as %q", reason)
 	}
 	it = Item{Title: "Suparco predicted clear skies; Rajab moon sighted in Pakistan, first day December 11",
 		Link: "https://a.example/y"}
-	if _, _, _, reason := screen(it, monthRe); reason != "" {
+	if _, _, _, reason := screen(it, monthRe, rajab.Month); reason != "" {
 		t.Errorf("forecast clause ahead of the outcome rejected item as %q", reason)
 	}
 }
@@ -373,12 +373,12 @@ func TestScreenDisputeBinding(t *testing.T) {
 	monthRe := monthRegexp(rajab.Month)
 	it := Item{Title: "Rajab moon sighted in Pakistan; reports unconfirmed",
 		Link: "https://a.example/x"}
-	if _, _, _, reason := screen(it, monthRe); reason == "" {
+	if _, _, _, reason := screen(it, monthRe, rajab.Month); reason == "" {
 		t.Error("trailing dispute qualifier passed screening, want a preview rejection")
 	}
 	it = Item{Title: "Rajab moon sighted in Pakistan; economy improves; officials deny inflation claims",
 		Link: "https://a.example/y"}
-	if _, _, _, reason := screen(it, monthRe); reason != "" {
+	if _, _, _, reason := screen(it, monthRe, rajab.Month); reason != "" {
 		t.Errorf("unrelated dispute rejected item as %q", reason)
 	}
 }
@@ -473,7 +473,7 @@ func TestBodyThatIsNotEvidence(t *testing.T) {
 	}
 	it := art("a", "Rajab moon sighted in Pakistan", "https://a/1")
 	it.Body = "Mufti Popalzai announced that the Rajab moon was sighted. He spoke in Peshawar."
-	if _, _, _, reason := screen(it, monthRegexp(rajab.Month)); reason != reasonPrivate {
+	if _, _, _, reason := screen(it, monthRegexp(rajab.Month), rajab.Month); reason != reasonPrivate {
 		t.Errorf("private committee body: reason = %q, want %q", reason, reasonPrivate)
 	}
 }
