@@ -121,7 +121,7 @@ func TestResolveOutOfRange(t *testing.T) {
 	}{
 		{"before first anchor", date.Date{Year: 2025, Month: 6, Day: 26}},
 		{"far before coverage", date.Date{Year: 2000, Month: 1, Day: 1}},
-		{"beyond 24-month forward limit", date.Date{Year: 2030, Month: 1, Day: 1}},
+		{"beyond 12-month forward limit", date.Date{Year: 2030, Month: 1, Day: 1}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -266,8 +266,8 @@ func TestStartOfMonth(t *testing.T) {
 		{"confirmed", overrides.HijriMonth{Year: 1448, Month: 6}, date.Date{Year: 2026, Month: 11, Day: 12}, overrides.Confirmed, 0, nil},
 		{"first predicted", overrides.HijriMonth{Year: 1448, Month: 7}, date.Date{Year: 2026, Month: 12, Day: 11}, overrides.Predicted, 1, nil},
 		{"before coverage", overrides.HijriMonth{Year: 1446, Month: 12}, date.Date{}, 0, 0, hijri.ErrOutOfRange},
-		{"hop 24 is the limit", overrides.HijriMonth{Year: 1450, Month: 6}, date.Date{}, overrides.Predicted, 24, nil},
-		{"hop 25 is out", overrides.HijriMonth{Year: 1450, Month: 7}, date.Date{}, 0, 0, hijri.ErrOutOfRange},
+		{"hop 12 is the limit", overrides.HijriMonth{Year: 1449, Month: 6}, date.Date{}, overrides.Predicted, 12, nil},
+		{"hop 13 is out", overrides.HijriMonth{Year: 1449, Month: 7}, date.Date{}, 0, 0, hijri.ErrOutOfRange},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
