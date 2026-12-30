@@ -78,15 +78,15 @@ func (r *RunResult) PRBody() string {
 			"so these articles come from a search of past news. Check when each one was published.\n\n")
 	}
 	if agr.NeedsSourceLinks {
-		b.WriteString("> **Draft.** Some sources are Google News links. Replace them with the publishers' own article URLs before merging.\n\n")
+		b.WriteString("> **Check before merging:** some sources are Google News links. Replace them with the publishers' own article URLs.\n\n")
 	}
 	if agr.HeadlineOnly {
-		b.WriteString("> **Draft: headline-only evidence.** Every counted source states the outcome, but no explicit date was found in their headlines, summaries or any article text the watcher could use: the proposed date is inferred from the outcome and the publish date. Open the articles and confirm the first day before marking this ready.\n\n")
+		b.WriteString("> **Check before merging: headline-only evidence.** Every counted source states the outcome, but no explicit date was found in their headlines, summaries or any article text the watcher could use: the proposed date is inferred from the outcome and the publish date. Open the articles and confirm the first day.\n\n")
 	}
 	if len(agr.WireCopySuspects) > 0 {
-		b.WriteString("> **Draft: possible wire copy.** These sources read like one story, so they may be a single " +
+		b.WriteString("> **Check before merging: possible wire copy.** These sources read like one story, so they may be a single " +
 			"report carried twice rather than two independent ones. Open both and, if they are one report, " +
-			"find another independent source or add the month by hand. Mark the pull request ready once checked:\n")
+			"find another independent source or add the month by hand:\n")
 		for _, w := range agr.WireCopySuspects {
 			fmt.Fprintf(&b, "> - %s and %s (%.0f%% of the words match)\n", inline(w.A), inline(w.B), w.Similarity*100)
 		}

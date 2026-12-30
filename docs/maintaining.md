@@ -273,15 +273,15 @@ Open every source link and check that:
 If the data checks fail because a source URL reads like a preview, or says
 "sighted" against the month length, open the article. If it confirms the
 date, add the URL and the reason to `internal/data/source_reviews.json`.
-When the failing check names the URL, the draft note also suggests the
+When the failing check names the URL, the review note also suggests the
 entry — the map to use, the URL as key and a placeholder reason; replace
 the placeholder with the real reason. The watcher never edits that file.
 (`hijri-audit` always applies the `source_reviews.json` embedded in the
 build, so audit a branch's data with a binary built from that branch —
 `go run ./cmd/hijri-audit` rebuilds, a prebuilt `bin/hijri-audit` does not.)
 
-A pull request opens as a **draft** for one of four reasons, and its description
-says which:
+Every proposal opens as a **draft**; a person marks it ready, so there is no
+eligibility decision to make. Its description lists what to check first:
 
 - The tests (`go test ./...`) failed, usually because of the
   wording of a source URL; see above.
@@ -290,7 +290,7 @@ says which:
 - Every counted source rests on headline-only evidence: each states the
   outcome but names no explicit date, and no linked article could be read to
   confirm it. The proposed date is inferred from the outcome and the publish
-  date. Open the articles and confirm the first day before marking it ready.
+  date. Open the articles and confirm the first day.
 - Two of the counted sources read like one story ("possible wire copy"). Open
   both. If they are one report carried twice (for example APP copy on another
   outlet), find a genuinely independent source or add the month by hand.
@@ -391,24 +391,24 @@ Symptom first; the rest of this guide explains the mechanisms.
   a month is missed*); you can also add the month by hand. The issue is opened
   once per month — closing it does not open a new one, and it does not stop
   the watcher working the month.
-- **A proposal pull request is a draft — "tests failed".** Usually a source
+- **A proposal pull request says "Check before merging: tests failed".** Usually a source
   URL whose wording trips the data checks: it reads like a preview, or says
   "sighted" against the month length. When the failing check names the URL,
-  the draft note suggests the `source_reviews.json` entry for it — the map,
+  the review note suggests the `source_reviews.json` entry for it — the map,
   the URL as key, a placeholder reason; verify the article, then replace the
   placeholder with the real reason (the watcher never edits that file).
   Otherwise run `go test ./...` on the branch and open the article the check
   names. If it confirms the date, record the URL and the reason; otherwise
   replace the source. Then mark the request ready. See *Reviewing a watcher
   pull request*.
-- **A proposal pull request is a draft — "headline-only evidence".** Every
+- **A proposal pull request says "Check before merging: headline-only evidence".** Every
   counted source states the outcome but names no explicit date, and no linked
   article could be read. Open the articles and confirm the first day, then
   mark the request ready.
-- **A proposal pull request is a draft — Google News links.** Replace each
+- **A proposal pull request says "Check before merging" over Google News links.** Replace each
   `news.google.com` redirect with the publisher's own article URL, then mark
   it ready.
-- **A proposal pull request is a draft — "possible wire copy".** The two
+- **A proposal pull request says "Check before merging: possible wire copy".** The two
   counted sources read like one story. Open both: if it is one report carried
   twice, find a genuinely independent source or add the month by hand. The
   check compares word sets, so it can also flag two independent reports with

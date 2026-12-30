@@ -22,8 +22,10 @@ type Agreement struct {
 	NeedsSourceLinks bool     `json:"needs_source_links"`
 	// HeadlineOnly reports that every counted sighting is a direction-only
 	// match, or a relative-date match not taken from an article body: the
-	// date is inferred from the outcome or the publish date, not stated. Such a proposal stays a draft until a person checks
-	// it, like Google News links and wire-copy suspects.
+	// date is inferred from the outcome or the publish date, not stated. It
+	// is a diagnostic the PR body lists for the reviewer; every proposal
+	// opens as a draft regardless, like Google News links and wire-copy
+	// suspects.
 	HeadlineOnly bool `json:"headline_only"`
 	// WireCopySuspects lists pairs of counted sources whose articles read
 	// like one story. Such a pair may be one wire report carried twice, which
@@ -31,12 +33,6 @@ type Agreement struct {
 	WireCopySuspects []WireCopy           `json:"wire_copy_suspects,omitempty"`
 	Sightings        []Sighting           `json:"sightings"`
 	Confidence       overrides.Confidence `json:"confidence"`
-}
-
-// NeedsReview reports whether the proposal must stay a draft until a person
-// has dealt with what the watcher could not settle itself.
-func (a *Agreement) NeedsReview() bool {
-	return a.NeedsSourceLinks || a.HeadlineOnly || len(a.WireCopySuspects) > 0
 }
 
 // minDirections is how many counted sources must each state a direction
