@@ -23,8 +23,8 @@ func TestResolveAgreementFlagsRepublishedWireStory(t *testing.T) {
 	if agr == nil {
 		t.Fatal("the two sources are still counted: the heuristic only flags")
 	}
-	if len(agr.WireCopySuspects) != 1 || !agr.NeedsReview() {
-		t.Fatalf("want one wire-copy suspect and a draft, got %+v", agr.WireCopySuspects)
+	if len(agr.WireCopySuspects) != 1 {
+		t.Fatalf("want one wire-copy suspect, got %+v", agr.WireCopySuspects)
 	}
 	// The suspects name the outlets, not the ownership families: a person
 	// opens the articles to check, and family keys ("state-media") would
@@ -44,7 +44,7 @@ func TestResolveAgreementDoesNotFlagIndependentReports(t *testing.T) {
 	if agr == nil {
 		t.Fatal("want agreement")
 	}
-	if len(agr.WireCopySuspects) != 0 || agr.NeedsReview() {
+	if len(agr.WireCopySuspects) != 0 {
 		t.Fatalf("different wording must not be flagged, got %+v", agr.WireCopySuspects)
 	}
 }

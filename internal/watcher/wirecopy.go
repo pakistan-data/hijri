@@ -29,7 +29,7 @@ const (
 	wireSummaryMinWords = 20
 	// Below those minima only a verbatim word-set duplicate counts: an
 	// identical five-word APP headline carried by two outlets is one story,
-	// and flagging costs only a draft for a person to check. A three-word
+	// and flagging costs only a review note for a person to check. A three-word
 	// headline ("Rajab moon sighted") is still too generic to flag even
 	// when identical.
 	wireTitleExactMinWords   = 4
@@ -40,8 +40,8 @@ const (
 // outlet behind sightings[i]. Ownership families catch outlets that share an
 // owner; this catches one report carried by outlets that do not (APP copy on
 // Business Recorder or The Nation, say). It is a heuristic, so it only flags:
-// the proposal stays a draft until a person has checked, and nothing is
-// dropped from the count.
+// a person has to check it before merging, and nothing is dropped from the
+// count.
 func findWireCopies(outlets []string, sightings []Sighting) []WireCopy {
 	var out []WireCopy
 	for i := range sightings {

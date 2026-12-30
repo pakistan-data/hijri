@@ -384,16 +384,17 @@ func TestScreenDisputeBinding(t *testing.T) {
 }
 
 // A proposal resting only on direction-only / relative-date matches is
-// headline-only evidence and must stay a draft; an explicit date or a
-// fetched body makes it strong.
+// headline-only evidence; an explicit date or a fetched body makes it
+// strong. The flag is a diagnostic for the PR body; every proposal opens
+// as a draft regardless.
 func TestAgreementHeadlineOnly(t *testing.T) {
 	weak := func(pub, link string) Sighting {
 		return Sighting{Item: Item{Publisher: pub, Link: link}, Candidate: d11,
 			Direction: "sighted", Rule: "direction-only", Evidence: "direction-only"}
 	}
 	agr, _ := ResolveAgreement([]Sighting{weak("a.example", "https://a/1"), weak("b.example", "https://b/1")})
-	if agr == nil || !agr.HeadlineOnly || !agr.NeedsReview() {
-		t.Fatalf("direction-only agreement = %+v, want headline_only and needs review", agr)
+	if agr == nil || !agr.HeadlineOnly {
+		t.Fatalf("direction-only agreement = %+v, want headline_only", agr)
 	}
 	strong := weak("a.example", "https://a/1")
 	strong.Rule, strong.Evidence = "explicit-date", "explicit-date"
@@ -419,7 +420,7 @@ func TestPRBodyHeadlineOnlyAndNotCounted(t *testing.T) {
 		NearMisses: []NearMiss{{Publisher: "y.example", Title: "Rajab moon decision", Link: "https://y/1"}},
 	}
 	body := res.PRBody()
-	for _, want := range []string{"Draft: headline-only evidence", "Rejected items naming this month",
+	for _, want := range []string{"Check before merging: headline-only evidence", "Rejected items naming this month",
 		"x.example", "`preview`", "Near misses", "y.example"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("PR body missing %q:\n%s", want, body)
