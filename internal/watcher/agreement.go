@@ -117,7 +117,7 @@ func ResolveAgreement(sightings []Sighting) (*Agreement, []date.Date) {
 			agr.HeadlineOnly = false
 		}
 	}
-	agr.WireCopySuspects = findWireCopies(keys, agr.Sightings)
+	agr.WireCopySuspects = findWireCopies(agr.Outlets, agr.Sightings)
 	return agr, nil
 }
 
