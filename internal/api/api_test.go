@@ -202,8 +202,11 @@ func TestToday(t *testing.T) {
 	defer ts.Close()
 	var m map[string]any
 	decode(t, get(t, ts, "/v1/today", nil), &m)
-	if m["tz"] != "Asia/Karachi" || m["schema"] != "hijri/v1" {
-		t.Errorf("tz/schema = %v / %v", m["tz"], m["schema"])
+	if _, ok := m["tz"]; ok {
+		t.Errorf("response still carries a tz field: %v", m)
+	}
+	if m["schema"] != "hijri/v1" {
+		t.Errorf("schema = %v", m["schema"])
 	}
 	h := m["hijri"].(map[string]any)
 	if h["year"] != float64(1448) || h["month"] != float64(6) || h["day"] != float64(3) {
@@ -318,124 +321,31 @@ func TestTodayCacheControl(t *testing.T) {
 	cc := resp.Header.Get("Cache-Control")
 	if !strings.HasPrefix(cc, "public, max-age=0, s-maxage=") {
 		t.Errorf("Cache-Control = %q, want public, max-age=0, s-maxage=N "+
-			"(browsers revalidate; the CDN may serve for at most the rest of the local day)", cc)
+			"(browsers revalidate; the CDN may serve for at most the rest of the PKT day)", cc)
 	}
 }
 
-// Where a clock change skips midnight, the TTL must not go negative.
-func TestTodayTTLWhereMidnightIsSkipped(t *testing.T) {
-	for _, c := range []struct {
-		tz   string
-		now  time.Time
-		want string
-	}{
-		{"America/Santiago", time.Date(2026, 9, 6, 3, 0, 30, 0, time.UTC), "s-maxage=60"},
-		{"America/Havana", time.Date(2026, 3, 8, 4, 0, 30, 0, time.UTC), "s-maxage=60"},
-		{"Asia/Karachi", time.Date(2026, 11, 14, 18, 59, 30, 0, time.UTC), "s-maxage=30"},
-	} {
-		ts := newServerAt(t, c.now)
-		resp := get(t, ts, "/v1/today?tz="+c.tz, nil)
-		if cc := resp.Header.Get("Cache-Control"); !strings.HasSuffix(cc, c.want) {
-			t.Errorf("%s: Cache-Control = %q, want suffix %q", c.tz, cc, c.want)
-		}
-		closeBody(t, resp)
-		ts.Close()
-	}
-}
-
-func TestTodayBadTZ(t *testing.T) {
-	ts := newServer(t)
+func TestTodayTTLAtPKTMidnight(t *testing.T) {
+	ts := newServerAt(t, time.Date(2026, 11, 14, 18, 59, 30, 0, time.UTC)) // 23:59:30 PKT
 	defer ts.Close()
-	resp := get(t, ts, "/v1/today?tz=Not/AZone", nil)
+	resp := get(t, ts, "/v1/today", nil)
 	defer closeBody(t, resp)
-	if resp.StatusCode != http.StatusBadRequest {
-		t.Errorf("status = %d, want 400", resp.StatusCode)
+	if cc := resp.Header.Get("Cache-Control"); !strings.HasSuffix(cc, "s-maxage=30") {
+		t.Errorf("Cache-Control = %q, want suffix %q", cc, "s-maxage=30")
 	}
 }
 
-func TestTodayLocalRejected(t *testing.T) {
+func TestTodayRejectsTZParam(t *testing.T) {
 	ts := newServer(t)
 	defer ts.Close()
-	resp := get(t, ts, "/v1/today?tz=Local", nil)
-	defer closeBody(t, resp)
-	if resp.StatusCode != http.StatusBadRequest {
-		t.Errorf("status = %d, want 400 (server-local zone must not be selectable)", resp.StatusCode)
-	}
-}
-
-func TestTodayTZCached(t *testing.T) {
-	ts := newServerAt(t, fixedNow)
-	defer ts.Close()
-	for i := 0; i < 2; i++ { // second call is served from the location cache
-		var m map[string]any
-		decode(t, get(t, ts, "/v1/today?tz=Asia/Dubai", nil), &m)
-		if m["tz"] != "Asia/Dubai" {
-			t.Errorf("tz = %v", m["tz"])
-		}
-	}
-}
-
-// A malformed zone name is refused before any lookup and is not
-// reflected in the error message.
-func TestTodayBadTZIsNotEchoed(t *testing.T) {
-	ts := newServer(t)
-	defer ts.Close()
-	resp := get(t, ts, "/v1/today?tz=%3Cscript%3Ealert(1)%3C%2Fscript%3E", nil)
+	resp := get(t, ts, "/v1/today?tz=Asia/Dubai", nil)
 	defer closeBody(t, resp)
 	b, err := io.ReadAll(resp.Body)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if resp.StatusCode != http.StatusBadRequest || !strings.Contains(string(b), `"code":"bad_timezone"`) {
-		t.Fatalf("status = %d, body = %s, want 400 bad_timezone", resp.StatusCode, b)
-	}
-	if strings.Contains(string(b), "script") {
-		t.Errorf("error message reflects the input: %s", b)
-	}
-}
-
-// Empty path segments are rejected before a lookup, so they cannot become
-// separate cache entries for the same zone.
-func TestTodayEmptyZoneSegmentsRejected(t *testing.T) {
-	ts := newServerAt(t, fixedNow)
-	defer ts.Close()
-	for _, path := range []string{"/v1/today?tz=Asia//Karachi", "/v1/today?tz=Asia///Karachi", "/v1/today?tz=/Asia/Karachi", "/v1/today?tz=Asia/Karachi/"} {
-		resp := get(t, ts, path, nil)
-		b, err := io.ReadAll(resp.Body)
-		closeBody(t, resp)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if resp.StatusCode != http.StatusBadRequest || !strings.Contains(string(b), `"code":"bad_timezone"`) {
-			t.Errorf("%s: status = %d, body = %s, want 400 bad_timezone", path, resp.StatusCode, b)
-		}
-	}
-}
-
-// Positive control: every legal character class still works, and a
-// well-formed name that is not in the tz database is refused with a fixed
-// message that does not echo the input.
-func TestTodayAcceptsZoneNameCharacters(t *testing.T) {
-	ts := newServerAt(t, fixedNow)
-	defer ts.Close()
-	for _, tz := range []string{"Etc/GMT%2B5", "Etc/GMT-14", "America/Argentina/Buenos_Aires", "UTC"} {
-		var m map[string]any
-		decode(t, get(t, ts, "/v1/today?tz="+tz, nil), &m)
-	}
-	resp := get(t, ts, "/v1/today?tz=Not/AZone", nil)
-	defer closeBody(t, resp)
-	b, err := io.ReadAll(resp.Body)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if resp.StatusCode != http.StatusBadRequest || !strings.Contains(string(b), "unknown timezone") {
-		t.Errorf("status = %d, body = %s, want the unknown-timezone message", resp.StatusCode, b)
-	}
-	if !strings.Contains(string(b), "case-sensitive") {
-		t.Errorf("status = %d, body = %s, want a hint that IANA names are case-sensitive", resp.StatusCode, b)
-	}
-	if strings.Contains(string(b), "Not/AZone") {
-		t.Errorf("error message reflects the input: %s", b)
+	if resp.StatusCode != http.StatusBadRequest || !strings.Contains(string(b), `"code":"bad_param"`) {
+		t.Fatalf("status = %d, body = %s, want 400 bad_param", resp.StatusCode, b)
 	}
 }
 
@@ -718,10 +628,10 @@ func TestBadInput(t *testing.T) {
 		{"/v1/convert?from=hijri&date=0000-01-01", 400},
 		{"/v1/convert?from=bogus&date=notadate", 400},
 		{"/v1/today?tz=", 400},
-		{"/v1/today?tz=" + strings.Repeat("A", 65), 400}, // longer than any zone name
-		{"/v1/today?tz=Asia/Karachi%00", 400},            // control character
-		{"/v1/today?tz=..%2F..%2Fetc%2Fpasswd", 400},     // path-shaped
-		{"/v1/today?tz=Asia%20Karachi", 400},             // space
+		{"/v1/today?tz=" + strings.Repeat("A", 65), 400}, // unsupported parameter
+		{"/v1/today?tz=Asia/Karachi%00", 400},            // unsupported parameter
+		{"/v1/today?tz=..%2F..%2Fetc%2Fpasswd", 400},     // unsupported parameter
+		{"/v1/today?tz=Asia%20Karachi", 400},             // unsupported parameter
 		{"/v1/nope", 404},
 		{"/v1/nope?x=1", 404},
 		{"/v1/nope?", 404},
@@ -751,9 +661,6 @@ func TestCanonicalQueryRedirects(t *testing.T) {
 	ts := newServerAt(t, fixedNow)
 	defer ts.Close()
 	cases := []struct{ path, location string }{
-		{"/v1/today?tz=Asia%2FKarachi", "/v1/today?tz=Asia/Karachi"},
-		{"/v1/today?tz=Asia%2FDubai", "/v1/today?tz=Asia/Dubai"},
-		{"/v1/today?t%7A=Asia/Karachi", "/v1/today?tz=Asia/Karachi"},
 		{"/v1/convert?date=2026-11-12&from=gregorian", "/v1/convert?from=gregorian&date=2026-11-12"},
 		{"/v1/convert?from=gr%65gorian&date=2026-11-12", "/v1/convert?from=gregorian&date=2026-11-12"},
 	}
@@ -774,11 +681,6 @@ func TestCanonicalQueryRedirects(t *testing.T) {
 	}
 
 	// Following the redirect returns the normal cached answer.
-	var today map[string]any
-	decode(t, get(t, ts, "/v1/today?tz=Asia%2FDubai", nil), &today)
-	if today["tz"] != "Asia/Dubai" {
-		t.Errorf("followed redirect: tz = %v, want Asia/Dubai", today["tz"])
-	}
 	var conv map[string]any
 	decode(t, get(t, ts, "/v1/convert?date=2026-11-12&from=gregorian", nil), &conv)
 	if conv["confidence"] != "confirmed" {

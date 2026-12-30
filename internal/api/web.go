@@ -25,10 +25,6 @@ const (
 	repoURL  = "https://github.com/pakistan-data/hijri"
 	pagesURL = "https://pakistan-data.github.io/hijri"
 
-	// landingZone is the zone whose "today" the landing page shows. It is the
-	// default of /v1/today.
-	landingZone = "Asia/Karachi"
-
 	// cacheNegotiated is for "/", the one URL with two representations (JSON
 	// and HTML). A shared cache that ignored Vary could otherwise hand the
 	// page to an API client, or the JSON to a browser, so every cache must
@@ -242,39 +238,37 @@ func (s *Server) writeLanding(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var tryToday, tryConvert, tryYear, tryMonth, tryDay, tryGYear, tryGMonth string
-	if loc, err := loadLocation(landingZone); err == nil {
-		now := s.now().In(loc)
-		d := date.Date{Year: now.Year(), Month: int(now.Month()), Day: now.Day()}
-		res, err := s.resolver.Resolve(d)
-		switch {
-		case err == nil:
-			month := strconv.Itoa(res.Hijri.Month)
-			if names := hijri.MonthNameVariants(res.Hijri.Month); len(names) > 0 {
-				month = names[0]
-			}
-			page.Today = &landingToday{
-				Day:        res.HijriDay,
-				Month:      month,
-				Year:       res.Hijri.Year,
-				Gregorian:  now.Format("Monday, 2 January 2006"),
-				Confidence: res.Confidence.String(),
-			}
-			tryToday = "/v1/today"
-			tryConvert = "/v1/convert?from=gregorian&date=" + d.String()
-			tryYear = fmt.Sprintf("/v1/hijri/%04d", res.Hijri.Year)
-			tryMonth = fmt.Sprintf("/v1/hijri/%04d/%02d", res.Hijri.Year, res.Hijri.Month)
-			tryDay = fmt.Sprintf("/v1/hijri/%04d/%02d/%02d", res.Hijri.Year, res.Hijri.Month, res.HijriDay)
-			tryGYear = fmt.Sprintf("/v1/gregorian/%04d", d.Year)
-			tryGMonth = fmt.Sprintf("/v1/gregorian/%04d/%02d", d.Year, d.Month)
-		case errors.Is(err, hijri.ErrOutOfRange):
-			// No date card and no date-dependent examples.
-		default:
-			slog.Warn("landing page: resolving today failed", "err", err)
+	now := s.now().In(karachiLoc)
+	d := date.Date{Year: now.Year(), Month: int(now.Month()), Day: now.Day()}
+	res, err := s.resolver.Resolve(d)
+	switch {
+	case err == nil:
+		month := strconv.Itoa(res.Hijri.Month)
+		if names := hijri.MonthNameVariants(res.Hijri.Month); len(names) > 0 {
+			month = names[0]
 		}
+		page.Today = &landingToday{
+			Day:        res.HijriDay,
+			Month:      month,
+			Year:       res.Hijri.Year,
+			Gregorian:  now.Format("Monday, 2 January 2006"),
+			Confidence: res.Confidence.String(),
+		}
+		tryToday = "/v1/today"
+		tryConvert = "/v1/convert?from=gregorian&date=" + d.String()
+		tryYear = fmt.Sprintf("/v1/hijri/%04d", res.Hijri.Year)
+		tryMonth = fmt.Sprintf("/v1/hijri/%04d/%02d", res.Hijri.Year, res.Hijri.Month)
+		tryDay = fmt.Sprintf("/v1/hijri/%04d/%02d/%02d", res.Hijri.Year, res.Hijri.Month, res.HijriDay)
+		tryGYear = fmt.Sprintf("/v1/gregorian/%04d", d.Year)
+		tryGMonth = fmt.Sprintf("/v1/gregorian/%04d/%02d", d.Year, d.Month)
+	case errors.Is(err, hijri.ErrOutOfRange):
+		// No date card and no date-dependent examples.
+	default:
+		slog.Warn("landing page: resolving today failed", "err", err)
 	}
 
 	page.Endpoints = []landingEndpoint{
-		{"/v1/today", "Today's Hijri date; ?tz= picks another time zone", tryToday},
+		{"/v1/today", "Today's Hijri date in Pakistan (Asia/Karachi)", tryToday},
 		{"/v1/convert", "Convert a date between the Gregorian and Hijri calendars", tryConvert},
 		{"/v1/hijri/{yyyy}", "Every month of a Hijri year", tryYear},
 		{"/v1/hijri/{yyyy}/{mm}", "One Hijri month: its start and length", tryMonth},

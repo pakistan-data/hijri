@@ -133,7 +133,6 @@ func (w *statusWriter) Unwrap() http.ResponseWriter {
 // every cacheable URL stays finite. Health probes are exempt.
 var allowedQuery = map[string][]string{
 	"/v1/convert": {"from", "date"},
-	"/v1/today":   {"tz"},
 }
 
 // knownRoute reports whether path names one of the API's routes (allowing any
@@ -249,11 +248,6 @@ func maySucceed(path string, q url.Values) bool {
 		}
 		_, _, _, err := parseYMD(dateStr)
 		return err == nil
-	case "/v1/today":
-		if !q.Has("tz") {
-			return false
-		}
-		return plausibleZoneName(q.Get("tz"))
 	default:
 		return false
 	}
@@ -278,8 +272,6 @@ func canonicalQuery(keys []string, q url.Values) string {
 	return b.String()
 }
 
-// canonicalQueryValue leaves "/" literal, matching documented zone names such
-// as Asia/Karachi; url.QueryEscape would spell it %2F.
 func canonicalQueryValue(v string) string {
-	return strings.ReplaceAll(url.QueryEscape(v), "%2F", "/")
+	return url.QueryEscape(v)
 }
