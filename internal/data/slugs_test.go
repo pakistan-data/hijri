@@ -152,6 +152,11 @@ func TestSlugDirectionTruncatedForms(t *testing.T) {
 		{"/no-sight-of-moon", -1},
 		{"/rajab-moon-sighted", 1},
 		{"/rajab-moon-sighting", 1},
+		// "being-…" is the search still on, not an outcome, even though
+		// "being-sighted" contains "sighted".
+		{"/shaban-moon-being-sighted", 0},
+		{"/shaban-moon-being-observed-across-pakistan", 0},
+		{"/shaban-moon-being-seen", 0},
 		{"/rajab-moon", 0},
 		{"/committee-meeting-today", 0},
 	} {
@@ -202,6 +207,33 @@ func TestCheckPreviewSlugsMeetingTimeForms(t *testing.T) {
 	for _, unwanted := range []string{"meets-and-announces", "/moon-sighted", "meets-only", "meets-onwards"} {
 		if strings.Contains(joined, unwanted) {
 			t.Errorf("outcome-reporting slug %q must not be flagged: %v", unwanted, errs)
+		}
+	}
+}
+
+// "being-…" slugs are previews: the search is still on, not an outcome.
+// A past-tense outcome slug is not flagged.
+func TestCheckPreviewSlugsBeingForms(t *testing.T) {
+	s, err := overrides.Parse([]byte(`{
+		"1448-07-01": {"date": "2026-12-11", "sources": [
+			"https://a.example/shaban-moon-being-observed-across-pakistan",
+			"https://a.example/shaban-moon-being-sighted",
+			"https://a.example/shaban-moon-being-seen",
+			"https://a.example/shaban-moon-sighted",
+			"https://a.example/shaban-moon-being"
+		]}
+	}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	errs := CheckPreviewSlugs(s, SourceReviews{})
+	if len(errs) != 3 {
+		t.Fatalf("want 3 preview errors (being-observed, being-sighted, being-seen), got %v", errs)
+	}
+	joined := errs[0].Error() + errs[1].Error() + errs[2].Error()
+	for _, unwanted := range []string{"https://a.example/shaban-moon-sighted ", "https://a.example/shaban-moon-being "} {
+		if strings.Contains(joined, unwanted) {
+			t.Errorf("outcome slug %q must not be flagged: %v", unwanted, errs)
 		}
 	}
 }

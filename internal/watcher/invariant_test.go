@@ -148,11 +148,57 @@ func TestInvariantUnstatedOutcomesStateNoDirection(t *testing.T) {
 		"Rajab moon sighting to be announced in Pakistan",
 		"Committee will announce Rajab moon sighting in Pakistan",
 		"No evidence of a Rajab moon sighting in Pakistan",
+		// The progressive "being" governs like a future passive: the
+		// search is still on, including inside the announcement pair.
+		"Rajab moon being observed in Pakistan",
+		"Rajab moon being sighted in Pakistan",
+		"Rajab moon is being observed in Pakistan",
+		"Rajab moon sighting being announced in Pakistan",
 		// rejected as a preview: "to be sighted" is tentative wording
 		"Rajab moon fails to be sighted in Pakistan",
 	} {
 		invariantNoSighting(t, title, "", invariantLink)
 	}
+}
+
+// Headlines that ask rather than tell are previews even without a "?",
+// and a present-tense "Once"/"When" conditional forecasts the decision.
+// A past-tense conditional reports it, and stays evidence.
+func TestInvariantQuestionAndConditionalHeadlines(t *testing.T) {
+	for _, title := range []string{
+		"Has the Rajab moon been sighted in Pakistan",
+		"Have the Rajab moon been sighted in Pakistan",
+		"Is the Rajab moon sighted in Pakistan",
+		"Are Rajab moon sightings reported in Pakistan",
+		"Was the Rajab moon sighted in Pakistan",
+		"Did the Rajab moon get sighted in Pakistan",
+		"How was the Rajab moon sighted in Pakistan",
+		"Why was the Rajab moon sighted in Pakistan",
+		"Once Rajab moon is sighted, Pakistan will mark Shab-e-Meraj",
+		"When Rajab moon is sighted, Pakistan will mark Shab-e-Meraj",
+		"Once Rajab moon is being sighted, Pakistan will mark Shab-e-Meraj",
+	} {
+		invariantNoSighting(t, title, "", invariantLink)
+	}
+	for _, title := range []string{
+		"When Rajab moon was sighted, committee announced first Rajab on December 11",
+		"Once Rajab moon was sighted, committee announced first Rajab on December 11",
+	} {
+		invariantSighting(t, title, "", invariantLink, d11)
+	}
+}
+
+// Bare hedges before the outcome are previews, like "likely to" and
+// "expected to"; a hedge after a stated outcome does not veto it.
+func TestInvariantBareHedges(t *testing.T) {
+	for _, title := range []string{
+		"Rajab moon likely sighted in Pakistan",
+		"Rajab moon reportedly sighted in Pakistan",
+		"Rajab moon possibly sighted in Pakistan",
+	} {
+		invariantNoSighting(t, title, "", invariantLink)
+	}
+	invariantSighting(t, "Rajab moon sighted in Pakistan, first Rajab reportedly on December 11", "", invariantLink, d11)
 }
 
 // "No doubt", "no dispute" and friends are intensifiers, not denials

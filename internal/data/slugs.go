@@ -88,6 +88,12 @@ func CheckSourceSlugs(s *overrides.Set, reviews SourceReviews) []error {
 func slugDirection(path string) int {
 	p := strings.ToLower(path)
 	switch {
+	// "being-sighted" / "being-observed" is the search still on, not an
+	// outcome: it states no direction, even though it contains "sighted".
+	// (CheckPreviewSlugs flags such URLs as previews.)
+	case strings.Contains(p, "being-sight") || strings.Contains(p, "being-observ") ||
+		strings.Contains(p, "being-spot") || strings.Contains(p, "being-seen"):
+		return 0
 	case strings.Contains(p, "not-sigh") || strings.Contains(p, "no-sight"):
 		return -1
 	case strings.Contains(p, "sighting") || strings.Contains(p, "sighted"):
@@ -100,7 +106,8 @@ func slugDirection(path string) int {
 // meeting rather than a report of its outcome: "meeting underway", "meets
 // today", "meets on Friday", "convening", "to meet", "will meet". A bare
 // "meets" is not enough — "meets and announces" reports an outcome.
-var previewSlugRe = regexp.MustCompile(`(?i)meeting|underway|meets-for|meets-(?:today|tonight|tomorrow|on)(?:[-/]|$)|convenes-(?:today|tonight|tomorrow|on)(?:[-/]|$)|convening|to-meet|will-meet`)
+// "being-sighted" / "being-observed" is the search still on, not an outcome.
+var previewSlugRe = regexp.MustCompile(`(?i)meeting|underway|meets-for|meets-(?:today|tonight|tomorrow|on)(?:[-/]|$)|convenes-(?:today|tonight|tomorrow|on)(?:[-/]|$)|convening|to-meet|will-meet|being-(?:sighted|observed|spotted|seen|visible)`)
 
 // CheckPreviewSlugs reports sources whose URL reads like a preview of the
 // committee meeting ("meeting underway", "to meet", "will meet") rather than a
