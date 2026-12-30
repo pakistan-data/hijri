@@ -5106,6 +5106,39 @@
           }
         ]
       }
+    },
+    {
+      "name": "eid-moon-forecast-clause-after-explicit-month",
+      "note": "Fallback eligibility is decided once from the full text: the Dhul Hijjah clause disables \"Eid moon\" for the rest of the item, so the PMD clause is not the forecast's subject and the Shawwal clause stays a sighting.",
+      "watched_month": "1448-10",
+      "candidates": [
+        {
+          "date": "2026-12-11",
+          "sighted": true
+        },
+        {
+          "date": "2026-12-12",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shawwal moon sighted in Pakistan; for Dhul Hijjah, PMD predicts Eid moon",
+        "link": "https://a.example/eid-moon-forecast-clause-after-explicit-month"
+      },
+      "want": {
+        "title": "Shawwal moon sighted in Pakistan; for Dhul Hijjah, PMD predicts Eid moon",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2026-12-11",
+            "matched_str": "direction only: sighted",
+            "direction": "sighted",
+            "rule": "direction-only"
+          }
+        ]
+      }
     }
   ]
 }

@@ -179,8 +179,9 @@ func TestMonthRegexpMatchesPublishedSpellings(t *testing.T) {
 
 // "Eid moon" does not spell out which Eid, but in one watched window only
 // one Eid month can be meant: both Eid months claim the phrase, only while
-// the text names no month explicitly — a plain month name is authoritative
-// — and no other month does.
+// the full screened text names no other month — eligibility is decided
+// once for the whole item, so an isolated clause cannot regain the phrase
+// — and a plain month name is authoritative; no other month does.
 func TestEidMoonNamesTheWatchedEidMonth(t *testing.T) {
 	shawwal := overrides.HijriMonth{Year: 1448, Month: 10}
 	dhulHijjah := overrides.HijriMonth{Year: 1448, Month: 12}
@@ -198,6 +199,9 @@ func TestEidMoonNamesTheWatchedEidMonth(t *testing.T) {
 		{"conflict the other way", "Eid moon sighting confirmed for Shawwal in Pakistan", dhulHijjah, 0},
 		{"explicit date through the fallback", "Eid moon sighted, December 11", shawwal, 1},
 		{"explicit date, conflicting month", "Eid moon sighting confirmed for Dhul Hijjah on December 11", shawwal, 0},
+		{"another month elsewhere: the Eid clause is not the forecast's subject", "Shawwal moon sighted in Pakistan; for Dhul Hijjah, PMD predicts Eid moon", shawwal, 1},
+		{"another month elsewhere: no date context for the isolated Eid clause", "Eid moon confirmed, December 11. Shawwal moon sighted in Pakistan. The Ruet committee confirmed Dhul Hijjah", shawwal, 0},
+		{"the watched month's own spelling does not disable the fallback", "Eid moon confirmed, December 11. Shawwal moon sighted in Pakistan. The Ruet committee announced the month", shawwal, 1},
 		{"a non-Eid month does not claim the phrase", "Eid moon sighted in Pakistan", rajab, 0},
 	} {
 		got := Extract([]Item{art("a", c.title, "https://a/1")}, decCands, c.month)
@@ -208,5 +212,18 @@ func TestEidMoonNamesTheWatchedEidMonth(t *testing.T) {
 		if c.want == 1 && got[0].Candidate != d11 {
 			t.Errorf("%s: got %+v, want the sighting for %s", c.name, got, d11)
 		}
+	}
+}
+
+// The fallback's eligibility is decided once from the full screened text,
+// summary included: a summary naming another month disables it for the
+// whole item. The summary's Ruet mention lets the item past the mention
+// gate (hilalRe), so the isolated "Eid moon" clause must not regain the
+// phrase in the context checks and evidence the date.
+func TestEidMoonFallbackEligibilityUsesTheFullText(t *testing.T) {
+	shawwal := overrides.HijriMonth{Year: 1448, Month: 10}
+	it := Item{Publisher: "a", Title: "Eid moon sighted, December 11.", Summary: "The Ruet committee confirmed Dhul Hijjah.", Link: "https://a/1"}
+	if got := Extract([]Item{it}, decCands, shawwal); len(got) != 0 {
+		t.Errorf("got %+v, want no sighting: the summary names another month", got)
 	}
 }
