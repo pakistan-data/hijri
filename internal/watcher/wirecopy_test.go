@@ -26,6 +26,13 @@ func TestResolveAgreementFlagsRepublishedWireStory(t *testing.T) {
 	if len(agr.WireCopySuspects) != 1 || !agr.NeedsReview() {
 		t.Fatalf("want one wire-copy suspect and a draft, got %+v", agr.WireCopySuspects)
 	}
+	// The suspects name the outlets, not the ownership families: a person
+	// opens the articles to check, and family keys ("state-media") would
+	// hide which outlets carried the copy. The order follows the sorted
+	// family keys, as Families and Outlets do.
+	if w := agr.WireCopySuspects[0]; w.A != "brecorder.com" || w.B != "app.com.pk" {
+		t.Errorf("suspect %+v, want the outlets brecorder.com and app.com.pk, not families", w)
+	}
 }
 
 func TestResolveAgreementDoesNotFlagIndependentReports(t *testing.T) {

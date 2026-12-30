@@ -5,7 +5,8 @@ import (
 	"unicode"
 )
 
-// WireCopy names two counted sources whose articles read like one story.
+// WireCopy names two counted outlets whose articles read like one story;
+// A and B are the outlet names (Agreement.Outlets), not ownership families.
 type WireCopy struct {
 	A          string  `json:"a"`
 	B          string  `json:"b"`
@@ -35,17 +36,18 @@ const (
 	wireSummaryExactMinWords = 8
 )
 
-// findWireCopies compares the counted sources pairwise. Ownership families
-// catch outlets that share an owner; this catches one report carried by
-// outlets that do not (APP copy on Business Recorder or The Nation, say). It
-// is a heuristic, so it only flags: the proposal stays a draft until a person
-// has checked, and nothing is dropped from the count.
-func findWireCopies(families []string, sightings []Sighting) []WireCopy {
+// findWireCopies compares the counted sources pairwise; outlets[i] names the
+// outlet behind sightings[i]. Ownership families catch outlets that share an
+// owner; this catches one report carried by outlets that do not (APP copy on
+// Business Recorder or The Nation, say). It is a heuristic, so it only flags:
+// the proposal stays a draft until a person has checked, and nothing is
+// dropped from the count.
+func findWireCopies(outlets []string, sightings []Sighting) []WireCopy {
 	var out []WireCopy
 	for i := range sightings {
 		for j := i + 1; j < len(sightings); j++ {
 			if sim, ok := wireSimilarity(sightings[i], sightings[j]); ok {
-				out = append(out, WireCopy{A: families[i], B: families[j], Similarity: sim})
+				out = append(out, WireCopy{A: outlets[i], B: outlets[j], Similarity: sim})
 			}
 		}
 	}
