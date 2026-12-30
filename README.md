@@ -14,7 +14,7 @@ and says so: every answer carries a `confidence` of `confirmed` or `predicted`.
 
 - Convert in both directions, or list a whole Hijri month or year, or a Gregorian month or year.
 - Every confirmed month cites public sources, and the data itself is served at `/v1/overrides`.
-- Predictions are labelled and bounded: up to 24 months past the newest confirmed month.
+- Predictions are labelled and bounded: up to 12 months past the newest confirmed month.
 - One small binary. The server uses the Go standard library plus one small dependency (the public suffix list), embeds its data, and keeps no state.
 - A watcher proposes each new month by pull request once independent news outlets report the announcement.
 
@@ -213,8 +213,8 @@ every date of the year in coverage.
   "version": "dev",
   "data_hash": "sha256:...",
   "latest_confirmed": { "hijri": { "year": 1448, "month": 7 }, "gregorian": "2026-12-11" },
-  "coverage": { "from": "2025-01-02", "to": "2028-12-17" },
-  "prediction_hops_max": 24
+  "coverage": { "from": "2025-01-02", "to": "2027-12-29" },
+  "prediction_hops_max": 12
 }
 ```
 
@@ -255,7 +255,7 @@ code and can move freely; the path is the contract.
   says how many months past the newest confirmed month an answer is, and
   `bounding_anchors` names the confirmed months on either side.
 - **Coverage** runs from the first confirmed month (1 Rajab 1446, 2025-01-02) to
-  24 predicted months after the newest one. A date outside it is a 422
+  12 predicted months after the newest one. A date outside it is a 422
   `out_of_range`.
 - **Day 30.** A month's length is only certain once the next month has been
   announced. Until then, day 30 of the newest confirmed month, or of any

@@ -261,7 +261,7 @@ func TestHijriDayErrors(t *testing.T) {
 		{"day 30 of the last predicted month",
 			`{"1448-05-01": {"date": "2026-10-13", "sources": ["https://a.example/1"]},
 			  "1448-06-01": {"date": "2026-11-12", "sources": ["https://b.example/2"]}}`,
-			"/v1/hijri/1450/06/30", "unconfirmed_day"},
+			"/v1/hijri/1449/06/30", "unconfirmed_day"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

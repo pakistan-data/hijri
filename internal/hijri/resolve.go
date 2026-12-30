@@ -13,7 +13,7 @@ import (
 
 // MaxPredictionHops is how many predicted months past the last confirmed
 // anchor the resolver will serve.
-const MaxPredictionHops = 24
+const MaxPredictionHops = 12
 
 // Predictor predicts the start of the Hijri month following (month, start).
 //
