@@ -135,6 +135,27 @@ func TestRunFetchesArticleFromPublisherSubdomain(t *testing.T) {
 	}
 }
 
+// configuredHost matches a host by canonical form, not by string: a
+// subdomain or "www." counts, a non-default port or a bare name does not.
+func TestConfiguredHost(t *testing.T) {
+	allowed := map[string]struct{}{CanonicalPublisher("a.example"): {}}
+	for link, want := range map[string]bool{
+		"https://a.example/article":        true,
+		"https://www.a.example/article":    true,
+		"https://sub.a.example/article":    true,
+		"https://a.example:443/article":    true,
+		"https://a.example:8443/article":   false,
+		"https://off.example/article":      false,
+		"https://a.example.evil.example/1": false,
+		"https://evila.example/1":          false,
+		"https://a/article":                false,
+	} {
+		if got := configuredHost(link, allowed); got != want {
+			t.Errorf("configuredHost(%q) = %v, want %v", link, got, want)
+		}
+	}
+}
+
 // content:encoded is used as the summary when the description is empty.
 func TestRunUsesContentEncoded(t *testing.T) {
 	feed := `<?xml version="1.0"?><rss version="2.0"><channel><title>a</title><item>

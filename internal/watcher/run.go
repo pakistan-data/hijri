@@ -451,12 +451,18 @@ func articleCandidate(it Item, monthRe *regexp.Regexp) bool {
 // configuredHost reports whether link's host canonicalises to one of the
 // configured feeds' publisher domains. Canonical collapses subdomains and
 // "www." onto the outlet's domain, so a subdomain of a configured publisher
-// counts, while any other host does not. Redirects are not checked here:
-// HTTPFetcher still enforces HTTPS and the redirect cap, and pinning them
-// to a domain would break legitimate cross-host article redirects.
+// counts, while any other host does not. The dot is required because
+// Canonical also resolves outlet names, so the bare host "geo" would
+// otherwise pass as geo.tv; only the default HTTPS port is allowed.
+// Redirects are not checked here: HTTPFetcher still enforces HTTPS and the
+// redirect cap, and pinning them to a domain would break legitimate
+// cross-host article redirects.
 func configuredHost(link string, allowed map[string]struct{}) bool {
 	u, err := url.Parse(link)
 	if err != nil || u.Hostname() == "" {
+		return false
+	}
+	if !strings.Contains(u.Hostname(), ".") || (u.Port() != "" && u.Port() != "443") {
 		return false
 	}
 	_, ok := allowed[CanonicalPublisher(u.Hostname())]
