@@ -4984,8 +4984,8 @@
       },
       "want": {
         "title": "No reports of Rajab moon sighting received, last year's Shaban sighting confirmed",
-        "mentioned_month": true,
-        "reason": "",
+        "mentioned_month": false,
+        "reason": "preview",
         "sightings": []
       }
     },

@@ -199,6 +199,42 @@ func TestInvariantQuestionAndConditionalHeadlines(t *testing.T) {
 	invariantSighting(t, "Why the Rajab moon was not sighted in Pakistan", "", invariantLink, d12)
 }
 
+// Questions ask in any clause, not only at the headline's start, and
+// auxiliaries beyond the old "Will/Can" list ask too. A declarative
+// fragment opening a later clause with an auxiliary is not a question.
+func TestInvariantQuestionInAnyClause(t *testing.T) {
+	for _, title := range []string{
+		"When will the Rajab moon be sighted in Pakistan",
+		"Could the Rajab moon be sighted in Pakistan on Friday",
+		"Shall the Rajab moon be sighted in Pakistan",
+		"May the Rajab moon be sighted in Pakistan",
+		"What will happen when the Rajab moon is sighted in Pakistan",
+		"Rajab moon: when will it be sighted in Pakistan",
+		"Rajab moon: could it be sighted in Pakistan",
+		"Rajab moon: will it be sighted in Pakistan on Friday",
+		"Rajab moon: could Rajab moon be sighted in Pakistan",
+		"Rajab moon sighted in Pakistan, will Ramadan begin on Friday",
+	} {
+		invariantNoSighting(t, title, "", invariantLink)
+	}
+	invariantSighting(t, "Rajab moon sighted in Pakistan, was announced by Ruet", "", invariantLink, d11)
+}
+
+// A headline about last year's decision is a recap, whatever rule would
+// otherwise match it: direction-only, explicit date or relative date.
+func TestInvariantHistoricalHeadlinesAreNotSightings(t *testing.T) {
+	for _, title := range []string{
+		"On this day last year: Rajab moon sighted in Pakistan",
+		"Last year, Rajab moon sighted in Pakistan",
+		"Rajab moon sighted in Pakistan last year",
+		"Last year's Rajab moon sighting confirmed in Pakistan",
+		"Rajab moon sighted in Pakistan last year, first day December 11",
+		"Previous year, Rajab moon sighted in Pakistan",
+	} {
+		invariantNoSighting(t, title, "", invariantLink)
+	}
+}
+
 // An unfinished progressive headline is a preview, so a dated summary
 // cannot supply the direction and date it never stated: the item must
 // not support an agreement. Completed "after being …" headlines are
