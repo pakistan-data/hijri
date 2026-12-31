@@ -14,6 +14,7 @@ import (
 var aliases = map[string]string{
 	"dawn":                         "dawn.com",
 	"dawn news":                    "dawn.com",
+	"dawnnews.tv":                  "dawn.com",
 	"the news":                     "thenews.com.pk",
 	"the news pakistan":            "thenews.com.pk",
 	"the news international":       "thenews.com.pk",
@@ -26,12 +27,14 @@ var aliases = map[string]string{
 	"nation":                       "nation.com.pk",
 	"the nation (pakistan )":       "nation.com.pk",
 	"the nation (pakistan)":        "nation.com.pk",
+	"nawaiwaqt.com.pk":             "nation.com.pk",
 	"mm news":                      "mmnews.tv",
 	"mmnews":                       "mmnews.tv",
 	"daily times":                  "dailytimes.com.pk",
 	"propakistani":                 "propakistani.pk",
 	"hum news":                     "humenglish.com",
 	"hum news english":             "humenglish.com",
+	"humnews.pk":                   "humenglish.com",
 	"aaj english tv":               "aaj.tv",
 	"aaj news":                     "aaj.tv",
 	"aaj tv":                       "aaj.tv",
@@ -144,6 +147,11 @@ func Canonical(name string) string {
 		return best
 	}
 	if hostRe.MatchString(n) {
+		// Reducing a subdomain can land on an aliased host ("en.thenews.pk"
+		// reduces to "thenews.pk"), so re-check aliases after reducing.
+		if c, ok := aliases[registrableDomain(n)]; ok {
+			return c
+		}
 		return registrableDomain(n)
 	}
 	return n

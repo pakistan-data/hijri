@@ -97,7 +97,9 @@ and `overrides.Parse` is the authority:
   article that reports the announcement. Google News redirect links are not
   accepted. Outlets under common ownership count once: the state media (APP,
   Radio Pakistan, PTV), the Jang group (Jang, The News, Geo), Express and
-  Tribune, and Business Recorder and Aaj. The list is in
+  Tribune, Business Recorder and Aaj, the Dawn Media Group (Dawn, Dawn
+  News), the HUM Network (HUM English, HUM News), and the Nawaiwaqt Group
+  (The Nation, Nawaiwaqt). The list is in
   `internal/publisher/publisher.go`.
   The schema asks for two sources and `Parse` accepts one; `internal/audit`
   requires two independent ones. Tests and the static build enforce it, and the
