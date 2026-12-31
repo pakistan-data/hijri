@@ -113,6 +113,7 @@ jobs:
       # issues and pull requests write access) gets CI on watcher pull
       # requests; github.token is the fallback.
       - name: Open a pull request for the proposed month
+        id: propose
         if: steps.result.outputs.status == 'proposed' && !inputs.now
         env:
           GH_TOKEN: ${{ secrets.WATCHER_TOKEN || github.token }}
@@ -294,11 +295,11 @@ jobs:
           # merging: Google News links must be replaced by the publishers'
           # own article URLs, a suspected wire copy or a failed test needs a
           # person, and the checklist in the description must be dealt with.
-          if ! gh pr create --base "$base" --head "$branch" \
+          if ! num=$(gh pr create --base "$base" --head "$branch" \
             --title "data: add $MONTH start" \
             --label data \
             --draft \
-            --body-file pr-body.md; then
+            --body-file pr-body.md --json number --jq .number); then
             # A branch with no pull request behind it means nobody has seen
             # this proposal, and the guard above would report it as an orphan
             # branch rather than propose it again. Drop the branch and fail
@@ -306,6 +307,23 @@ jobs:
             git push origin --delete "$branch" || true
             exit 1
           fi
+          echo "pr_number=$num" >> "$GITHUB_OUTPUT"
+
+      # Draft pull requests do not auto-request CODEOWNERS review, and a
+      # pull request opened with WATCHER_TOKEN may start no workflow that
+      # would notify anyone, so ping the maintainers on the new proposal
+      # itself. Creation path only: the existing-proposal paths above
+      # already comment on their pull requests. This uses github.token
+      # only, so the mention comes from the workflow itself; a failed
+      # comment fails the step rather than leaving the proposal unseen.
+      - name: Notify maintainers about the new draft proposal
+        if: steps.result.outputs.status == 'proposed' && !inputs.now && steps.propose.outputs.pr_number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.propose.outputs.pr_number }}
+          MONTH: ${{ steps.result.outputs.month }}
+        run: |
+          gh pr comment "$PR_NUMBER" --body "@pakistan-data/hijri-maintainers a new draft proposal for \`$MONTH\` was opened. It needs a person to check the sources and mark it ready before merging."
 
       - name: Open an issue when the announcement is missing or disputed
         if: (steps.result.outputs.status == 'overdue' || steps.result.outputs.status == 'conflict') && !inputs.now
