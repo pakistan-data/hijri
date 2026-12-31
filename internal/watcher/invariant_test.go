@@ -214,10 +214,17 @@ func TestInvariantQuestionInAnyClause(t *testing.T) {
 		"Rajab moon: will it be sighted in Pakistan on Friday",
 		"Rajab moon: could Rajab moon be sighted in Pakistan",
 		"Rajab moon sighted in Pakistan, will Ramadan begin on Friday",
+		"Rajab moon: has moon been sighted in Pakistan",
+		"Rajab moon: did Ruet confirm the sighting in Pakistan",
+		"Rajab moon - was it sighted in Pakistan",
+		"May the Rajab moon be sighted in Pakistan",
 	} {
 		invariantNoSighting(t, title, "", invariantLink)
 	}
 	invariantSighting(t, "Rajab moon sighted in Pakistan, was announced by Ruet", "", invariantLink, d11)
+	invariantSighting(t, "Rajab moon sighted in Pakistan, has been confirmed by Ruet", "", invariantLink, d11)
+	// A calendar date opening the headline is not the auxiliary "May".
+	invariantSighting(t, "May 11: Rajab moon sighted in Pakistan", "", invariantLink, d11)
 }
 
 // A headline about last year's decision is a recap, whatever rule would
@@ -233,6 +240,8 @@ func TestInvariantHistoricalHeadlinesAreNotSightings(t *testing.T) {
 	} {
 		invariantNoSighting(t, title, "", invariantLink)
 	}
+	// A trailing comparison with last year states a current decision.
+	invariantSighting(t, "Rajab moon sighted in Pakistan today, unlike last year", "", invariantLink, d11)
 }
 
 // An unfinished progressive headline is a preview, so a dated summary
