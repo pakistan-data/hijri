@@ -179,7 +179,9 @@ var (
 	// auxiliary governs it into a forecast ("will not be sighted" predicts; "was
 	// not sighted" and "could not be sighted" report). Screening still uses the
 	// loose sightingDirection.
-	historicalRe  = regexp.MustCompile(`(?i)\b(?:last|previous|prior)\s+(?:year|month|week)\b`)
+	// The possessive form counts too ("last year's Shaban sighting"):
+	// a recap of another year's decision is not the watched one.
+	historicalRe  = regexp.MustCompile(`(?i)\b(?:last|previous|prior)\s+(?:year|month|week)(?:['’]s)?\b`)
 	forecastNegRe = regexp.MustCompile(`(?i)\b(?:will|wo|can|ca|may|might)\b\W+(?:\w+\W+){0,2}?\bnot\b\W+(?:\w+\W+){0,2}?\b(?:be|been)\b`)
 	// Contractions hide "not" from notSightedRe: "wasn't sighted" and
 	// "couldn't be seen" must read as not-sighted, not as sighted by the
@@ -199,18 +201,42 @@ var (
 	// text. normalizeNegations runs first, so stripped filler ("no doubt")
 	// cannot feed the negation.
 	preDecisionRe = regexp.MustCompile(`(?i)\bso\s+far\b|\b(?:not|nowhere|no)\b(?:\W+\w+){0,3}?\W+yet\b`)
-	// A headline opening with an interrogative auxiliary asks a question
-	// even without a "?": "Will Shaban moon be sighted in Pakistan today",
-	// "Has the Shaban moon been sighted in Pakistan". "How"/"Why" ask
-	// only in inverted question order, auxiliary before the subject
-	// ("How was the Shaban moon sighted"): subject-first forms explain a
-	// stated outcome ("How Pakistan sighted the Shaban moon", "Why the
-	// Shaban moon was not sighted") and are left as evidence. "Once"/
-	// "When" are not questions, but a conditional opening with a
-	// present-tense outcome ("Once Shaban moon is sighted, …") is a
-	// forecast too; past-tense conditionals ("When the moon was sighted,
-	// …") report a decision and are left to conditionalPreview below.
-	questionStartRe = regexp.MustCompile(`(?i)^(?:will|can|has|have|is|are|was|were|did)\b|^(?:how|why)\s+(?:was|were|is|are|did|do|does|has|have|will|would|can|could|should|may|might|get|gets|got|been|being)\b`)
+	// A headline asks a question even without a "?", in any clause, not
+	// only at its start: "Will Shaban moon be sighted in Pakistan today",
+	// "Has the Shaban moon been sighted in Pakistan", "Rajab moon: when
+	// will it be sighted in Pakistan". A wh-word asks only in inverted
+	// question order, auxiliary before the subject ("How was the Shaban
+	// moon sighted", "When will the moon be sighted"): subject-first
+	// forms explain a stated outcome ("How Pakistan sighted the Shaban
+	// moon", "Why the Shaban moon was not sighted") and are left as
+	// evidence. "Once"/"When" conditionals are not questions, but a
+	// present-tense outcome after them forecasts the decision; those are
+	// left to conditionalPreview below.
+	//
+	// questionHeadline applies the patterns clause by clause. The first
+	// clause keeps the old title-start rule (any interrogative auxiliary
+	// opening the headline asks, whatever follows), except a calendar
+	// date ("May 17: …", where "May" is a month, not an auxiliary). A
+	// later clause opening with an auxiliary asks only when the
+	// auxiliary governs an inverted subject — a determiner, pronoun or
+	// noun ("could it be sighted", "will the moon be sighted", "has
+	// moon been sighted", "did Ruet confirm") or a month name ("could
+	// Rajab moon be sighted") — so a declarative fragment ("…, was
+	// announced by Ruet", "…, has been confirmed by Ruet") is not
+	// mistaken for one: "be"/"been" alone does not establish question
+	// order.
+	questionStartAuxRe = regexp.MustCompile(`(?i)^(?:will|can|could|shall|should|may|might|would|has|have|had|is|are|was|were|do|does|did)\b`)
+	questionWhRe       = regexp.MustCompile(`(?i)^(?:when|where|why|how|what|who)\s+(?:was|were|is|are|did|do|does|has|have|had|will|would|can|could|shall|should|may|might|get|gets|got|been|being)\b`)
+	questionAuxRe      = regexp.MustCompile(`(?i)^(?:will|can|could|shall|should|may|might|would|has|have|had|is|are|was|were|do|does|did)\s+(?:the|a|an|it|this|that|these|those|get|gets|got)\b`)
+	questionNounRe     = regexp.MustCompile(`(?i)^(?:will|can|could|shall|should|may|might|would|has|have|had|is|are|was|were|do|does|did)\s+(?:moon|crescent|hilal|ruet|committee|pakistan)\b`)
+	// datePrefixRe matches a calendar-date clause ("May 17", "Dec 11"),
+	// whose month name must not read as the auxiliary "May".
+	datePrefixRe = regexp.MustCompile(`(?i)^(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\s+\d{1,2}\b`)
+	// spacedHyphenRe matches a hyphen set off by whitespace, which
+	// questionHeadline and historicalHeadline treat as a clause break.
+	// "Ruet-e-Hilal" has no spaces and stays whole. clauseRe itself is
+	// left unchanged, so other clause-based gates do not change.
+	spacedHyphenRe = regexp.MustCompile(`\s+-\s+`)
 
 	// "to be sighted tonight" reads as a sighting to outcomeVerbRe, so future-tense
 	// forms are previews too. "could not be sighted" does not match: "not" sits
@@ -824,10 +850,65 @@ const (
 	reasonPrivate    = "private-committee" // Popalzai / Qasim Ali Khan
 	reasonZonal      = "zonal"             // the headline names a zonal body, not the central committee
 	reasonCityScoped = "city-scoped"       // a headline scoped to a city or city committee, not the central announcement
-	reasonPreview    = "preview"           // if/whether, "?", "expected to", "to be sighted", meeting/date plans, forecasts, expert-quoted predictions, disputes and denials, contested or undecided reports, "not … yet", "so far", leading interrogative questions, present-tense Once/When conditionals
+	reasonPreview    = "preview"           // if/whether, "?", "expected to", "to be sighted", meeting/date plans, forecasts, expert-quoted predictions, disputes and denials, contested or undecided reports, "not … yet", "so far", interrogative questions, historical ("last year") recaps, present-tense Once/When conditionals
 	reasonNoKeyword  = "no-keyword"        // no moon/sighting/hilal word
 	reasonNoContext  = "no-month-or-hilal" // names neither the watched month nor Ruet/Hilal
 )
+
+// headlineClauses splits a headline into clauses for the question and
+// historical gates, treating a spaced hyphen ("Rajab moon - was it
+// sighted") as a clause break. clauseRe alone does not split there.
+func headlineClauses(title string) []string {
+	parts := clauseRe.Split(spacedHyphenRe.ReplaceAllString(title, ":"), -1)
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if c := strings.TrimSpace(p); c != "" {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// questionHeadline reports whether any clause of the headline asks a
+// question. See the comment on questionStartAuxRe for the clause rules:
+// an interrogative auxiliary opening the headline asks however it is
+// followed (except a calendar date), while a later clause opening with
+// an auxiliary asks only when it governs an inverted subject — so a
+// declarative fragment ("…, was announced by Ruet", "…, has been
+// confirmed by Ruet") is not mistaken for a question.
+func questionHeadline(title string) bool {
+	for i, c := range headlineClauses(title) {
+		if questionWhRe.MatchString(c) || questionAuxRe.MatchString(c) || questionNounRe.MatchString(c) {
+			return true
+		}
+		if i == 0 && !datePrefixRe.MatchString(c) && questionStartAuxRe.MatchString(c) {
+			return true
+		}
+		if words := strings.Fields(c); len(words) >= 2 && questionStartAuxRe.MatchString(words[0]) &&
+			anyHijriMonthRe.MatchString(words[1]) {
+			return true
+		}
+	}
+	return false
+}
+
+// historicalHeadline reports whether the headline's reported decision is
+// historical: a historical reference in the opening clause ("Last year,
+// Rajab moon sighted…", "On this day last year: …") or in a clause
+// stating an outcome ("Rajab moon sighted in Pakistan last year"). A
+// trailing comparison clause with no outcome word of its own ("…today,
+// unlike last year") states a current decision and is left as evidence.
+func historicalHeadline(title string) bool {
+	for i, c := range headlineClauses(title) {
+		if !historicalRe.MatchString(c) {
+			continue
+		}
+		if i == 0 || outcomeWordRe.MatchString(c) {
+			return true
+		}
+	}
+	return false
+}
 
 // conditionalPreview reports whether a headline opening with "Once" or
 // "When" states the outcome in the present ("Once Shaban moon is sighted,
@@ -1329,7 +1410,7 @@ func screenAll(item Item, monthRe *regexp.Regexp, month int) (title, text string
 	if tentativeTitleRe.MatchString(title) || strings.Contains(title, "?") || tentativeRe.MatchString(text) || meetingPreview(title, text) ||
 		meetingPlanPreview(title, monthRe, eidFallback) ||
 		anyRelevantClause(forecastRe, norm, monthRe, eidFallback, false) || anyRelevantClause(disputeRe, title, monthRe, eidFallback, true) || preDecisionRe.MatchString(norm) ||
-		progressivePreview(title, monthRe, eidFallback) || questionStartRe.MatchString(title) || conditionalPreview(title) || expertForecast(title) || hedgedPreview(title, text) {
+		progressivePreview(title, monthRe, eidFallback) || questionHeadline(title) || historicalHeadline(title) || conditionalPreview(title) || expertForecast(title) || hedgedPreview(title, text) {
 		add(reasonPreview)
 	}
 	dir := sightingDirection(title)
