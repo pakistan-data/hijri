@@ -916,8 +916,12 @@ func progressivePreview(title string, monthRe *regexp.Regexp, eidFallback bool) 
 	statedOutcome := false
 	for _, clause := range clauseRe.Split(title, -1) {
 		relevant := progressiveClauseRelevant(clause, monthRe, eidFallback)
+		// Once an outcome is stated, only a clause that names the moon
+		// or crescent itself still vetoes; a month-only clause
+		// ("first Rajab being observed") cannot undo it.
+		vetoes := relevant && (!statedOutcome || moonWordRe.MatchString(clause) || hilalRe.MatchString(clause))
 		for _, m := range progressiveOutcomeRe.FindAllStringIndex(clause, -1) {
-			if relevant || (prevUndecidedSubject && !statedOutcome && strings.TrimSpace(clause[:m[0]]) == "") {
+			if vetoes || (prevUndecidedSubject && !statedOutcome && strings.TrimSpace(clause[:m[0]]) == "") {
 				if !afterBeingRe.MatchString(clause[:m[0]]) {
 					return true
 				}
@@ -968,12 +972,13 @@ func expertForecast(title string) bool {
 // text starts with title, so an index into one is an index into the other. The
 // outcome must end before the hedge: "moon not expected to be visible" states
 // "not ... visible" across the hedge and stays a preview. Bare hedges
-// ("likely", "reportedly", "possibly") are read in the headline only: a
-// bare hedge in a summary or body is about something else, not the
-// headline's outcome, and must not veto it.
+// ("likely", "reportedly", "possibly") are read in the headline only, and
+// only when the hedge governs the headline's outcome: a bare hedge in a
+// summary or body is about something else, and a headline hedge can
+// qualify an earlier, unrelated event ("Shab-e-Meraj likely on January 28
+// as Rajab moon sighted") instead of the sighting.
 func hedgedPreview(title, text string) bool {
-	return hedgedBefore(title, hedgeRe.FindStringIndex(text)) ||
-		hedgedBefore(title, bareHedgeRe.FindStringIndex(title))
+	return hedgedBefore(title, hedgeRe.FindStringIndex(text)) || bareHedgedPreview(title)
 }
 
 // hedgedBefore reports whether a hedge at h precedes any outcome stated
@@ -987,6 +992,32 @@ func hedgedBefore(title string, h []int) bool {
 		m = outcomeWordRe.FindStringIndex(title)
 	}
 	return m == nil || m[1] > h[0]
+}
+
+// bareHedgedPreview reports whether a bare hedge in the headline governs
+// the headline's outcome. Word order alone is not enough: the hedge must
+// sit in the same clause as the outcome and close to it, so a hedge that
+// qualifies an unrelated holiday date does not veto a completed sighting.
+func bareHedgedPreview(title string) bool {
+	for _, h := range bareHedgeRe.FindAllStringIndex(title, -1) {
+		m := notSightedRe.FindStringIndex(title)
+		if m == nil {
+			m = outcomeWordRe.FindStringIndex(title)
+		}
+		if m == nil {
+			return true // a hedge, and no outcome stated at all
+		}
+		if m[1] <= h[0] {
+			continue // the outcome is stated before this hedge
+		}
+		if len(clauseRe.FindAllStringIndex(title[:h[0]], -1)) != len(clauseRe.FindAllStringIndex(title[:m[0]], -1)) {
+			continue // the hedge and the outcome are in different clauses
+		}
+		if len(strings.Fields(title[h[1]:m[0]])) <= 4 {
+			return true
+		}
+	}
+	return false
 }
 
 // meetingPreview reports whether meeting-time wording marks the item as a

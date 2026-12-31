@@ -231,6 +231,10 @@ func TestInvariantProgressiveHeadlineWithSummary(t *testing.T) {
 	// relevant-but-undecided clause.
 	invariantSighting(t, "Rajab moon sighted in Pakistan; crescent over Karachi: being observed by residents", "", invariantLink, d11)
 	invariantSighting(t, "Rajab moon not sighted in Pakistan; crescent over Karachi: being observed by residents", "", invariantLink, d12)
+	// A month-only progressive clause cannot veto a stated outcome,
+	// but one that names the moon itself still does.
+	invariantSighting(t, "Rajab moon sighted in Pakistan, first Rajab being observed on December 11", "", invariantLink, d11)
+	invariantNoSighting(t, "Rajab moon sighted in Pakistan, Rajab moon being observed on December 11", "", invariantLink)
 	// "After being …" is not a preview, even when the outcome word is
 	// "seen" and states no direction on its own.
 	if _, _, _, reason := screen(Item{Publisher: "a", Title: "Rajab moon photographed after being seen in Pakistan", Link: invariantLink}, monthRegexp(7), 7); reason != "" {
@@ -265,10 +269,16 @@ func TestInvariantBareHedges(t *testing.T) {
 		"Rajab moon likely sighted in Pakistan",
 		"Rajab moon reportedly sighted in Pakistan",
 		"Rajab moon possibly sighted in Pakistan",
+		"Rajab moon likely to have been sighted in Pakistan",
 	} {
 		invariantNoSighting(t, title, "", invariantLink)
 	}
 	invariantSighting(t, "Rajab moon sighted in Pakistan, first Rajab reportedly on December 11", "", invariantLink, d11)
+	// A bare hedge that qualifies an unrelated holiday date, not the
+	// sighting, does not veto a completed outcome.
+	invariantSighting(t, "Shab-e-Meraj likely on January 28 as Rajab moon sighted in Pakistan", "", invariantLink, d11)
+	invariantSighting(t, "Shab-e-Meraj likely on January 28, Rajab moon not sighted in Pakistan", "", invariantLink, d12)
+	invariantSighting(t, "Rain likely, Rajab moon sighted in Pakistan", "", invariantLink, d11)
 }
 
 // "No doubt", "no dispute" and friends are intensifiers, not denials
