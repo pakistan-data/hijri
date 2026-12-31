@@ -7,6 +7,24 @@ import (
 	"github.com/pakistan-data/hijri/internal/date"
 )
 
+// A Google News item with a name-only publisher label must not inflate
+// the degraded check; a domain-form label still counts.
+func TestDistinctPublishersSkipsUnrecognisedGoogleNewsLabel(t *testing.T) {
+	google := "https://news.google.com/rss/articles/x"
+	if got := distinctPublishers([]Item{
+		{Publisher: "HUM English", Link: google},
+		{Publisher: "humenglish.com", Link: "https://humenglish.com/1"},
+	}); got != 1 {
+		t.Errorf("distinctPublishers = %d, want 1", got)
+	}
+	if got := distinctPublishers([]Item{
+		{Publisher: "someoutlet.example", Link: google},
+		{Publisher: "humenglish.com", Link: "https://humenglish.com/1"},
+	}); got != 2 {
+		t.Errorf("distinctPublishers = %d, want 2", got)
+	}
+}
+
 // lastOverdueDay must stay aligned with the overdue window and catch-up
 // boundary: the watcher stays overdue through day 30 plus the three overdue
 // days, then treats the month as missed.
