@@ -90,6 +90,47 @@ func TestRunUsesContentEncoded(t *testing.T) {
 	}
 }
 
+// content:encoded is trimmed like a fetched article body: only the lead
+// paragraphs survive, and script or later related-story text must not
+// leak into the summary.
+func TestRunTrimsContentEncoded(t *testing.T) {
+	feed := `<?xml version="1.0"?><rss version="2.0"><channel><title>a</title><item>
+		<title>Moon sighted for Rajab</title>
+		<link>https://a.example/article</link>
+		<pubDate>Thu, 10 Dec 2026 18:00:00 +0500</pubDate>
+		<content:encoded><![CDATA[<p>Ruet-e-Hilal Committee announces moon sighted for Rajab. The first day of Rajab will fall on Friday, December 11.</p>
+		<script>var related = "Rajab moon not sighted in Pakistan";</script>
+		<p>Weather forecast for Friday.</p>
+		<p>Third lead paragraph.</p>
+		<p>Related: Rajab moon not sighted last year.</p>
+		<p>Fourth paragraph.</p>]]></content:encoded>
+		</item></channel></rss>`
+	res, err := NewWatcher(twoFeedConfig(), fetchFunc(func(u string) ([]byte, error) {
+		if strings.HasSuffix(u, "/feed") {
+			return []byte(feed), nil
+		}
+		return []byte(`<rss version="2.0"><channel><title>q</title></channel></rss>`), nil
+	})).Run(context.Background(), testSet(t), dueNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, it := range res.Items {
+		if strings.Contains(it.Link, "/article") {
+			if it.SummarySource != "content" {
+				t.Fatalf("item = %+v, want SummarySource content", it)
+			}
+			if !strings.Contains(it.Summary, "announces moon sighted for Rajab") {
+				t.Errorf("Summary = %q, want the lead paragraph", it.Summary)
+			}
+			if strings.Contains(it.Summary, "not sighted") || strings.Contains(it.Summary, "Fourth paragraph") {
+				t.Errorf("Summary = %q, script or capped paragraphs leaked in", it.Summary)
+			}
+			return
+		}
+	}
+	t.Fatal("no item with the content:encoded article was found")
+}
+
 // A fetched lead supports a sighting only when the matched text actually
 // comes from it: a boilerplate body must not upgrade a sighting whose date
 // the headline states, and a direction-only match infers its date whatever
