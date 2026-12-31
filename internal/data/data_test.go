@@ -3,6 +3,7 @@ package data
 import (
 	"os"
 	"testing"
+	"time"
 
 	"github.com/pakistan-data/hijri/internal/audit"
 	"github.com/pakistan-data/hijri/internal/date"
@@ -39,6 +40,26 @@ func TestOverridesParse(t *testing.T) {
 	}
 	if backfillStart := (date.Date{Year: 2025, Month: 1, Day: 2}); backfillStart.Less(first.Start) {
 		t.Errorf("first anchor starts %s, want %s or earlier (the 1446-07 backfill)", first.Start, backfillStart)
+	}
+}
+
+// A confirmed month starts today or tomorrow PKT at the latest; a newer
+// anchor in the committed data would be a forecast served as confirmed.
+// This is the CI gate: refresh refuses future anchors at runtime, and
+// audit.Check stays time-free for files under review.
+func TestLatestAnchorIsNotInTheFuture(t *testing.T) {
+	s, err := overrides.Parse(OverridesJSON())
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	last, ok := s.Latest()
+	if !ok {
+		t.Fatal("no entries in embedded overrides")
+	}
+	n := time.Now().In(time.FixedZone("PKT", 5*3600))
+	tomorrow := date.Date{Year: n.Year(), Month: int(n.Month()), Day: n.Day()}.AddDays(1)
+	if last.Start.ToJDN() > tomorrow.ToJDN() {
+		t.Errorf("latest anchor %s starts %s, later than tomorrow %s", last.Hijri, last.Start, tomorrow)
 	}
 }
 

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/pakistan-data/hijri/internal/audit"
+	"github.com/pakistan-data/hijri/internal/date"
 	"github.com/pakistan-data/hijri/internal/hijri"
 	"github.com/pakistan-data/hijri/internal/httpsurl"
 	"github.com/pakistan-data/hijri/internal/overrides"
@@ -21,6 +22,9 @@ import (
 
 // githubAPIHost is the only host that may receive OVERRIDES_TOKEN.
 const githubAPIHost = "api.github.com"
+
+// pktLoc is a fixed zone: Pakistan has no DST, and this avoids needing tzdata.
+var pktLoc = time.FixedZone("PKT", 5*3600)
 
 // Refresher polls a remote overrides.json and swaps it into the running
 // Resolver when it validates and moves forward in time.
@@ -30,9 +34,10 @@ type Refresher struct {
 	client     *http.Client
 	etag       string
 	bearer     string
-	bearerHost string        // tests only: one more host that may receive the token
-	healthy    bool          // the last attempt succeeded
-	retryFirst time.Duration // first retry delay after a failure; doubles up to the poll period
+	bearerHost string           // tests only: one more host that may receive the token
+	healthy    bool             // the last attempt succeeded
+	retryFirst time.Duration    // first retry delay after a failure; doubles up to the poll period
+	now        func() time.Time // tests only: clock override; nil means time.Now
 }
 
 // New constructs a Refresher for the given HTTPS URL.
@@ -108,6 +113,16 @@ func (r *Refresher) Run(ctx context.Context, every time.Duration) {
 		}
 		retry, wait = r.retryFirst, every
 	}
+}
+
+// tomorrowPKT returns the civil date one day after today in PKT.
+func (r *Refresher) tomorrowPKT() date.Date {
+	now := time.Now()
+	if r.now != nil {
+		now = r.now()
+	}
+	n := now.In(pktLoc)
+	return date.Date{Year: n.Year(), Month: int(n.Month()), Day: n.Day()}.AddDays(1)
 }
 
 // nextRetry returns the wait before the next attempt and the delay after that
@@ -198,6 +213,16 @@ func (r *Refresher) once(ctx context.Context) error {
 	set, err := overrides.Parse(body)
 	if err != nil {
 		return fmt.Errorf("rejecting remote overrides: %w", err)
+	}
+	// A confirmed month is announced for tomorrow's day 1 at the latest, so
+	// an anchor later than tomorrow PKT is a forecast, not a confirmation,
+	// and must not be served as one. Parse and audit stay time-free; this
+	// is the serving gate.
+	tomorrow := r.tomorrowPKT()
+	for _, e := range set.Entries() {
+		if e.Start.ToJDN() > tomorrow.ToJDN() {
+			return fmt.Errorf("refusing remote overrides: %s starts %s, later than tomorrow %s", e.Hijri, e.Start, tomorrow)
+		}
 	}
 	if errs := audit.Check(set); len(errs) > 0 {
 		return fmt.Errorf("rejecting remote overrides: %w", errors.Join(errs...))
