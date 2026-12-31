@@ -462,7 +462,11 @@ func configuredHost(link string, allowed map[string]struct{}) bool {
 	if err != nil || u.Hostname() == "" {
 		return false
 	}
-	if !strings.Contains(u.Hostname(), ".") || (u.Port() != "" && u.Port() != "443") {
+	// The dot check runs on the normalized host: Canonical lowercases,
+	// strips trailing dots and a leading "www.", so "www.app" or "geo."
+	// would otherwise pass on their raw dot and resolve to an alias.
+	host := strings.TrimPrefix(strings.TrimRight(strings.ToLower(u.Hostname()), "."), "www.")
+	if !strings.Contains(host, ".") || (u.Port() != "" && u.Port() != "443") {
 		return false
 	}
 	_, ok := allowed[CanonicalPublisher(u.Hostname())]

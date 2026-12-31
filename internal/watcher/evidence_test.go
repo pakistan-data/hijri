@@ -138,7 +138,8 @@ func TestRunFetchesArticleFromPublisherSubdomain(t *testing.T) {
 // configuredHost matches a host by canonical form, not by string: a
 // subdomain or "www." counts, a non-default port or a bare name does not.
 func TestConfiguredHost(t *testing.T) {
-	allowed := map[string]struct{}{CanonicalPublisher("a.example"): {}}
+	allowed := map[string]struct{}{CanonicalPublisher("a.example"): {},
+		CanonicalPublisher("app.com.pk"): {}, CanonicalPublisher("geo.tv"): {}}
 	for link, want := range map[string]bool{
 		"https://a.example/article":        true,
 		"https://www.a.example/article":    true,
@@ -149,6 +150,14 @@ func TestConfiguredHost(t *testing.T) {
 		"https://a.example.evil.example/1": false,
 		"https://evila.example/1":          false,
 		"https://a/article":                false,
+		// "www.app" and "geo." resolve to app.com.pk / geo.tv through the
+		// bare-name aliases once "www." and trailing dots are stripped, so
+		// they must not count as the publisher's domain.
+		"https://www.app/article":  false,
+		"https://WWW.app/article":  false,
+		"https://geo./article":     false,
+		"https://www.app.com.pk/1": true,
+		"https://geo.tv./article":  true,
 	} {
 		if got := configuredHost(link, allowed); got != want {
 			t.Errorf("configuredHost(%q) = %v, want %v", link, got, want)
