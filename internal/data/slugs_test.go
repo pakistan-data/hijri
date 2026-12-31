@@ -157,6 +157,10 @@ func TestSlugDirectionTruncatedForms(t *testing.T) {
 		{"/shaban-moon-being-sighted", 0},
 		{"/shaban-moon-being-observed-across-pakistan", 0},
 		{"/shaban-moon-being-seen", 0},
+		// A progressive phrase does not discard an outcome stated
+		// independently of it.
+		{"/moon-sighted-after-being-observed", 1},
+		{"/moon-being-sighte", 0},
 		{"/rajab-moon", 0},
 		{"/committee-meeting-today", 0},
 	} {
@@ -219,6 +223,7 @@ func TestCheckPreviewSlugsBeingForms(t *testing.T) {
 			"https://a.example/shaban-moon-being-observed-across-pakistan",
 			"https://a.example/shaban-moon-being-sighted",
 			"https://a.example/shaban-moon-being-seen",
+			"https://a.example/moon-being-sighte",
 			"https://a.example/shaban-moon-sighted",
 			"https://a.example/shaban-moon-being"
 		]}
@@ -227,10 +232,10 @@ func TestCheckPreviewSlugsBeingForms(t *testing.T) {
 		t.Fatal(err)
 	}
 	errs := CheckPreviewSlugs(s, SourceReviews{})
-	if len(errs) != 3 {
-		t.Fatalf("want 3 preview errors (being-observed, being-sighted, being-seen), got %v", errs)
+	if len(errs) != 4 {
+		t.Fatalf("want 4 preview errors (being-observed, being-sighted, being-seen, truncated being-sighte), got %v", errs)
 	}
-	joined := errs[0].Error() + errs[1].Error() + errs[2].Error()
+	joined := errs[0].Error() + errs[1].Error() + errs[2].Error() + errs[3].Error()
 	for _, unwanted := range []string{"https://a.example/shaban-moon-sighted ", "https://a.example/shaban-moon-being "} {
 		if strings.Contains(joined, unwanted) {
 			t.Errorf("outcome slug %q must not be flagged: %v", unwanted, errs)

@@ -5161,8 +5161,8 @@
       },
       "want": {
         "title": "Shaban moon being observed across Pakistan today",
-        "mentioned_month": true,
-        "reason": "",
+        "mentioned_month": false,
+        "reason": "preview",
         "sightings": []
       }
     },
@@ -5187,8 +5187,8 @@
       },
       "want": {
         "title": "Shaban moon being sighted in Pakistan",
-        "mentioned_month": true,
-        "reason": "",
+        "mentioned_month": false,
+        "reason": "preview",
         "sightings": []
       }
     },
@@ -5213,8 +5213,8 @@
       },
       "want": {
         "title": "Shaban moon sighting being announced in Pakistan",
-        "mentioned_month": true,
-        "reason": "",
+        "mentioned_month": false,
+        "reason": "preview",
         "sightings": []
       }
     },
