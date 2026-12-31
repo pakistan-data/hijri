@@ -144,6 +144,11 @@ func Canonical(name string) string {
 		return best
 	}
 	if hostRe.MatchString(n) {
+		// Reducing a subdomain can land on an aliased host ("en.thenews.pk"
+		// reduces to "thenews.pk"), so re-check aliases after reducing.
+		if c, ok := aliases[registrableDomain(n)]; ok {
+			return c
+		}
 		return registrableDomain(n)
 	}
 	return n
@@ -152,13 +157,18 @@ func Canonical(name string) string {
 // families maps canonical outlets to an ownership family. Outlets of one
 // family republish each other's copy, so they count once for the two-source
 // rule: state media (APP is the wire that Radio Pakistan and PTV draw on), the
-// Jang group and the Express group. Extend only after verifying ownership.
+// Jang, Express, Business Recorder, Dawn, HUM and Nawaiwaqt groups. Sister
+// outlets keep distinct canonical identities and are grouped here only.
+// Extend only after verifying ownership.
 var families = map[string]string{
 	"app.com.pk": "state-media", "radio.gov.pk": "state-media",
 	"ptv.com.pk": "state-media", "ptvnews.tv": "state-media",
 	"thenews.com.pk": "jang", "geo.tv": "jang", "jang.com.pk": "jang",
 	"tribune.com.pk": "express", "express.pk": "express", "expressnews.tv": "express",
 	"brecorder.com": "business-recorder", "aaj.tv": "business-recorder",
+	"dawn.com": "dawn", "dawnnews.tv": "dawn",
+	"humenglish.com": "hum", "humnews.pk": "hum",
+	"nation.com.pk": "nawaiwaqt", "nawaiwaqt.com.pk": "nawaiwaqt",
 }
 
 // Family returns the ownership family of a canonical outlet (see families).

@@ -114,3 +114,24 @@ func TestCheckResolvesUnknownSubdomains(t *testing.T) {
 		t.Errorf("Check() = %v, want one duplicate-host problem", errs)
 	}
 }
+
+// Sister outlets are distinct hosts but one family: with an independent
+// third source the entry passes, and with only the sisters it does not.
+func TestCheckSisterOutletsAreOneFamily(t *testing.T) {
+	withIndependent, err := overrides.Parse([]byte(`{"1448-05-01": {"date": "2026-10-13",
+		"sources": ["https://www.dawn.com/1", "https://dawnnews.tv/2", "https://www.nation.com.pk/3"]}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if errs := Check(withIndependent); len(errs) != 0 {
+		t.Errorf("Check() = %v, want no problems", errs)
+	}
+	sistersOnly, err := overrides.Parse([]byte(`{"1448-05-01": {"date": "2026-10-13",
+		"sources": ["https://www.dawn.com/1", "https://dawnnews.tv/2"]}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if errs := Check(sistersOnly); len(errs) != 1 || !strings.Contains(errs[0].Error(), "all sources share one owner") {
+		t.Errorf("Check() = %v, want one shared-owner problem", errs)
+	}
+}
