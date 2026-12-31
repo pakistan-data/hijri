@@ -134,13 +134,24 @@ var (
 	// forecast: "to be observed", "will be spotted", "sighting to be
 	// announced" — modifiers between the auxiliary and the word ("to be
 	// officially observed") and "have" ("would have been observed") do not
-	// change that. Past auxiliaries ("was observed", "has been sighted")
-	// and bare past forms ("moon spotted", "sighting announced") are
-	// outcomes. The anchored form governs the word right after it; the
+	// change that. The progressive "being" governs the same way, with no
+	// auxiliary needed: the search is still on ("moon being observed",
+	// "is being sighted") — unless "after" precedes the "being", which
+	// marks a completed subordinate outcome ("photographed after being
+	// sighted") rather than an unfinished search. Past auxiliaries
+	// ("was observed", "has been sighted") and bare past forms ("moon
+	// spotted", "sighting announced") are outcomes. The anchored forms
+	// govern the word right after them (see futurePassiveBefore); the
 	// in-span form covers the announcement pair, whose auxiliary sits
 	// between the two words.
-	futurePassiveRe       = regexp.MustCompile(`(?i)\b(?:to|will|may|might|can|could|should|would)\s+(?:have\s+)?(?:be|been)\s+(?:\w+\s+){0,2}$`)
-	futurePassiveWithinRe = regexp.MustCompile(`(?i)\b(?:to|will|may|might|can|could|should|would)\s+(?:have\s+)?(?:be|been)\b`)
+	futurePassiveAuxRe = regexp.MustCompile(`(?i)\b(?:to|will|may|might|can|could|should|would)\s+(?:have\s+)?(?:be|been)\s+(?:\w+\s+){0,2}$`)
+	beingBeforeRe      = regexp.MustCompile(`(?i)\bbeing\s+(?:\w+\s+){0,2}$`)
+	// afterBeingRe matches "after" immediately before "being": only then
+	// does it mark a completed subordinate outcome ("after being
+	// sighted"). An "after" earlier in the clause ("After sunset … is
+	// being observed") modifies something else.
+	afterBeingRe          = regexp.MustCompile(`(?i)\bafter\s+$`)
+	futurePassiveWithinRe = regexp.MustCompile(`(?i)\b(?:to|will|may|might|can|could|should|would)\s+(?:have\s+)?(?:be|been)\b|\bbeing\b`)
 	// plannedRe governs an announcement verb into a plan: "Committee to
 	// announce … sighting", "will report", "is to confirm". The
 	// announcement pair states an outcome only when no future auxiliary
@@ -188,9 +199,18 @@ var (
 	// text. normalizeNegations runs first, so stripped filler ("no doubt")
 	// cannot feed the negation.
 	preDecisionRe = regexp.MustCompile(`(?i)\bso\s+far\b|\b(?:not|nowhere|no)\b(?:\W+\w+){0,3}?\W+yet\b`)
-	// A headline opening with "Will"/"Can" asks a question even without a
-	// "?": "Will Shaban moon be sighted in Pakistan today".
-	questionStartRe = regexp.MustCompile(`(?i)^(?:will|can)\b`)
+	// A headline opening with an interrogative auxiliary asks a question
+	// even without a "?": "Will Shaban moon be sighted in Pakistan today",
+	// "Has the Shaban moon been sighted in Pakistan". "How"/"Why" ask
+	// only in inverted question order, auxiliary before the subject
+	// ("How was the Shaban moon sighted"): subject-first forms explain a
+	// stated outcome ("How Pakistan sighted the Shaban moon", "Why the
+	// Shaban moon was not sighted") and are left as evidence. "Once"/
+	// "When" are not questions, but a conditional opening with a
+	// present-tense outcome ("Once Shaban moon is sighted, …") is a
+	// forecast too; past-tense conditionals ("When the moon was sighted,
+	// …") report a decision and are left to conditionalPreview below.
+	questionStartRe = regexp.MustCompile(`(?i)^(?:will|can|has|have|is|are|was|were|did)\b|^(?:how|why)\s+(?:was|were|is|are|did|do|does|has|have|will|would|can|could|should|may|might|get|gets|got|been|being)\b`)
 
 	// "to be sighted tonight" reads as a sighting to outcomeVerbRe, so future-tense
 	// forms are previews too. "could not be sighted" does not match: "not" sits
@@ -217,8 +237,14 @@ var (
 	// Hedges are previews only when no outcome comes before them:
 	// "Shaban moon sighted, Ramadan expected to start March 1" reports a
 	// sighting, "Rajab moon not expected to be visible" and "committee expected
-	// to announce" do not.
-	hedgeRe = regexp.MustCompile(`(?i)\b(?:expected to|likely to)\b`)
+	// to announce" do not. "expected to" / "likely to" are read across the
+	// whole searched text, as before; bare hedges ("likely sighted",
+	// "reportedly sighted", "possibly sighted") hedge the headline outcome
+	// itself and are read in the headline only, so an unrelated hedge in
+	// a summary or body ("Rain is likely in Punjab") cannot veto a
+	// headline that states no outcome word. See hedgedPreview.
+	hedgeRe     = regexp.MustCompile(`(?i)\b(?:expected to|likely to)\b`)
+	bareHedgeRe = regexp.MustCompile(`(?i)\b(?:likely|reportedly|possibly)\b`)
 
 	// forecastRe marks a headline that predicts the sighting instead of
 	// reporting it. "Moon will not be visible, says Suparco" would otherwise
@@ -600,14 +626,23 @@ func plannedBefore(text string, pos int) bool {
 }
 
 // futurePassiveBefore reports whether the word ending at pos is governed by
-// a future or conditional passive auxiliary ("to be observed").
+// a future or conditional passive auxiliary ("to be observed") or by an
+// unfinished progressive "being". A "being" preceded by "after" describes a
+// completed subordinate outcome ("photographed after being sighted") and
+// does not govern, while an auxiliary passive always governs even when an
+// "after" sits further back in the window.
 func futurePassiveBefore(text string, pos int) bool {
 	const lookbehind = 32
 	start := pos - lookbehind
 	if start < 0 {
 		start = 0
 	}
-	return futurePassiveRe.MatchString(text[start:pos])
+	prefix := text[start:pos]
+	if futurePassiveAuxRe.MatchString(prefix) {
+		return true
+	}
+	loc := beingBeforeRe.FindStringIndex(prefix)
+	return loc != nil && !afterBeingRe.MatchString(prefix[:loc[0]])
 }
 
 // normalizeNegations expands the negative contractions that carry "not"
@@ -789,10 +824,120 @@ const (
 	reasonPrivate    = "private-committee" // Popalzai / Qasim Ali Khan
 	reasonZonal      = "zonal"             // the headline names a zonal body, not the central committee
 	reasonCityScoped = "city-scoped"       // a headline scoped to a city or city committee, not the central announcement
-	reasonPreview    = "preview"           // if/whether, "?", "expected to", "to be sighted", meeting/date plans, forecasts, expert-quoted predictions, disputes and denials, contested or undecided reports, "not … yet", "so far", leading Will/Can questions
+	reasonPreview    = "preview"           // if/whether, "?", "expected to", "to be sighted", meeting/date plans, forecasts, expert-quoted predictions, disputes and denials, contested or undecided reports, "not … yet", "so far", leading interrogative questions, present-tense Once/When conditionals
 	reasonNoKeyword  = "no-keyword"        // no moon/sighting/hilal word
 	reasonNoContext  = "no-month-or-hilal" // names neither the watched month nor Ruet/Hilal
 )
+
+// conditionalPreview reports whether a headline opening with "Once" or
+// "When" states the outcome in the present ("Once Shaban moon is sighted,
+// Pakistan will mark Shab-e-Barat"), which forecasts the decision rather
+// than reporting it. A completed outcome reports a decision that already
+// happened and is not a preview, in either tense form: a past auxiliary
+// ("When Shaban moon was sighted, committee announced …") or an active
+// past verb ("When Pakistan sighted the Rajab moon, …"). Only a present
+// auxiliary (or a present announcement verb before the "sighting" noun)
+// before the outcome forecasts it. The first clause alone is read, so a
+// later clause about another subject cannot turn a present-tense
+// conditional into a report or vice versa; a bare "sighting" noun with no
+// outcome verb is not judged on its own.
+func conditionalPreview(title string) bool {
+	if !conditionalStartRe.MatchString(title) {
+		return false
+	}
+	clauses := clauseRe.Split(title, -1)
+	if len(clauses) == 0 {
+		return false
+	}
+	clause := clauses[0]
+	if loc := outcomeVerbRe.FindStringIndex(clause); loc != nil {
+		return presentAuxRe.MatchString(clause[:loc[0]])
+	}
+	loc := outcomeWordRe.FindStringIndex(clause)
+	if loc == nil || pastAuxRe.MatchString(clause[:loc[0]]) {
+		return false
+	}
+	return presentAuxRe.MatchString(clause[:loc[0]]) || presentAnnouncementRe.MatchString(clause[:loc[0]])
+}
+
+var (
+	// presentAuxRe finds a present-tense auxiliary governing an outcome
+	// word ("is sighted", "is being sighted", "gets sighted").
+	presentAuxRe = regexp.MustCompile(`(?i)\b(?:is|are|being|gets?)\b`)
+	// presentAnnouncementRe finds a present-tense announcement verb
+	// governing the "sighting" noun ("committee announces … sighting").
+	presentAnnouncementRe = regexp.MustCompile(`(?i)\bannounces?\b`)
+)
+
+var conditionalStartRe = regexp.MustCompile(`(?i)^(?:once|when)\b`)
+
+// progressiveOutcomeRe matches an unfinished progressive outcome: "being"
+// directly governing an outcome word or an announcement. The "after"
+// exemption in futurePassiveBefore keeps completed subordinate forms
+// ("photographed after being sighted") as outcomes; progressivePreview
+// applies the same exemption clause-wise.
+var progressiveOutcomeRe = regexp.MustCompile(`(?i)\bbeing\s+(?:\w+\s+){0,2}?(?:sighted|spotted|observed|announced|seen|visible)\b`)
+
+// moonWordRe names the moon or crescent, the subject a progressive
+// outcome is about (as opposed to a holiday or other event).
+var moonWordRe = regexp.MustCompile(`(?i)\b(?:moon|crescent)\b`)
+
+// progressiveClauseRelevant reports whether a progressive clause is about
+// the watched outcome: it names the watched month, Ruet/Hilal, or the
+// moon/crescent (or, for an Eid month, "Eid moon"). A progressive about
+// another event ("Shab-e-Meraj being observed") must not veto a completed
+// outcome stated elsewhere in the headline.
+func progressiveClauseRelevant(clause string, monthRe *regexp.Regexp, eidFallback bool) bool {
+	if hilalRe.MatchString(clause) || moonWordRe.MatchString(clause) {
+		return true
+	}
+	normalized := apostrophes.Replace(clause)
+	return (monthRe != nil && monthRe.MatchString(normalized)) ||
+		(eidFallback && eidMoonRe.MatchString(normalized))
+}
+
+// progressivePreview reports whether the headline states an unfinished
+// progressive outcome about the watched month. Direction alone would not
+// reject such an item: a headline with no direction falls back to the
+// summary, whose direction and date could then support an agreement the
+// headline never stated. The headline gate closes that fallback. "After
+// being …" constructions are completed outcomes and pass.
+//
+// A subjectless continuation carries the previous clause's subject:
+// "Rajab moon: being observed across Pakistan" is about the moon even
+// though the progressive clause repeats no subject. The subject is
+// inherited only while no earlier clause has stated an outcome — once
+// the headline has stated one, the summary fallback is already closed —
+// and never across a clause that names a separate event
+// ("Shab-e-Meraj being observed"), whose "being" is not at the clause
+// start.
+func progressivePreview(title string, monthRe *regexp.Regexp, eidFallback bool) bool {
+	prevUndecidedSubject := false
+	statedOutcome := false
+	for _, clause := range clauseRe.Split(title, -1) {
+		relevant := progressiveClauseRelevant(clause, monthRe, eidFallback)
+		// Once an outcome is stated, only a clause that names the moon
+		// or crescent itself still vetoes; a month-only clause
+		// ("first Rajab being observed") cannot undo it.
+		vetoes := relevant && (!statedOutcome || moonWordRe.MatchString(clause) || hilalRe.MatchString(clause))
+		for _, m := range progressiveOutcomeRe.FindAllStringIndex(clause, -1) {
+			if vetoes || (prevUndecidedSubject && !statedOutcome && strings.TrimSpace(clause[:m[0]]) == "") {
+				if !afterBeingRe.MatchString(clause[:m[0]]) {
+					return true
+				}
+			}
+		}
+		// The completed-outcome state is sticky: an intervening
+		// relevant-but-undecided clause ("crescent over Karachi")
+		// must not re-enable inheritance after an earlier clause
+		// already stated the outcome.
+		if sightingDirectionForMonth(clause, monthRe) != dirUnknown {
+			statedOutcome = true
+		}
+		prevUndecidedSubject = relevant && !statedOutcome
+	}
+	return false
+}
 
 // expertForecast reports whether the headline is a forecast rather than the
 // committee's decision: it quotes forecasters, or says the moon is visible or
@@ -826,9 +971,19 @@ func expertForecast(title string) bool {
 // without the headline having stated an outcome before the hedge.
 // text starts with title, so an index into one is an index into the other. The
 // outcome must end before the hedge: "moon not expected to be visible" states
-// "not ... visible" across the hedge and stays a preview.
+// "not ... visible" across the hedge and stays a preview. Bare hedges
+// ("likely", "reportedly", "possibly") are read in the headline only, and
+// only when the hedge governs the headline's outcome: a bare hedge in a
+// summary or body is about something else, and a headline hedge can
+// qualify an earlier, unrelated event ("Shab-e-Meraj likely on January 28
+// as Rajab moon sighted") instead of the sighting.
 func hedgedPreview(title, text string) bool {
-	h := hedgeRe.FindStringIndex(text)
+	return hedgedBefore(title, hedgeRe.FindStringIndex(text)) || bareHedgedPreview(title)
+}
+
+// hedgedBefore reports whether a hedge at h precedes any outcome stated
+// in the headline (or the headline states no outcome at all).
+func hedgedBefore(title string, h []int) bool {
 	if h == nil {
 		return false
 	}
@@ -837,6 +992,32 @@ func hedgedPreview(title, text string) bool {
 		m = outcomeWordRe.FindStringIndex(title)
 	}
 	return m == nil || m[1] > h[0]
+}
+
+// bareHedgedPreview reports whether a bare hedge in the headline governs
+// the headline's outcome. Word order alone is not enough: the hedge must
+// sit in the same clause as the outcome and close to it, so a hedge that
+// qualifies an unrelated holiday date does not veto a completed sighting.
+func bareHedgedPreview(title string) bool {
+	for _, h := range bareHedgeRe.FindAllStringIndex(title, -1) {
+		m := notSightedRe.FindStringIndex(title)
+		if m == nil {
+			m = outcomeWordRe.FindStringIndex(title)
+		}
+		if m == nil {
+			return true // a hedge, and no outcome stated at all
+		}
+		if m[1] <= h[0] {
+			continue // the outcome is stated before this hedge
+		}
+		if len(clauseRe.FindAllStringIndex(title[:h[0]], -1)) != len(clauseRe.FindAllStringIndex(title[:m[0]], -1)) {
+			continue // the hedge and the outcome are in different clauses
+		}
+		if len(strings.Fields(title[h[1]:m[0]])) <= 4 {
+			return true
+		}
+	}
+	return false
 }
 
 // meetingPreview reports whether meeting-time wording marks the item as a
@@ -1044,6 +1225,9 @@ func usableBody(title, body string, monthRe *regexp.Regexp) string {
 	stated := sightingDirection(title) != dirUnknown
 	var kept []string
 	for _, s := range splitSentences(body) {
+		// A bare hedge alone ("Rain is likely") is cut at sentence level
+		// by hedgedPreview below, not a reason to discard the whole
+		// body; "expected to" / "likely to" keep the whole-body discard.
 		if !stated && (tentativeRe.MatchString(s) || hedgeRe.MatchString(s) || meetingTimeRe.MatchString(s)) {
 			return ""
 		}
@@ -1145,7 +1329,7 @@ func screenAll(item Item, monthRe *regexp.Regexp, month int) (title, text string
 	if tentativeTitleRe.MatchString(title) || strings.Contains(title, "?") || tentativeRe.MatchString(text) || meetingPreview(title, text) ||
 		meetingPlanPreview(title, monthRe, eidFallback) ||
 		anyRelevantClause(forecastRe, norm, monthRe, eidFallback, false) || anyRelevantClause(disputeRe, title, monthRe, eidFallback, true) || preDecisionRe.MatchString(norm) ||
-		questionStartRe.MatchString(title) || expertForecast(title) || hedgedPreview(title, text) {
+		progressivePreview(title, monthRe, eidFallback) || questionStartRe.MatchString(title) || conditionalPreview(title) || expertForecast(title) || hedgedPreview(title, text) {
 		add(reasonPreview)
 	}
 	dir := sightingDirection(title)

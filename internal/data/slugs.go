@@ -84,9 +84,16 @@ func CheckSourceSlugs(s *overrides.Set, reviews SourceReviews) []error {
 // slugDirection guesses from a URL slug whether it reports a sighting:
 // +1 sighted, -1 not sighted, 0 unknown. The stems match truncated slugs
 // too ("not-sigh", "moon-sighting"), and negations are checked first
-// because "no-sighting" contains "sighting".
+// because "no-sighting" contains "sighting". Progressive phrases
+// ("being-sighted", "being-observed") are the search still on, not an
+// outcome, so they are stripped first: a slug that states an outcome
+// independently of one ("moon-sighted-after-being-observed") still
+// reports it, while a slug with only a progressive phrase states no
+// direction. (CheckPreviewSlugs flags such URLs as previews.)
+var progressiveSlugRe = regexp.MustCompile(`(?i)being-(?:sight|observ|spot|seen|visible)\w*`)
+
 func slugDirection(path string) int {
-	p := strings.ToLower(path)
+	p := progressiveSlugRe.ReplaceAllString(strings.ToLower(path), "")
 	switch {
 	case strings.Contains(p, "not-sigh") || strings.Contains(p, "no-sight"):
 		return -1
@@ -100,7 +107,8 @@ func slugDirection(path string) int {
 // meeting rather than a report of its outcome: "meeting underway", "meets
 // today", "meets on Friday", "convening", "to meet", "will meet". A bare
 // "meets" is not enough — "meets and announces" reports an outcome.
-var previewSlugRe = regexp.MustCompile(`(?i)meeting|underway|meets-for|meets-(?:today|tonight|tomorrow|on)(?:[-/]|$)|convenes-(?:today|tonight|tomorrow|on)(?:[-/]|$)|convening|to-meet|will-meet`)
+// "being-sighted" / "being-observed" is the search still on, not an outcome.
+var previewSlugRe = regexp.MustCompile(`(?i)meeting|underway|meets-for|meets-(?:today|tonight|tomorrow|on)(?:[-/]|$)|convenes-(?:today|tonight|tomorrow|on)(?:[-/]|$)|convening|to-meet|will-meet|being-(?:sight|observ|spot)\w*|being-(?:seen|visible)`)
 
 // CheckPreviewSlugs reports sources whose URL reads like a preview of the
 // committee meeting ("meeting underway", "to meet", "will meet") rather than a

@@ -110,10 +110,15 @@ has the announcement verb act directly on the month; a day the clause
 names does not lift the gate. A plan noun used as context does not make a
 plan either: "after Ruet session Rajab moon sighting confirmed" reports
 the confirmation, while "meeting for Rajab moon sighting announced" ties
-the month to the plan with a preposition and stays a plan), uses "expected to" or
-"likely to" before any stated outcome, or reports the search as still on
-("not sighted yet", "so far", a headline that opens with "Will"/"Can" even
-without a question mark). A headline that reads like a forecast
+the month to the plan with a preposition and stays a plan), uses "expected to",
+"likely to", or a bare hedge ("likely", "reportedly", "possibly") before any
+stated outcome, or reports the search as still on ("not sighted yet",
+"so far", the progressive "being observed" / "being sighted" — including
+"sighting being announced" — a headline that opens with an interrogative
+("Will", "Can", "Has", "Is", "How", …) even without a question mark, or a
+present-tense "Once"/"When" conditional ("Once Shaban moon is sighted, …";
+a past-tense "When the moon was sighted, …" reports a decision and still
+counts). A headline that reads like a forecast
 (SUPARCO, the Met Office or PMD, "predicts", "chances", "unlikely", "will not
 be visible") is a preview too, even if it also reports the outcome.
     "Will be observed" counts as a forecast only when the moon, crescent or

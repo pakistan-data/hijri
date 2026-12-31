@@ -115,6 +115,10 @@ func TestInvariantSightedFormsAgree(t *testing.T) {
 		"Rajab moon was seen in Pakistan",
 		"Rajab moon has been visible in Pakistan",
 		"Rajab moon sighting announced in Pakistan",
+		// "After being …" is a completed subordinate outcome, not an
+		// unfinished progressive search.
+		"Rajab moon photographed after being sighted in Pakistan",
+		"Rajab moon photographed after being observed in Pakistan",
 	} {
 		invariantSighting(t, title, "", invariantLink, d11)
 	}
@@ -148,11 +152,133 @@ func TestInvariantUnstatedOutcomesStateNoDirection(t *testing.T) {
 		"Rajab moon sighting to be announced in Pakistan",
 		"Committee will announce Rajab moon sighting in Pakistan",
 		"No evidence of a Rajab moon sighting in Pakistan",
+		// The progressive "being" governs like a future passive: the
+		// search is still on, including inside the announcement pair.
+		"Rajab moon being observed in Pakistan",
+		"Rajab moon being sighted in Pakistan",
+		"Rajab moon is being observed in Pakistan",
+		"Rajab moon sighting being announced in Pakistan",
 		// rejected as a preview: "to be sighted" is tentative wording
 		"Rajab moon fails to be sighted in Pakistan",
 	} {
 		invariantNoSighting(t, title, "", invariantLink)
 	}
+}
+
+// Headlines that ask rather than tell are previews even without a "?",
+// and a present-tense "Once"/"When" conditional forecasts the decision.
+// A past-tense conditional reports it, and stays evidence.
+func TestInvariantQuestionAndConditionalHeadlines(t *testing.T) {
+	for _, title := range []string{
+		"Has the Rajab moon been sighted in Pakistan",
+		"Have the Rajab moon been sighted in Pakistan",
+		"Is the Rajab moon sighted in Pakistan",
+		"Are Rajab moon sightings reported in Pakistan",
+		"Was the Rajab moon sighted in Pakistan",
+		"Did the Rajab moon get sighted in Pakistan",
+		"How was the Rajab moon sighted in Pakistan",
+		"Why was the Rajab moon sighted in Pakistan",
+		"Once Rajab moon is sighted, Pakistan will mark Shab-e-Meraj",
+		"When Rajab moon is sighted, Pakistan will mark Shab-e-Meraj",
+		"Once Rajab moon is being sighted, Pakistan will mark Shab-e-Meraj",
+	} {
+		invariantNoSighting(t, title, "", invariantLink)
+	}
+	for _, title := range []string{
+		"When Rajab moon was sighted, committee announced first Rajab on December 11",
+		"Once Rajab moon was sighted, committee announced first Rajab on December 11",
+		// Active past tense reports the same completed outcome.
+		"When Pakistan sighted the Rajab moon, committee announced first Rajab on December 11",
+	} {
+		invariantSighting(t, title, "", invariantLink, d11)
+	}
+	// Subject-first "How"/"Why" explain a stated outcome; only inverted
+	// question order (auxiliary before the subject) asks.
+	invariantSighting(t, "How Pakistan sighted the Rajab moon", "", invariantLink, d11)
+	invariantSighting(t, "Why Pakistan announced the Rajab moon sighting", "", invariantLink, d11)
+	invariantSighting(t, "Why the Rajab moon was not sighted in Pakistan", "", invariantLink, d12)
+}
+
+// An unfinished progressive headline is a preview, so a dated summary
+// cannot supply the direction and date it never stated: the item must
+// not support an agreement. Completed "after being …" headlines are
+// not previews and keep their direction (see TestInvariantSightedFormsAgree).
+func TestInvariantProgressiveHeadlineWithSummary(t *testing.T) {
+	for _, title := range []string{
+		"Rajab moon being observed across Pakistan today",
+		"Rajab moon being sighted in Pakistan",
+		"Rajab moon being seen in Pakistan",
+		"Rajab moon being visible in Pakistan",
+		"Rajab moon sighting being announced in Pakistan",
+		// "After" modifies "sunset", not "being observed": unfinished.
+		"After sunset the Rajab moon is being observed in Pakistan",
+		// A subjectless continuation carries the previous clause's
+		// subject: the moon is still being searched for.
+		"Rajab moon: being observed across Pakistan",
+		"Rajab moon, being observed across Pakistan",
+		"Rajab moon – being observed across Pakistan",
+	} {
+		invariantNoSighting(t, title, "Rajab moon not sighted in Pakistan, first Rajab December 12", invariantLink)
+		invariantNoSighting(t, title, "Rajab moon sighted in Pakistan, first Rajab December 11", invariantLink)
+	}
+	// A progressive about another event does not veto a completed outcome.
+	invariantSighting(t, "Rajab moon sighted in Pakistan, Shab-e-Meraj being observed on January 28", "", invariantLink, d11)
+	invariantSighting(t, "Rajab moon not sighted in Pakistan, Shab-e-Meraj being observed on January 28", "", invariantLink, d12)
+	// Neither does a subjectless continuation once the headline has
+	// stated the outcome: the summary fallback is already closed.
+	invariantSighting(t, "Rajab moon sighted in Pakistan, being observed on January 28", "", invariantLink, d11)
+	// The completed-outcome state is sticky across an intervening
+	// relevant-but-undecided clause.
+	invariantSighting(t, "Rajab moon sighted in Pakistan; crescent over Karachi: being observed by residents", "", invariantLink, d11)
+	invariantSighting(t, "Rajab moon not sighted in Pakistan; crescent over Karachi: being observed by residents", "", invariantLink, d12)
+	// A month-only progressive clause cannot veto a stated outcome,
+	// but one that names the moon itself still does.
+	invariantSighting(t, "Rajab moon sighted in Pakistan, first Rajab being observed on December 11", "", invariantLink, d11)
+	invariantNoSighting(t, "Rajab moon sighted in Pakistan, Rajab moon being observed on December 11", "", invariantLink)
+	// "After being …" is not a preview, even when the outcome word is
+	// "seen" and states no direction on its own.
+	if _, _, _, reason := screen(Item{Publisher: "a", Title: "Rajab moon photographed after being seen in Pakistan", Link: invariantLink}, monthRegexp(7), 7); reason != "" {
+		t.Errorf("after-being-seen: reason = %q, want \"\" (not a preview)", reason)
+	}
+}
+
+// Bare hedges govern only the headline: an unrelated hedge in a summary
+// or body does not veto a headline that states no outcome word, and a
+// bare hedge governing the headline outcome still rejects it.
+func TestInvariantBareHedgeOutsideHeadline(t *testing.T) {
+	invariantSighting(t, "Rajab moon first day December 11", "Rain is likely in Punjab.", invariantLink, d11)
+	// The body supplies the decision under a headline that states none:
+	// an unrelated bare hedge in a later sentence is cut at sentence
+	// level, and the sighting survives with or without it.
+	for _, body := range []string{
+		"Rajab moon sighted in Pakistan, first Rajab December 11.",
+		"Rajab moon sighted in Pakistan, first Rajab December 11. Rain is likely in Punjab.",
+	} {
+		it := Item{Publisher: "a", Title: "Rajab moon announcement in Pakistan", Link: invariantLink, Body: body}
+		if got := Extract([]Item{it}, decCands, rajab); len(got) != 1 || got[0].Candidate != d11 {
+			t.Errorf("body %q: got %+v, want one sighting for %s", body, got, d11)
+		}
+	}
+	invariantNoSighting(t, "Rajab moon likely sighted in Pakistan", "", invariantLink)
+}
+
+// Bare hedges before the outcome are previews, like "likely to" and
+// "expected to"; a hedge after a stated outcome does not veto it.
+func TestInvariantBareHedges(t *testing.T) {
+	for _, title := range []string{
+		"Rajab moon likely sighted in Pakistan",
+		"Rajab moon reportedly sighted in Pakistan",
+		"Rajab moon possibly sighted in Pakistan",
+		"Rajab moon likely to have been sighted in Pakistan",
+	} {
+		invariantNoSighting(t, title, "", invariantLink)
+	}
+	invariantSighting(t, "Rajab moon sighted in Pakistan, first Rajab reportedly on December 11", "", invariantLink, d11)
+	// A bare hedge that qualifies an unrelated holiday date, not the
+	// sighting, does not veto a completed outcome.
+	invariantSighting(t, "Shab-e-Meraj likely on January 28 as Rajab moon sighted in Pakistan", "", invariantLink, d11)
+	invariantSighting(t, "Shab-e-Meraj likely on January 28, Rajab moon not sighted in Pakistan", "", invariantLink, d12)
+	invariantSighting(t, "Rain likely, Rajab moon sighted in Pakistan", "", invariantLink, d11)
 }
 
 // "No doubt", "no dispute" and friends are intensifiers, not denials

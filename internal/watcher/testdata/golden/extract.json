@@ -1241,7 +1241,7 @@
     },
     {
       "name": "preview-meets-on-date",
-      "note": "\"Meets on \u003cdate\u003e\" announces the meeting, not the sighting.",
+      "note": "\"Meets on <date>\" announces the meeting, not the sighting.",
       "watched_month": "1448-07",
       "candidates": [
         {
@@ -2227,7 +2227,7 @@
       "item": {
         "publisher": "Dawn",
         "title": "Pakistan news roundup",
-        "summary": "\u003col\u003e\u003cli\u003eRajab moon sighted, first day December 11\u003c/li\u003e\u003c/ol\u003e",
+        "summary": "<ol><li>Rajab moon sighted, first day December 11</li></ol>",
         "link": "https://news.google.com/rss/articles/x"
       },
       "want": {
@@ -2352,11 +2352,11 @@
       ],
       "item": {
         "publisher": "a.example",
-        "title": "Rajab moon wasn’t sighted in Pakistan",
+        "title": "Rajab moon wasn\u2019t sighted in Pakistan",
         "link": "https://a.example/1"
       },
       "want": {
-        "title": "Rajab moon wasn’t sighted in Pakistan",
+        "title": "Rajab moon wasn\u2019t sighted in Pakistan",
         "mentioned_month": true,
         "reason": "",
         "sightings": [
@@ -2550,11 +2550,11 @@
       ],
       "item": {
         "publisher": "a.example",
-        "title": "Sha’ban moon sighted in Pakistan",
+        "title": "Sha\u2019ban moon sighted in Pakistan",
         "link": "https://a.example/1"
       },
       "want": {
-        "title": "Sha’ban moon sighted in Pakistan",
+        "title": "Sha\u2019ban moon sighted in Pakistan",
         "mentioned_month": true,
         "reason": "",
         "sightings": [
@@ -2583,11 +2583,11 @@
       ],
       "item": {
         "publisher": "a.example",
-        "title": "Sha‘ban moon sighted in Pakistan",
+        "title": "Sha\u2018ban moon sighted in Pakistan",
         "link": "https://a.example/1"
       },
       "want": {
-        "title": "Sha‘ban moon sighted in Pakistan",
+        "title": "Sha\u2018ban moon sighted in Pakistan",
         "mentioned_month": true,
         "reason": "",
         "sightings": [
@@ -2880,7 +2880,7 @@
       ],
       "item": {
         "publisher": "a.example",
-        "title": "\u003cb\u003eRajab\u003c/b\u003e moon sighted in Pakistan",
+        "title": "<b>Rajab</b> moon sighted in Pakistan",
         "link": "https://a.example/1"
       },
       "want": {
@@ -2913,11 +2913,11 @@
       ],
       "item": {
         "publisher": "a.example",
-        "title": "Rajab \u0026amp; moon sighted in Pakistan",
+        "title": "Rajab &amp; moon sighted in Pakistan",
         "link": "https://a.example/1"
       },
       "want": {
-        "title": "Rajab \u0026 moon sighted in Pakistan",
+        "title": "Rajab & moon sighted in Pakistan",
         "mentioned_month": true,
         "reason": "",
         "sightings": [
@@ -4464,7 +4464,7 @@
     },
     {
       "name": "no-report-received-wait",
-      "note": "Nothing heard yet: \"no report … received\" reports the wait, not the decision.",
+      "note": "Nothing heard yet: \"no report \u2026 received\" reports the wait, not the decision.",
       "watched_month": "1448-08",
       "candidates": [
         {
@@ -5136,6 +5136,332 @@
             "matched_str": "direction only: sighted",
             "direction": "sighted",
             "rule": "direction-only"
+          }
+        ]
+      }
+    },
+    {
+      "name": "being-observed-states-no-direction",
+      "note": "\"Being observed\" is the search still on, not a sighting: no direction is stated.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon being observed across Pakistan today",
+        "link": "https://a.example/being-observed-states-no-direction"
+      },
+      "want": {
+        "title": "Shaban moon being observed across Pakistan today",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "being-sighted-states-no-direction",
+      "note": "The progressive \"being sighted\" states no outcome.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon being sighted in Pakistan",
+        "link": "https://a.example/being-sighted-states-no-direction"
+      },
+      "want": {
+        "title": "Shaban moon being sighted in Pakistan",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "sighting-being-announced-states-no-direction",
+      "note": "\"Sighting being announced\" is progressive: the announcement pair states no outcome.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon sighting being announced in Pakistan",
+        "link": "https://a.example/sighting-being-announced-states-no-direction"
+      },
+      "want": {
+        "title": "Shaban moon sighting being announced in Pakistan",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-once-is-sighted",
+      "note": "A present-tense \"Once\" conditional forecasts the decision.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Once Shaban moon is sighted, Pakistan will mark Shab-e-Barat",
+        "link": "https://a.example/preview-once-is-sighted"
+      },
+      "want": {
+        "title": "Once Shaban moon is sighted, Pakistan will mark Shab-e-Barat",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-when-is-sighted",
+      "note": "A present-tense \"When\" conditional forecasts the decision.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "When Shaban moon is sighted, Pakistan will mark Shab-e-Barat",
+        "link": "https://a.example/preview-when-is-sighted"
+      },
+      "want": {
+        "title": "When Shaban moon is sighted, Pakistan will mark Shab-e-Barat",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-question-has-no-mark",
+      "note": "A headline opening with \"Has\" asks a question even without a \"?\".",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Has the Shaban moon been sighted in Pakistan",
+        "link": "https://a.example/preview-question-has-no-mark"
+      },
+      "want": {
+        "title": "Has the Shaban moon been sighted in Pakistan",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-question-is-no-mark",
+      "note": "A headline opening with \"Is\" asks a question even without a \"?\".",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Is the Shaban moon sighted in Pakistan",
+        "link": "https://a.example/preview-question-is-no-mark"
+      },
+      "want": {
+        "title": "Is the Shaban moon sighted in Pakistan",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-hedge-likely",
+      "note": "A bare hedge before the outcome is a preview.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon likely sighted in Pakistan",
+        "link": "https://a.example/preview-hedge-likely"
+      },
+      "want": {
+        "title": "Shaban moon likely sighted in Pakistan",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-hedge-reportedly",
+      "note": "\"Reportedly\" before the outcome is a preview.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon reportedly sighted in Pakistan",
+        "link": "https://a.example/preview-hedge-reportedly"
+      },
+      "want": {
+        "title": "Shaban moon reportedly sighted in Pakistan",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "preview-hedge-possibly",
+      "note": "A bare hedge before the outcome is a preview.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon possibly sighted in Pakistan",
+        "link": "https://a.example/preview-hedge-possibly"
+      },
+      "want": {
+        "title": "Shaban moon possibly sighted in Pakistan",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "keep-when-was-sighted",
+      "note": "A past-tense \"When\" conditional reports a decision that already happened.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "When Shaban moon was sighted, committee announced first Shaban on January 9",
+        "link": "https://a.example/keep-when-was-sighted"
+      },
+      "want": {
+        "title": "When Shaban moon was sighted, committee announced first Shaban on January 9",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2027-01-09",
+            "matched_str": "January 9",
+            "direction": "sighted",
+            "rule": "explicit-date"
+          }
+        ]
+      }
+    },
+    {
+      "name": "keep-once-was-sighted",
+      "note": "A past-tense \"Once\" conditional reports a decision that already happened.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Once Shaban moon was sighted, committee announced first Shaban on January 9",
+        "link": "https://a.example/keep-once-was-sighted"
+      },
+      "want": {
+        "title": "Once Shaban moon was sighted, committee announced first Shaban on January 9",
+        "mentioned_month": true,
+        "reason": "",
+        "sightings": [
+          {
+            "candidate": "2027-01-09",
+            "matched_str": "January 9",
+            "direction": "sighted",
+            "rule": "explicit-date"
           }
         ]
       }
