@@ -166,7 +166,10 @@ jobs:
                       fi
                     fi
                     marker="<!-- watcher-date-mismatch $current -->"
-                    if ! gh pr view "$num" --json comments --jq '.comments[].body' | grep -qF "$marker"; then
+                    # Capture first: `grep -q` in a pipe under pipefail can
+                    # report failure when gh dies on SIGPIPE mid-stream.
+                    comments=$(gh pr view "$num" --json comments --jq '.comments[].body')
+                    if ! grep -qF "$marker" <<<"$comments"; then
                       gh pr comment "$num" --body "$(printf '%s\n\n%s\n%s\n' \
                         "$marker" \
                         "The watcher now agrees on a different date for \`$MONTH\`: \`$current\`. This proposal adds \`$proposed\`." \
@@ -253,6 +256,8 @@ jobs:
           env -u GH_TOKEN go test ./... > go-test-output.txt 2>&1 || go_rc=$?
           cat go-test-output.txt
           if [ "$go_rc" -ne 0 ]; then
+            # Single quotes are deliberate: backticks stay literal markdown.
+            # shellcheck disable=SC2016
             printf '\n%s\n' '> **Check before merging: tests failed.** Run `go test ./...` on this branch to see why. If it names a source URL, open the article: when it confirms the date, record the URL and the reason in `internal/data/source_reviews.json`; otherwise replace the source. Mark the pull request ready once CI is green.' >> pr-body.md
             # When a failing check names a source URL — the data tests do —
             # suggest the source_reviews.json entry: the map the check
@@ -274,6 +279,8 @@ jobs:
             )
             if [ -n "$suggestions" ]; then
               {
+                # Single quotes are deliberate: backticks stay literal markdown.
+                # shellcheck disable=SC2016
                 printf '\n%s\n' '> The failing checks name these source URLs. If an article confirms the date, add the entry to the matching map of `internal/data/source_reviews.json` — a suggestion only; verify the article before merging:'
                 printf '\n%s\n' '> ```json'
                 printf '%s\n' "$suggestions" | jq -Rn --arg month "$MONTH" '
@@ -408,7 +415,10 @@ jobs:
               fi
               # Comment once per month, after the draft hold.
               marker="<!-- watcher-conflict $MONTH -->"
-              if ! gh pr view "$num" --json comments --jq '.comments[].body' | grep -qF "$marker"; then
+              # Capture first: `grep -q` in a pipe under pipefail can
+              # report failure when gh dies on SIGPIPE mid-stream.
+              comments=$(gh pr view "$num" --json comments --jq '.comments[].body')
+              if ! grep -qF "$marker" <<<"$comments"; then
                 gh pr comment "$num" --body "$(printf '%s\n\n%s\n%s\n' \
                   "$marker" \
                   "The watcher now sees a conflict for \`$MONTH\`: independent publishers disagree about the date, so this proposal's date cannot be trusted until the disagreement is resolved." \
@@ -458,7 +468,10 @@ jobs:
             echo "Issue #$num ($state) already covers this."
             if [ "$state" = closed ]; then
               marker="<!-- watcher-degraded $MONTH $(date -u +%F) -->"
-              if ! gh issue view "$num" --json comments --jq '.comments[].body' | grep -qF "$marker"; then
+              # Capture first: `grep -q` in a pipe under pipefail can
+              # report failure when gh dies on SIGPIPE mid-stream.
+              comments=$(gh issue view "$num" --json comments --jq '.comments[].body')
+              if ! grep -qF "$marker" <<<"$comments"; then
                 gh issue comment "$num" --body "$(printf '%s\n\n%s\n' \
                   "$marker" \
                   "The watcher is still degraded for \`$MONTH\`: fewer than two fresh publishers, so nothing is proposed. The issue was closed, but the run is still degraded — see the \`watcher-run\` artifact of [this run]($RUN_URL).")"
