@@ -312,6 +312,11 @@ func (w *Watcher) Run(ctx context.Context, set *overrides.Set, now time.Time) (*
 func distinctPublishers(items []Item) int {
 	seen := make(map[string]struct{})
 	for _, it := range items {
+		// As in ResolveAgreement, a Google News item with a name-only
+		// publisher label must not inflate the degraded check.
+		if unrecognisedGooglePublisher(it.Publisher, it.Link) {
+			continue
+		}
 		if pub := PublisherFamily(it.Publisher); !isAggregator(pub) {
 			seen[pub] = struct{}{}
 		}

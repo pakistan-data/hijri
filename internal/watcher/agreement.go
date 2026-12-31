@@ -65,6 +65,12 @@ func ResolveAgreement(sightings []Sighting) (*Agreement, []date.Date) {
 		if httpsurl.Validate(s.Item.Link) != nil {
 			continue
 		}
+		// A Google News label that does not canonicalise to a domain ("HUM
+		// English") identifies no outlet, so it must not count as a source
+		// independent of the direct feed carrying the same story.
+		if unrecognisedGooglePublisher(s.Item.Publisher, s.Item.Link) {
+			continue
+		}
 		pubs, ok := byDate[s.Candidate]
 		if !ok {
 			pubs = make(map[string]Sighting)
