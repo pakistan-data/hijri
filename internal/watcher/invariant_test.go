@@ -202,10 +202,22 @@ func TestInvariantProgressiveHeadlineWithSummary(t *testing.T) {
 	for _, title := range []string{
 		"Rajab moon being observed across Pakistan today",
 		"Rajab moon being sighted in Pakistan",
+		"Rajab moon being seen in Pakistan",
+		"Rajab moon being visible in Pakistan",
 		"Rajab moon sighting being announced in Pakistan",
+		// "After" modifies "sunset", not "being observed": unfinished.
+		"After sunset the Rajab moon is being observed in Pakistan",
 	} {
 		invariantNoSighting(t, title, "Rajab moon not sighted in Pakistan, first Rajab December 12", invariantLink)
 		invariantNoSighting(t, title, "Rajab moon sighted in Pakistan, first Rajab December 11", invariantLink)
+	}
+	// A progressive about another event does not veto a completed outcome.
+	invariantSighting(t, "Rajab moon sighted in Pakistan, Shab-e-Meraj being observed on January 28", "", invariantLink, d11)
+	invariantSighting(t, "Rajab moon not sighted in Pakistan, Shab-e-Meraj being observed on January 28", "", invariantLink, d12)
+	// "After being …" is not a preview, even when the outcome word is
+	// "seen" and states no direction on its own.
+	if _, _, _, reason := screen(Item{Publisher: "a", Title: "Rajab moon photographed after being seen in Pakistan", Link: invariantLink}, monthRegexp(7), 7); reason != "" {
+		t.Errorf("after-being-seen: reason = %q, want \"\" (not a preview)", reason)
 	}
 }
 
@@ -214,10 +226,17 @@ func TestInvariantProgressiveHeadlineWithSummary(t *testing.T) {
 // bare hedge governing the headline outcome still rejects it.
 func TestInvariantBareHedgeOutsideHeadline(t *testing.T) {
 	invariantSighting(t, "Rajab moon first day December 11", "Rain is likely in Punjab.", invariantLink, d11)
-	it := Item{Publisher: "a", Title: "Rajab moon first day December 11", Link: invariantLink,
-		Body: "Rain is likely in Punjab."}
-	if got := Extract([]Item{it}, decCands, rajab); len(got) != 1 || got[0].Candidate != d11 {
-		t.Errorf("unrelated bare hedge in body: got %+v, want one sighting for %s", got, d11)
+	// The body supplies the decision under a headline that states none:
+	// an unrelated bare hedge in a later sentence is cut at sentence
+	// level, and the sighting survives with or without it.
+	for _, body := range []string{
+		"Rajab moon sighted in Pakistan, first Rajab December 11.",
+		"Rajab moon sighted in Pakistan, first Rajab December 11. Rain is likely in Punjab.",
+	} {
+		it := Item{Publisher: "a", Title: "Rajab moon announcement in Pakistan", Link: invariantLink, Body: body}
+		if got := Extract([]Item{it}, decCands, rajab); len(got) != 1 || got[0].Candidate != d11 {
+			t.Errorf("body %q: got %+v, want one sighting for %s", body, got, d11)
+		}
 	}
 	invariantNoSighting(t, "Rajab moon likely sighted in Pakistan", "", invariantLink)
 }
