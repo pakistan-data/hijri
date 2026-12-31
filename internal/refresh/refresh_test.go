@@ -672,6 +672,10 @@ func TestOnceRefusesFutureAnchor(t *testing.T) {
 		t.Cleanup(srv.Close)
 		r := New(srv.URL, resolver)
 		r.client.Transport = srv.Client().Transport
+		// Pin the refresher to the captured instant so a PKT midnight
+		// crossing between fixture construction and Once cannot move
+		// "tomorrow" under the test.
+		r.now = func() time.Time { return n }
 		return r, resolver
 	}
 
