@@ -91,3 +91,8 @@ changelog:
     # Everything else — commits without a known prefix — lands here.
     - title: Others
       order: 999
+
+release:
+  # Tags carrying a prerelease identifier (v1.0.0-rc1, v1.0.0-beta.1, ...)
+  # publish as GitHub prereleases, not full releases.
+  prerelease: auto
