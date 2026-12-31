@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/pakistan-data/hijri/internal/date"
 	"github.com/pakistan-data/hijri/internal/hijri"
 	"github.com/pakistan-data/hijri/internal/overrides"
 )
@@ -635,6 +636,68 @@ func TestOnceRefusesBackfillBeforeFirstMonth(t *testing.T) {
 	}
 	if string(resolver.Raw()) != string(before) {
 		t.Error("data changed after a refused backfill")
+	}
+}
+
+// A month announced for tomorrow is legitimate; one starting the day
+// after tomorrow is a forecast and must not be served as confirmed.
+// The clock is a fixed UTC instant just past PKT midnight —
+// 2026-12-31 21:00 UTC is 2027-01-01 02:00 in PKT — so the test pins
+// the UTC-to-PKT conversion in tomorrowPKT, not just the day arithmetic:
+// 2027-01-02 is tomorrow in PKT and must be accepted, 2027-01-03 refused.
+func TestOnceRefusesFutureAnchor(t *testing.T) {
+	n := time.Date(2026, 12, 31, 21, 0, 0, 0, time.UTC)
+	tomorrow := date.Date{Year: 2027, Month: 1, Day: 2}
+	build := func(d07 date.Date) (base, remote []byte) {
+		d06, d05 := d07.AddDays(-30), d07.AddDays(-60)
+		base = []byte(fmt.Sprintf(`{
+  "1448-05-01": {"date": "%s", "sources": ["https://a.example/1", "https://b.example/2"]},
+  "1448-06-01": {"date": "%s", "sources": ["https://c.example/3", "https://d.example/4"]}
+}`, d05, d06))
+		remote = []byte(fmt.Sprintf(`{
+  "1448-05-01": {"date": "%s", "sources": ["https://a.example/1", "https://b.example/2"]},
+  "1448-06-01": {"date": "%s", "sources": ["https://c.example/3", "https://d.example/4"]},
+  "1448-07-01": {"date": "%s", "sources": ["https://e.example/5", "https://f.example/6"]}
+}`, d05, d06, d07))
+		return base, remote
+	}
+	run := func(t *testing.T, d07 date.Date) (*Refresher, *hijri.Resolver) {
+		t.Helper()
+		base, remote := build(d07)
+		parsed, err := overrides.Parse(base)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resolver := hijri.NewResolver(parsed, nil)
+		srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = w.Write(remote)
+		}))
+		t.Cleanup(srv.Close)
+		r := New(srv.URL, resolver)
+		r.client.Transport = srv.Client().Transport
+		// Pin the refresher to the fixed UTC instant, unconverted.
+		r.now = func() time.Time { return n }
+		return r, resolver
+	}
+
+	// Tomorrow's day 1 is the latest legitimate start.
+	r, resolver := run(t, tomorrow)
+	if err := r.Once(context.Background()); err != nil {
+		t.Fatalf("an anchor starting tomorrow must be accepted: %v", err)
+	}
+	if l, _ := resolver.Latest(); l.Start.ToJDN() != tomorrow.ToJDN() {
+		t.Errorf("latest start = %s, want %s", l.Start, tomorrow)
+	}
+
+	// The day after tomorrow is a forecast.
+	r, resolver = run(t, tomorrow.AddDays(1))
+	before := resolver.Raw()
+	err := r.Once(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "later than tomorrow") {
+		t.Fatalf("err = %v, want a refusal naming tomorrow", err)
+	}
+	if string(resolver.Raw()) != string(before) {
+		t.Error("data changed after a refused future anchor")
 	}
 }
 
