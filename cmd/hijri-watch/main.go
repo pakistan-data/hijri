@@ -24,6 +24,7 @@ var version = "dev"
 
 func main() {
 	configPath := flag.String("config", "feeds.yaml", "path to feeds.yaml")
+	dataPath := flag.String("data", "", "path to an overrides.json, overriding the embedded data")
 	outPath := flag.String("out", "run.json", "path to write run result")
 	prBodyPath := flag.String("pr-body", "", "write the PR description here when a month start is proposed")
 	nowStr := flag.String("now", "", "override current time (RFC3339), for testing")
@@ -46,7 +47,16 @@ func main() {
 		os.Exit(1)
 	}
 
-	set, err := overrides.Parse(data.OverridesJSON())
+	raw := data.OverridesJSON()
+	if *dataPath != "" {
+		var err error
+		raw, err = os.ReadFile(*dataPath)
+		if err != nil {
+			slog.Error("read overrides", "err", err)
+			os.Exit(1)
+		}
+	}
+	set, err := overrides.Parse(raw)
 	if err != nil {
 		slog.Error("parse overrides", "err", err)
 		os.Exit(1)
