@@ -192,6 +192,11 @@ func TestInvariantQuestionAndConditionalHeadlines(t *testing.T) {
 	} {
 		invariantSighting(t, title, "", invariantLink, d11)
 	}
+	// Subject-first "How"/"Why" explain a stated outcome; only inverted
+	// question order (auxiliary before the subject) asks.
+	invariantSighting(t, "How Pakistan sighted the Rajab moon", "", invariantLink, d11)
+	invariantSighting(t, "Why Pakistan announced the Rajab moon sighting", "", invariantLink, d11)
+	invariantSighting(t, "Why the Rajab moon was not sighted in Pakistan", "", invariantLink, d12)
 }
 
 // An unfinished progressive headline is a preview, so a dated summary
@@ -207,6 +212,11 @@ func TestInvariantProgressiveHeadlineWithSummary(t *testing.T) {
 		"Rajab moon sighting being announced in Pakistan",
 		// "After" modifies "sunset", not "being observed": unfinished.
 		"After sunset the Rajab moon is being observed in Pakistan",
+		// A subjectless continuation carries the previous clause's
+		// subject: the moon is still being searched for.
+		"Rajab moon: being observed across Pakistan",
+		"Rajab moon, being observed across Pakistan",
+		"Rajab moon – being observed across Pakistan",
 	} {
 		invariantNoSighting(t, title, "Rajab moon not sighted in Pakistan, first Rajab December 12", invariantLink)
 		invariantNoSighting(t, title, "Rajab moon sighted in Pakistan, first Rajab December 11", invariantLink)
@@ -214,6 +224,9 @@ func TestInvariantProgressiveHeadlineWithSummary(t *testing.T) {
 	// A progressive about another event does not veto a completed outcome.
 	invariantSighting(t, "Rajab moon sighted in Pakistan, Shab-e-Meraj being observed on January 28", "", invariantLink, d11)
 	invariantSighting(t, "Rajab moon not sighted in Pakistan, Shab-e-Meraj being observed on January 28", "", invariantLink, d12)
+	// Neither does a subjectless continuation once the headline has
+	// stated the outcome: the summary fallback is already closed.
+	invariantSighting(t, "Rajab moon sighted in Pakistan, being observed on January 28", "", invariantLink, d11)
 	// "After being …" is not a preview, even when the outcome word is
 	// "seen" and states no direction on its own.
 	if _, _, _, reason := screen(Item{Publisher: "a", Title: "Rajab moon photographed after being seen in Pakistan", Link: invariantLink}, monthRegexp(7), 7); reason != "" {

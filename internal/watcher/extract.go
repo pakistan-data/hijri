@@ -201,13 +201,16 @@ var (
 	preDecisionRe = regexp.MustCompile(`(?i)\bso\s+far\b|\b(?:not|nowhere|no)\b(?:\W+\w+){0,3}?\W+yet\b`)
 	// A headline opening with an interrogative auxiliary asks a question
 	// even without a "?": "Will Shaban moon be sighted in Pakistan today",
-	// "Has the Shaban moon been sighted in Pakistan". The remaining
-	// interrogatives (how, why) open the same way. "Once"/"When" are not
-	// questions, but a conditional opening with a present-tense outcome
-	// ("Once Shaban moon is sighted, …") is a forecast too; past-tense
-	// conditionals ("When the moon was sighted, …") report a decision and
-	// are left to conditionalPreview below.
-	questionStartRe = regexp.MustCompile(`(?i)^(?:will|can|has|have|is|are|was|were|did|how|why)\b`)
+	// "Has the Shaban moon been sighted in Pakistan". "How"/"Why" ask
+	// only in inverted question order, auxiliary before the subject
+	// ("How was the Shaban moon sighted"): subject-first forms explain a
+	// stated outcome ("How Pakistan sighted the Shaban moon", "Why the
+	// Shaban moon was not sighted") and are left as evidence. "Once"/
+	// "When" are not questions, but a conditional opening with a
+	// present-tense outcome ("Once Shaban moon is sighted, …") is a
+	// forecast too; past-tense conditionals ("When the moon was sighted,
+	// …") report a decision and are left to conditionalPreview below.
+	questionStartRe = regexp.MustCompile(`(?i)^(?:will|can|has|have|is|are|was|were|did)\b|^(?:how|why)\s+(?:was|were|is|are|did|do|does|has|have|will|would|can|could|should|may|might|get|gets|got|been|being)\b`)
 
 	// "to be sighted tonight" reads as a sighting to outcomeVerbRe, so future-tense
 	// forms are previews too. "could not be sighted" does not match: "not" sits
@@ -899,16 +902,27 @@ func progressiveClauseRelevant(clause string, monthRe *regexp.Regexp, eidFallbac
 // summary, whose direction and date could then support an agreement the
 // headline never stated. The headline gate closes that fallback. "After
 // being …" constructions are completed outcomes and pass.
+//
+// A subjectless continuation carries the previous clause's subject:
+// "Rajab moon: being observed across Pakistan" is about the moon even
+// though the progressive clause repeats no subject. The subject is
+// inherited only from a previous clause that names the watched outcome
+// and states no direction of its own — once the headline has stated an
+// outcome, the summary fallback is already closed — and never across a
+// clause that names a separate event ("Shab-e-Meraj being observed"),
+// whose "being" is not at the clause start.
 func progressivePreview(title string, monthRe *regexp.Regexp, eidFallback bool) bool {
+	prevUndecidedSubject := false
 	for _, clause := range clauseRe.Split(title, -1) {
-		if !progressiveClauseRelevant(clause, monthRe, eidFallback) {
-			continue
-		}
+		relevant := progressiveClauseRelevant(clause, monthRe, eidFallback)
 		for _, m := range progressiveOutcomeRe.FindAllStringIndex(clause, -1) {
-			if !afterBeingRe.MatchString(clause[:m[0]]) {
-				return true
+			if relevant || (prevUndecidedSubject && strings.TrimSpace(clause[:m[0]]) == "") {
+				if !afterBeingRe.MatchString(clause[:m[0]]) {
+					return true
+				}
 			}
 		}
+		prevUndecidedSubject = relevant && sightingDirectionForMonth(clause, monthRe) == dirUnknown
 	}
 	return false
 }
