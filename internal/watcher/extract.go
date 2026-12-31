@@ -906,23 +906,31 @@ func progressiveClauseRelevant(clause string, monthRe *regexp.Regexp, eidFallbac
 // A subjectless continuation carries the previous clause's subject:
 // "Rajab moon: being observed across Pakistan" is about the moon even
 // though the progressive clause repeats no subject. The subject is
-// inherited only from a previous clause that names the watched outcome
-// and states no direction of its own — once the headline has stated an
-// outcome, the summary fallback is already closed — and never across a
-// clause that names a separate event ("Shab-e-Meraj being observed"),
-// whose "being" is not at the clause start.
+// inherited only while no earlier clause has stated an outcome — once
+// the headline has stated one, the summary fallback is already closed —
+// and never across a clause that names a separate event
+// ("Shab-e-Meraj being observed"), whose "being" is not at the clause
+// start.
 func progressivePreview(title string, monthRe *regexp.Regexp, eidFallback bool) bool {
 	prevUndecidedSubject := false
+	statedOutcome := false
 	for _, clause := range clauseRe.Split(title, -1) {
 		relevant := progressiveClauseRelevant(clause, monthRe, eidFallback)
 		for _, m := range progressiveOutcomeRe.FindAllStringIndex(clause, -1) {
-			if relevant || (prevUndecidedSubject && strings.TrimSpace(clause[:m[0]]) == "") {
+			if relevant || (prevUndecidedSubject && !statedOutcome && strings.TrimSpace(clause[:m[0]]) == "") {
 				if !afterBeingRe.MatchString(clause[:m[0]]) {
 					return true
 				}
 			}
 		}
-		prevUndecidedSubject = relevant && sightingDirectionForMonth(clause, monthRe) == dirUnknown
+		// The completed-outcome state is sticky: an intervening
+		// relevant-but-undecided clause ("crescent over Karachi")
+		// must not re-enable inheritance after an earlier clause
+		// already stated the outcome.
+		if sightingDirectionForMonth(clause, monthRe) != dirUnknown {
+			statedOutcome = true
+		}
+		prevUndecidedSubject = relevant && !statedOutcome
 	}
 	return false
 }

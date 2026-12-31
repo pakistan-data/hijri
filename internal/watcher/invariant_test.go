@@ -227,6 +227,10 @@ func TestInvariantProgressiveHeadlineWithSummary(t *testing.T) {
 	// Neither does a subjectless continuation once the headline has
 	// stated the outcome: the summary fallback is already closed.
 	invariantSighting(t, "Rajab moon sighted in Pakistan, being observed on January 28", "", invariantLink, d11)
+	// The completed-outcome state is sticky across an intervening
+	// relevant-but-undecided clause.
+	invariantSighting(t, "Rajab moon sighted in Pakistan; crescent over Karachi: being observed by residents", "", invariantLink, d11)
+	invariantSighting(t, "Rajab moon not sighted in Pakistan; crescent over Karachi: being observed by residents", "", invariantLink, d12)
 	// "After being …" is not a preview, even when the outcome word is
 	// "seen" and states no direction on its own.
 	if _, _, _, reason := screen(Item{Publisher: "a", Title: "Rajab moon photographed after being seen in Pakistan", Link: invariantLink}, monthRegexp(7), 7); reason != "" {
