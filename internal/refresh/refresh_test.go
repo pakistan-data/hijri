@@ -641,10 +641,13 @@ func TestOnceRefusesBackfillBeforeFirstMonth(t *testing.T) {
 
 // A month announced for tomorrow is legitimate; one starting the day
 // after tomorrow is a forecast and must not be served as confirmed.
-// Dates are built relative to today PKT so the test does not age.
+// The clock is a fixed UTC instant just past PKT midnight —
+// 2026-12-31 21:00 UTC is 2027-01-01 02:00 in PKT — so the test pins
+// the UTC-to-PKT conversion in tomorrowPKT, not just the day arithmetic:
+// 2027-01-02 is tomorrow in PKT and must be accepted, 2027-01-03 refused.
 func TestOnceRefusesFutureAnchor(t *testing.T) {
-	n := time.Now().In(pktLoc)
-	today := date.Date{Year: n.Year(), Month: int(n.Month()), Day: n.Day()}
+	n := time.Date(2026, 12, 31, 21, 0, 0, 0, time.UTC)
+	tomorrow := date.Date{Year: 2027, Month: 1, Day: 2}
 	build := func(d07 date.Date) (base, remote []byte) {
 		d06, d05 := d07.AddDays(-30), d07.AddDays(-60)
 		base = []byte(fmt.Sprintf(`{
@@ -672,24 +675,22 @@ func TestOnceRefusesFutureAnchor(t *testing.T) {
 		t.Cleanup(srv.Close)
 		r := New(srv.URL, resolver)
 		r.client.Transport = srv.Client().Transport
-		// Pin the refresher to the captured instant so a PKT midnight
-		// crossing between fixture construction and Once cannot move
-		// "tomorrow" under the test.
+		// Pin the refresher to the fixed UTC instant, unconverted.
 		r.now = func() time.Time { return n }
 		return r, resolver
 	}
 
 	// Tomorrow's day 1 is the latest legitimate start.
-	r, resolver := run(t, today.AddDays(1))
+	r, resolver := run(t, tomorrow)
 	if err := r.Once(context.Background()); err != nil {
 		t.Fatalf("an anchor starting tomorrow must be accepted: %v", err)
 	}
-	if l, _ := resolver.Latest(); l.Start.ToJDN() != today.AddDays(1).ToJDN() {
-		t.Errorf("latest start = %s, want %s", l.Start, today.AddDays(1))
+	if l, _ := resolver.Latest(); l.Start.ToJDN() != tomorrow.ToJDN() {
+		t.Errorf("latest start = %s, want %s", l.Start, tomorrow)
 	}
 
 	// The day after tomorrow is a forecast.
-	r, resolver = run(t, today.AddDays(2))
+	r, resolver = run(t, tomorrow.AddDays(1))
 	before := resolver.Raw()
 	err := r.Once(context.Background())
 	if err == nil || !strings.Contains(err.Error(), "later than tomorrow") {
