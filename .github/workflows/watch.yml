@@ -295,16 +295,23 @@ jobs:
           # merging: Google News links must be replaced by the publishers'
           # own article URLs, a suspected wire copy or a failed test needs a
           # person, and the checklist in the description must be dealt with.
-          if ! num=$(gh pr create --base "$base" --head "$branch" \
+          # gh pr create prints the new pull request's URL on success;
+          # take its trailing number for the notification step below.
+          if ! pr_url=$(gh pr create --base "$base" --head "$branch" \
             --title "data: add $MONTH start" \
             --label data \
             --draft \
-            --body-file pr-body.md --json number --jq .number); then
+            --body-file pr-body.md); then
             # A branch with no pull request behind it means nobody has seen
             # this proposal, and the guard above would report it as an orphan
             # branch rather than propose it again. Drop the branch and fail
             # this run loudly so the next hourly run proposes again.
             git push origin --delete "$branch" || true
+            exit 1
+          fi
+          num=${pr_url##*/}
+          if [[ ! "$num" =~ ^[0-9]+$ ]]; then
+            echo "::error::could not parse the new pull request number from '$pr_url'" >&2
             exit 1
           fi
           echo "pr_number=$num" >> "$GITHUB_OUTPUT"
