@@ -3,6 +3,7 @@ package watcher
 import (
 	"context"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -61,6 +62,106 @@ func TestRunFetchesArticleBody(t *testing.T) {
 	}
 	if !found {
 		t.Error("no item carried a fetched Body")
+	}
+}
+
+// Article bodies are fetched only from configured publisher hosts: a
+// candidate item linking an off-allowlist host stays headline-only, even
+// when its article names the first day.
+func TestRunDoesNotFetchOffAllowlistHost(t *testing.T) {
+	feed := `<?xml version="1.0"?><rss version="2.0"><channel><title>a</title><item>
+		<title>Rajab moon sighted in Pakistan</title>
+		<link>https://off.example/article</link>
+		<pubDate>Thu, 10 Dec 2026 18:00:00 +0500</pubDate>
+		<description>Ruet-e-Hilal Committee announces the sighting.</description>
+		</item></channel></rss>`
+	var mu sync.Mutex
+	var fetched []string
+	fetcher := fetchFunc(func(u string) ([]byte, error) {
+		if strings.HasSuffix(u, "/feed") {
+			return []byte(feed), nil
+		}
+		mu.Lock()
+		fetched = append(fetched, u)
+		mu.Unlock()
+		return []byte(`<html><body><p>The first day of Rajab will fall on Friday, December 11.</p></body></html>`), nil
+	})
+	res, err := NewWatcher(twoFeedConfig(), fetcher).Run(context.Background(), testSet(t), dueNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, u := range fetched {
+		if strings.Contains(u, "off.example") {
+			t.Errorf("fetched off-allowlist article %s", u)
+		}
+	}
+	for _, it := range res.Items {
+		if it.Body != "" {
+			t.Errorf("item %q carried a fetched Body from an off-allowlist host", it.Link)
+		}
+	}
+}
+
+// A subdomain of a configured publisher is on the allowlist: Canonical
+// collapses it onto the outlet's domain.
+func TestRunFetchesArticleFromPublisherSubdomain(t *testing.T) {
+	feed := `<?xml version="1.0"?><rss version="2.0"><channel><title>a</title><item>
+		<title>Rajab moon sighted in Pakistan</title>
+		<link>https://sub.a.example/article</link>
+		<pubDate>Thu, 10 Dec 2026 18:00:00 +0500</pubDate>
+		<description>Ruet-e-Hilal Committee announces the sighting.</description>
+		</item></channel></rss>`
+	fetcher := fetchFunc(func(u string) ([]byte, error) {
+		if strings.HasSuffix(u, "/feed") {
+			return []byte(feed), nil
+		}
+		if strings.HasSuffix(u, "/article") {
+			return []byte(`<html><body><p>The first day of Rajab will fall on Friday, December 11.</p></body></html>`), nil
+		}
+		return []byte(`<rss version="2.0"><channel><title>q</title></channel></rss>`), nil
+	})
+	res, err := NewWatcher(twoFeedConfig(), fetcher).Run(context.Background(), testSet(t), dueNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, it := range res.Items {
+		if strings.Contains(it.Body, "December 11") {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("no item carried the body fetched from a publisher subdomain")
+	}
+}
+
+// configuredHost matches a host by canonical form, not by string: a
+// subdomain or "www." counts, a non-default port or a bare name does not.
+func TestConfiguredHost(t *testing.T) {
+	allowed := map[string]struct{}{CanonicalPublisher("a.example"): {},
+		CanonicalPublisher("app.com.pk"): {}, CanonicalPublisher("geo.tv"): {}}
+	for link, want := range map[string]bool{
+		"https://a.example/article":        true,
+		"https://www.a.example/article":    true,
+		"https://sub.a.example/article":    true,
+		"https://a.example:443/article":    true,
+		"https://a.example:8443/article":   false,
+		"https://off.example/article":      false,
+		"https://a.example.evil.example/1": false,
+		"https://evila.example/1":          false,
+		"https://a/article":                false,
+		// "www.app" and "geo." resolve to app.com.pk / geo.tv through the
+		// bare-name aliases once "www." and trailing dots are stripped, so
+		// they must not count as the publisher's domain.
+		"https://www.app/article":  false,
+		"https://WWW.app/article":  false,
+		"https://geo./article":     false,
+		"https://www.app.com.pk/1": true,
+		"https://geo.tv./article":  true,
+	} {
+		if got := configuredHost(link, allowed); got != want {
+			t.Errorf("configuredHost(%q) = %v, want %v", link, got, want)
+		}
 	}
 }
 

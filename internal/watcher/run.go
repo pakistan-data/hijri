@@ -448,14 +448,47 @@ func articleCandidate(it Item, monthRe *regexp.Regexp) bool {
 		hilalRe.MatchString(text)
 }
 
+// configuredHost reports whether link's host canonicalises to one of the
+// configured feeds' publisher domains. Canonical collapses subdomains and
+// "www." onto the outlet's domain, so a subdomain of a configured publisher
+// counts, while any other host does not. The dot is required because
+// Canonical also resolves outlet names, so the bare host "geo" would
+// otherwise pass as geo.tv; only the default HTTPS port is allowed.
+// Redirects are not checked here: HTTPFetcher still enforces HTTPS and the
+// redirect cap, and pinning them to a domain would break legitimate
+// cross-host article redirects.
+func configuredHost(link string, allowed map[string]struct{}) bool {
+	u, err := url.Parse(link)
+	if err != nil || u.Hostname() == "" {
+		return false
+	}
+	// The dot check runs on the normalized host: Canonical lowercases,
+	// strips trailing dots and a leading "www.", so "www.app" or "geo."
+	// would otherwise pass on their raw dot and resolve to an alias.
+	host := strings.TrimPrefix(strings.TrimRight(strings.ToLower(u.Hostname()), "."), "www.")
+	if !strings.Contains(host, ".") || (u.Port() != "" && u.Port() != "443") {
+		return false
+	}
+	_, ok := allowed[CanonicalPublisher(u.Hostname())]
+	return ok
+}
+
 // enrichWithBodies fetches the linked article for each candidate item and
-// records its lead text in Item.Body. Failures are ignored: the item is
-// then decided on its headline and summary as before.
+// records its lead text in Item.Body. Only links on configured publisher
+// hosts are fetched: a feed item may name any HTTPS URL, and fetching an
+// arbitrary host would let unvetted pages supply evidence. Failures are
+// ignored: the item is then decided on its headline and summary as before.
 func (w *Watcher) enrichWithBodies(ctx context.Context, items []Item, monthRe *regexp.Regexp) []Item {
+	allowed := make(map[string]struct{}, len(w.cfg.Feeds))
+	for _, f := range w.cfg.Feeds {
+		if c := CanonicalPublisher(f.Publisher); c != "" {
+			allowed[c] = struct{}{}
+		}
+	}
 	g, gctx := errgroup.WithContext(ctx)
 	g.SetLimit(4)
 	for i := range items {
-		if !articleCandidate(items[i], monthRe) {
+		if !articleCandidate(items[i], monthRe) || !configuredHost(items[i].Link, allowed) {
 			continue
 		}
 		i := i
