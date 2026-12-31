@@ -81,8 +81,6 @@ redirect with 308 to the canonical URL, so clients that do not follow redirects
 (such as `curl` without `-L`) see the 308. CORS is open
 (`Access-Control-Allow-Origin: *`).
 
-A `+` in a query string decodes to a space, so encode it as `%2B`.
-
 An [OpenAPI 3.1 description](internal/api/openapi.json) of every endpoint is
 published with the static copy at `/v1/openapi.json`. Tests check it against the
 handlers, so it matches what the server returns.
@@ -323,6 +321,12 @@ at most 5 seconds) and then every 15 minutes, so a merged data change reaches a
 running instance without a redeploy. The embedded data answers until the first
 fetch succeeds. For a private repository, point `OVERRIDES_URL` at the GitHub
 contents API and set `OVERRIDES_TOKEN`.
+
+Without `OVERRIDES_URL`, an instance answers only from the data embedded at
+build time. Once today passes the end of that coverage — about a year, or 12
+predicted months, past the newest confirmed month — `/v1/today` stops
+answering and returns 422 `out_of_range`. Set `OVERRIDES_URL` or redeploy
+with newer data before then.
 
 A remote file is only applied when it is safe to:
 
