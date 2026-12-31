@@ -182,7 +182,10 @@ func (w *Watcher) Run(ctx context.Context, set *overrides.Set, now time.Time) (*
 				if strings.TrimSpace(summary) != "" {
 					source = "description"
 				} else if strings.TrimSpace(it.Content) != "" {
-					summary, source = it.Content, "content"
+					// content:encoded is the article body, so trim it
+					// like a fetched article: lead paragraphs only, with
+					// script and chrome stripped.
+					summary, source = extractArticleText([]byte(it.Content)), "content"
 				}
 				items = append(items, Item{
 					FeedTitle:     feed.Title,
