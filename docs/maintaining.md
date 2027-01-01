@@ -114,11 +114,16 @@ the month to the plan with a preposition and stays a plan), uses "expected to",
 "likely to", or a bare hedge ("likely", "reportedly", "possibly") before any
 stated outcome, or reports the search as still on ("not sighted yet",
 "so far", the progressive "being observed" / "being sighted" — including
-"sighting being announced" — a headline that opens with an interrogative
-("Will", "Can", "Has", "Is", "How", …) even without a question mark, or a
-present-tense "Once"/"When" conditional ("Once Shaban moon is sighted, …";
-a past-tense "When the moon was sighted, …" reports a decision and still
-counts). A headline that reads like a forecast
+"sighting being announced" — a headline that opens with a question even
+without a question mark ("Will…", "Can…", "Has…", "Is…", "How was…"; "How
+Pakistan sighted…" explains a decision and still counts), or a present-tense
+"Once"/"When" conditional ("Once Shaban moon is sighted, …"; a past-tense
+"When the moon was sighted, …" reports a decision and still counts). So is an
+outcome still pending: a condition anywhere in the headline ("…starts Saturday
+when moon is sighted", "after moon is sighted"), a call for witnesses ("anyone
+who has spotted the moon"), "sighted or not", or "must be sighted". A condition
+or call for witnesses that follows a stated outcome does not count against it.
+A headline that reads like a forecast
 (SUPARCO, the Met Office or PMD, "predicts", "chances", "unlikely", "will not
 be visible") is a preview too, even if it also reports the outcome.
     "Will be observed" counts as a forecast only when the moon, crescent or

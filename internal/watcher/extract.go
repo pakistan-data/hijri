@@ -130,8 +130,9 @@ var (
 	// needs the noun without an announcement verb beside it (a trailing
 	// plan object, a pair's gap).
 	planNounRe = regexp.MustCompile(`(?i)\b(?:` + planNounWords + `)\b`)
-	// A future or conditional auxiliary governs an outcome word into a
-	// forecast: "to be observed", "will be spotted", "sighting to be
+	// A future, conditional or obligating auxiliary governs an outcome word
+	// into a forecast: "to be observed", "will be spotted", "must be
+	// sighted", "sighting to be
 	// announced" — modifiers between the auxiliary and the word ("to be
 	// officially observed") and "have" ("would have been observed") do not
 	// change that. The progressive "being" governs the same way, with no
@@ -144,14 +145,14 @@ var (
 	// govern the word right after them (see futurePassiveBefore); the
 	// in-span form covers the announcement pair, whose auxiliary sits
 	// between the two words.
-	futurePassiveAuxRe = regexp.MustCompile(`(?i)\b(?:to|will|may|might|can|could|should|would)\s+(?:have\s+)?(?:be|been)\s+(?:\w+\s+){0,2}$`)
+	futurePassiveAuxRe = regexp.MustCompile(`(?i)\b(?:to|will|may|might|can|could|should|would|must)\s+(?:have\s+)?(?:be|been)\s+(?:\w+\s+){0,2}$`)
 	beingBeforeRe      = regexp.MustCompile(`(?i)\bbeing\s+(?:\w+\s+){0,2}$`)
 	// afterBeingRe matches "after" immediately before "being": only then
 	// does it mark a completed subordinate outcome ("after being
 	// sighted"). An "after" earlier in the clause ("After sunset … is
 	// being observed") modifies something else.
 	afterBeingRe          = regexp.MustCompile(`(?i)\bafter\s+$`)
-	futurePassiveWithinRe = regexp.MustCompile(`(?i)\b(?:to|will|may|might|can|could|should|would)\s+(?:have\s+)?(?:be|been)\b|\bbeing\b`)
+	futurePassiveWithinRe = regexp.MustCompile(`(?i)\b(?:to|will|may|might|can|could|should|would|must)\s+(?:have\s+)?(?:be|been)\b|\bbeing\b`)
 	// plannedRe governs an announcement verb into a plan: "Committee to
 	// announce … sighting", "will report", "is to confirm". The
 	// announcement pair states an outcome only when no future auxiliary
@@ -850,7 +851,7 @@ const (
 	reasonPrivate    = "private-committee" // Popalzai / Qasim Ali Khan
 	reasonZonal      = "zonal"             // the headline names a zonal body, not the central committee
 	reasonCityScoped = "city-scoped"       // a headline scoped to a city or city committee, not the central announcement
-	reasonPreview    = "preview"           // if/whether, "?", "expected to", "to be sighted", meeting/date plans, forecasts, expert-quoted predictions, disputes and denials, contested or undecided reports, "not … yet", "so far", interrogative questions, historical ("last year") recaps, present-tense Once/When conditionals
+	reasonPreview    = "preview"           // if/whether, "?", "expected to", "to be sighted", meeting/date plans, forecasts, expert-quoted predictions, disputes and denials, contested or undecided reports, "not … yet", "so far", interrogative questions, historical ("last year") recaps, pending-outcome wording (see pendingOutcome)
 	reasonNoKeyword  = "no-keyword"        // no moon/sighting/hilal word
 	reasonNoContext  = "no-month-or-hilal" // names neither the watched month nor Ruet/Hilal
 )
@@ -913,7 +914,8 @@ func historicalHeadline(title string) bool {
 // conditionalPreview reports whether a headline opening with "Once" or
 // "When" states the outcome in the present ("Once Shaban moon is sighted,
 // Pakistan will mark Shab-e-Barat"), which forecasts the decision rather
-// than reporting it. A completed outcome reports a decision that already
+// than reporting it. "Once again"/"once more" is repetition, not a
+// condition, and reports the decision. A completed outcome reports a decision that already
 // happened and is not a preview, in either tense form: a past auxiliary
 // ("When Shaban moon was sighted, committee announced …") or an active
 // past verb ("When Pakistan sighted the Rajab moon, …"). Only a present
@@ -924,6 +926,11 @@ func historicalHeadline(title string) bool {
 // outcome verb is not judged on its own.
 func conditionalPreview(title string) bool {
 	if !conditionalStartRe.MatchString(title) {
+		return false
+	}
+	// "Once again"/"once more" is repetition, not a condition.
+	rest := strings.ToLower(title)
+	if strings.HasPrefix(rest, "once again") || strings.HasPrefix(rest, "once more") {
 		return false
 	}
 	clauses := clauseRe.Split(title, -1)
@@ -1016,6 +1023,71 @@ func progressivePreview(title string, monthRe *regexp.Regexp, eidFallback bool) 
 			statedOutcome = true
 		}
 		prevUndecidedSubject = relevant && !statedOutcome
+	}
+	return false
+}
+
+var (
+	// pendingConditionRe is an outcome made the condition of something else,
+	// in the present tense: "after Shaban moon is sighted", "starts Saturday
+	// when moon is sighted", "once it gets sighted". The moon, "it" or
+	// "sighting" must be the subject right before the verb, so "after the
+	// meeting, Ruet says moon is sighted" is not matched. conditionalPreview
+	// covers the wider subjects of a headline that opens with Once or When.
+	pendingConditionRe = regexp.MustCompile(`(?i)\b(?:after|once|when|until|before|as\s+soon\s+as)\s+` +
+		`(?:[\w'’-]+\s+){0,3}?(?:moon|crescent|hilal|it|sighting)\s+(?:is|are|gets?)\s+(?:\w+\s+){0,2}?` +
+		`(?:sighted|spotted|observed|seen|announced|confirmed|declared)\b`)
+	// witnessAppealRe finds a who-phrase naming people who saw the moon:
+	// "anyone who has spotted the moon". On its own that can be a report
+	// ("Witnesses who sighted the moon confirm …"), so pendingOutcome
+	// requires appealCueRe too before treating it as a call for witnesses.
+	witnessAppealRe = regexp.MustCompile(`(?i)\b(?:any(?:one|body)|whoever|those|people|citizens|persons?|public|residents|witness(?:es)?)\s+` +
+		`who(?:\s+\w+){0,2}?\s+(?:sights?|sighted|spots?|spotted|observes?|observed|sees?|seen|saw)\b`)
+	// appealCueRe is the wording that turns a who-phrase into a call for
+	// witnesses or testimony collection: a modal plus contact/call/report
+	// wording, "collects testimonies", an appeal, or an invitation.
+	appealCueRe = regexp.MustCompile(`(?i)\b(?:should|must|can|please)\b[^.;:!?]{0,40}?\b(?:contact|call|report|inform|notify|share|send)\b` +
+		`|\bcollect(?:s|ing)?\s+testimon(?:y|ies)\b|\bappeal(?:s|ing)?\b|\binvit\w*\b|\burg\w*\b`)
+	// orNotRe is an open question put as a statement: "sighted in Pakistan
+	// or not: what we know". The gap stays inside the outcome clause:
+	// spaces only, so "sighted; believe it or not" does not match.
+	orNotRe = regexp.MustCompile(`(?i)\b(?:sighted|spotted|observed|seen|visible)\b(?:[ \t]+\w+){0,3}?[ \t]+or\s+not\b`)
+	// mustBeRe states what the new month requires, not what happened: a
+	// moon subject must precede "must be" in the same clause, so holiday
+	// obligations ("Shab-e-Barat must be observed") do not count. It is
+	// read in the headline only: articles often explain the rule in passing.
+	mustBeRe = regexp.MustCompile(`(?i)\b(?:moon|crescent|hilal)\b[^.;:!?]{0,24}?\bmust\s+be\s+(?:\w+\s+)?(?:sighted|spotted|observed|seen)\b`)
+)
+
+// pendingOutcome reports whether the headline words the sighting as still
+// open although it carries a past-form outcome word. A condition or a witness
+// appeal that follows a stated outcome is left as evidence ("Shaban moon
+// sighted, Ramazan date to be fixed when moon is sighted"): the headline has
+// already reported the decision.
+func pendingOutcome(title string, monthRe *regexp.Regexp) bool {
+	if orNotRe.MatchString(title) || mustBeRe.MatchString(title) {
+		return true
+	}
+	for _, loc := range pendingConditionRe.FindAllStringIndex(title, -1) {
+		// "once again"/"once more" is repetition, not a condition: the
+		// optional words would otherwise consume it and read the outcome
+		// as pending.
+		rest := strings.ToLower(title[loc[0]:])
+		if strings.HasPrefix(rest, "once again") || strings.HasPrefix(rest, "once more") {
+			continue
+		}
+		if sightingDirectionForMonth(title[:loc[0]], monthRe) == dirUnknown {
+			return true
+		}
+	}
+	// A who-phrase is an appeal only with appeal wording; a confirmation
+	// ("Witnesses who sighted the moon confirm …") reports a decision.
+	if appealCueRe.MatchString(title) {
+		for _, loc := range witnessAppealRe.FindAllStringIndex(title, -1) {
+			if sightingDirectionForMonth(title[:loc[0]], monthRe) == dirUnknown {
+				return true
+			}
+		}
 	}
 	return false
 }
@@ -1410,7 +1482,7 @@ func screenAll(item Item, monthRe *regexp.Regexp, month int) (title, text string
 	if tentativeTitleRe.MatchString(title) || strings.Contains(title, "?") || tentativeRe.MatchString(text) || meetingPreview(title, text) ||
 		meetingPlanPreview(title, monthRe, eidFallback) ||
 		anyRelevantClause(forecastRe, norm, monthRe, eidFallback, false) || anyRelevantClause(disputeRe, title, monthRe, eidFallback, true) || preDecisionRe.MatchString(norm) ||
-		progressivePreview(title, monthRe, eidFallback) || questionHeadline(title) || historicalHeadline(title) || conditionalPreview(title) || expertForecast(title) || hedgedPreview(title, text) {
+		progressivePreview(title, monthRe, eidFallback) || questionHeadline(title) || historicalHeadline(title) || conditionalPreview(title) || pendingOutcome(title, monthRe) || expertForecast(title) || hedgedPreview(title, text) {
 		add(reasonPreview)
 	}
 	dir := sightingDirection(title)
