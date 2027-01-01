@@ -242,6 +242,35 @@ func TestInvariantHistoricalHeadlinesAreNotSightings(t *testing.T) {
 	}
 	// A trailing comparison with last year states a current decision.
 	invariantSighting(t, "Rajab moon sighted in Pakistan today, unlike last year", "", invariantLink, d11)
+	// A comparison or sequence marker in the opening clause dates the
+	// previous period, not the reported decision.
+	invariantSighting(t, "Unlike last year, Rajab moon sighted in Pakistan", "", invariantLink, d11)
+	invariantSighting(t, "Rajab moon sighted in Pakistan after last month's 30 days", "", invariantLink, d11)
+	invariantSighting(t, "Rajab moon sighted in Pakistan, unlike last year", "", invariantLink, d11)
+}
+
+// The reported examples: a historical reference as a comparison or
+// sequence marker does not make the decision historical.
+func TestInvariantHistoricalComparisonsAreCurrentDecisions(t *testing.T) {
+	re := monthRegexp(8) // Shaban
+	for _, title := range []string{
+		"Shaban moon sighted after last month's 30 days",
+		"Unlike last year, Shaban moon sighted in Pakistan",
+	} {
+		it := Item{Title: title, Link: "https://www.dawn.com/news/1"}
+		_, text, _, reason := screen(it, re, 8)
+		if reason != "" {
+			t.Errorf("screen(%q) reason = %q, want it to pass", title, reason)
+		}
+		if got := itemDirection(title, text, re); got != dirSighted {
+			t.Errorf("itemDirection(%q) = %s, want sighted", title, got)
+		}
+	}
+	// A bare historical reference still dates the decision itself.
+	it := Item{Title: "Last year, Shaban moon sighted in Pakistan", Link: "https://www.dawn.com/news/1"}
+	if _, _, _, reason := screen(it, re, 8); reason != reasonPreview {
+		t.Errorf("screen(\"Last year, Shaban moon sighted in Pakistan\") reason = %q, want %q", reason, reasonPreview)
+	}
 }
 
 // An unfinished progressive headline is a preview, so a dated summary

@@ -899,17 +899,28 @@ func questionHeadline(title string) bool {
 // stating an outcome ("Rajab moon sighted in Pakistan last year"). A
 // trailing comparison clause with no outcome word of its own ("…today,
 // unlike last year") states a current decision and is left as evidence.
+// So is a historical reference used as a comparison or sequence marker
+// ("Unlike last year, …", "… after last month's 30 days"): it contrasts
+// with or follows the reported decision rather than dating it.
 func historicalHeadline(title string) bool {
 	for i, c := range headlineClauses(title) {
-		if !historicalRe.MatchString(c) {
+		if i != 0 && !outcomeWordRe.MatchString(c) {
 			continue
 		}
-		if i == 0 || outcomeWordRe.MatchString(c) {
-			return true
+		for _, loc := range historicalRe.FindAllStringIndex(c, -1) {
+			if !comparisonMarkerRe.MatchString(c[:loc[0]]) {
+				return true
+			}
 		}
 	}
 	return false
 }
+
+// comparisonMarkerRe matches a clause prefix ending in a comparison or
+// sequence marker, so the historical reference that follows it is a
+// contrast ("unlike last year") or a preceding period ("after last
+// month's 30 days"), not the time frame of the reported decision.
+var comparisonMarkerRe = regexp.MustCompile(`(?i)\b(?:unlike|after|compared|versus|vs|than)\b[^.;:!?]*$`)
 
 // conditionalPreview reports whether a headline opening with "Once" or
 // "When" states the outcome in the present ("Once Shaban moon is sighted,
