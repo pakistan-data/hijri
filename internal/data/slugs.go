@@ -92,10 +92,13 @@ func CheckSourceSlugs(s *overrides.Set, reviews SourceReviews) []error {
 // direction. (CheckPreviewSlugs flags such URLs as previews.)
 var progressiveSlugRe = regexp.MustCompile(`(?i)being-(?:sight|observ|spot|seen|visible)\w*`)
 
+// negatedSlugRe also reads "not-yet-sighted" and "not-been-sighted".
+var negatedSlugRe = regexp.MustCompile(`not-(?:(?:yet|be|been)-)*sigh|no-sight`)
+
 func slugDirection(path string) int {
 	p := progressiveSlugRe.ReplaceAllString(strings.ToLower(path), "")
 	switch {
-	case strings.Contains(p, "not-sigh") || strings.Contains(p, "no-sight"):
+	case negatedSlugRe.MatchString(p):
 		return -1
 	case strings.Contains(p, "sighting") || strings.Contains(p, "sighted"):
 		return 1
