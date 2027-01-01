@@ -282,9 +282,17 @@ func TestSlugDirectionNegations(t *testing.T) {
 		"moon-has-not-been-sighted",
 		"moon-could-not-be-sighted",
 		"no-sighting-of-moon",
+		"no-moon-sighting-today",
+		"no-moon-sighted",
+		"no-new-moon-sighting",
+		"no-crescent-sighting",
 	} {
 		if got := slugDirection("/" + slug); got != -1 {
 			t.Errorf("slugDirection(%q) = %d, want -1", slug, got)
 		}
+	}
+	// A word ending in "no" is not the negation "no-".
+	if got := slugDirection("/kano-moon-sighted"); got != 1 {
+		t.Errorf("slugDirection(%q) = %d, want 1", "/kano-moon-sighted", got)
 	}
 }
