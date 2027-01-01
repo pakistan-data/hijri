@@ -5465,6 +5465,60 @@
           }
         ]
       }
+    },
+    {
+      "name": "shaban-moon-sighted-in-pakistan-or-not-what-we-k",
+      "note": "Pre-decision wording: \"or not\" leaves the decision open.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Shaban moon sighted in Pakistan or not: what we know",
+        "link": "https://a.example/shaban-moon-sighted-in-pakistan-or-not-what-we-k",
+        "published": "2027-01-08T17:20:00+05:00"
+      },
+      "want": {
+        "title": "Shaban moon sighted in Pakistan or not: what we know",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
+    },
+    {
+      "name": "ruet-committee-gathers-shaban-starts-saturday-wh",
+      "note": "Pre-decision wording: a mid-headline condition, not a report.",
+      "watched_month": "1448-08",
+      "candidates": [
+        {
+          "date": "2027-01-09",
+          "sighted": true
+        },
+        {
+          "date": "2027-01-10",
+          "sighted": false
+        }
+      ],
+      "item": {
+        "publisher": "a.example",
+        "title": "Ruet committee gathers: Shaban starts Saturday when moon is sighted",
+        "link": "https://a.example/ruet-committee-gathers-shaban-starts-saturday-wh",
+        "published": "2027-01-08T17:20:00+05:00"
+      },
+      "want": {
+        "title": "Ruet committee gathers: Shaban starts Saturday when moon is sighted",
+        "mentioned_month": false,
+        "reason": "preview",
+        "sightings": []
+      }
     }
   ]
 }
