@@ -37,6 +37,12 @@ func TestDistinctPublishersKnownGoogleNewsLabels(t *testing.T) {
 		{"Urdu Point", "urdupoint.com"},
 		{"The Current", "thecurrent.pk"},
 	} {
+		// The Google News item alone must count: without an alias it is
+		// skipped as unrecognised, and the paired assertion below would
+		// still pass on the direct-feed item alone.
+		if got := distinctPublishers([]Item{{Publisher: pair[0], Link: google}}); got != 1 {
+			t.Errorf("distinctPublishers(%q via Google News) = %d, want 1", pair[0], got)
+		}
 		if got := distinctPublishers([]Item{
 			{Publisher: pair[0], Link: google},
 			{Publisher: pair[1], Link: "https://" + pair[1] + "/1"},
