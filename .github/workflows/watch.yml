@@ -326,18 +326,36 @@ jobs:
       # Draft pull requests do not auto-request CODEOWNERS review, and a
       # pull request opened with WATCHER_TOKEN may start no workflow that
       # would notify anyone, so ping the maintainers on the new proposal
-      # itself. Creation path only: the existing-proposal paths above
-      # already comment on their pull requests. This uses github.token
-      # only, so the mention comes from the workflow itself; a failed
-      # comment fails the step rather than leaving the proposal unseen.
+      # itself. People are mentioned one by one, from the repository variable
+      # WATCHER_NOTIFY (usernames separated by spaces or commas): a team
+      # mention made with github.token notifies nobody, because that token
+      # cannot see the organisation's teams. Creation path only: the
+      # existing-proposal paths above already comment on their pull requests.
+      # A failed comment fails the step rather than leaving the proposal
+      # unseen.
       - name: Notify maintainers about the new draft proposal
         if: steps.result.outputs.status == 'proposed' && !inputs.now && steps.propose.outputs.pr_number != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          NOTIFY: ${{ vars.WATCHER_NOTIFY }}
           PR_NUMBER: ${{ steps.propose.outputs.pr_number }}
           MONTH: ${{ steps.result.outputs.month }}
         run: |
-          gh pr comment "$PR_NUMBER" --body "@pakistan-data/hijri-maintainers a new draft proposal for \`$MONTH\` was opened. It needs a person to check the sources and mark it ready before merging."
+          mentions=""
+          mapfile -t users < <(tr -s ', \t\r' '\n' <<<"$NOTIFY")
+          for user in "${users[@]}"; do
+            user=${user#@}
+            [ -n "$user" ] || continue
+            if [[ "$user" =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,37}[A-Za-z0-9])?$ ]]; then
+              mentions+="@$user "
+            else
+              echo "::warning::ignoring an entry in WATCHER_NOTIFY that is not a username"
+            fi
+          done
+          if [ -z "$mentions" ]; then
+            echo "::warning::WATCHER_NOTIFY names nobody, so nobody is mentioned on pull request #$PR_NUMBER"
+          fi
+          gh pr comment "$PR_NUMBER" --body "${mentions}A new draft proposal for \`$MONTH\` was opened. It needs a person to check the sources and mark it ready before merging."
 
       - name: Open an issue when the announcement is missing or disputed
         if: (steps.result.outputs.status == 'overdue' || steps.result.outputs.status == 'conflict') && !inputs.now
