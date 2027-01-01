@@ -38,6 +38,12 @@ and Pull requests. Pull requests opened with the default token do not start
 other workflows, so without this secret CI will not run on watcher pull requests
 and someone has to close and reopen each one to get checks.
 
+**`WATCHER_NOTIFY` variable** (Settings → Secrets and variables → Actions →
+Variables): the usernames to mention on each new watcher pull request, separated
+by spaces or commas. Without it the comment is still posted but mentions nobody,
+and the run shows a warning. A team name does not work here: a mention made with
+the workflow's own token does not reach teams.
+
 **Static copy** (Settings → Pages): set *Source* to **GitHub Actions**, then run
 the *Static copy* workflow once or push to `main`.
 
