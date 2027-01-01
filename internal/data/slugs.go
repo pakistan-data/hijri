@@ -92,10 +92,17 @@ func CheckSourceSlugs(s *overrides.Set, reviews SourceReviews) []error {
 // direction. (CheckPreviewSlugs flags such URLs as previews.)
 var progressiveSlugRe = regexp.MustCompile(`(?i)being-(?:sight|observ|spot|seen|visible)\w*`)
 
+// negatedSlugRe also reads "not-yet-sighted", "not-been-sighted",
+// "no-moon-sighting" and "cannot-be-sighted". The negation must follow a
+// slug separator (or the start of the path), so a word ending in "no"
+// (e.g. "kano-moon-sighted") does not read as a negation; "_" counts as
+// a separator even though it is a word character.
+var negatedSlugRe = regexp.MustCompile(`(?:^|[-_/])(?:(?:can)?not-(?:(?:yet|be|been)-)*|no-(?:(?:new|moon|crescent)-)*)sigh`)
+
 func slugDirection(path string) int {
 	p := progressiveSlugRe.ReplaceAllString(strings.ToLower(path), "")
 	switch {
-	case strings.Contains(p, "not-sigh") || strings.Contains(p, "no-sight"):
+	case negatedSlugRe.MatchString(p):
 		return -1
 	case strings.Contains(p, "sighting") || strings.Contains(p, "sighted"):
 		return 1

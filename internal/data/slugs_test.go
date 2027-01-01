@@ -273,3 +273,30 @@ func TestCheckStaleReviews(t *testing.T) {
 		t.Errorf("no reviews means no stale reviews, got %v", errs)
 	}
 }
+
+// A negation with words in the middle is still "not sighted".
+func TestSlugDirectionNegations(t *testing.T) {
+	for _, slug := range []string{
+		"moon-not-sighted",
+		"moon-not-yet-sighted",
+		"moon-has-not-been-sighted",
+		"moon-could-not-be-sighted",
+		"no-sighting-of-moon",
+		"no-moon-sighting-today",
+		"no-moon-sighted",
+		"no-new-moon-sighting",
+		"no-crescent-sighting",
+		// "_" is a slug separator too, and "cannot" is a negation.
+		"moon_not-sighted",
+		"moon_no-sighting",
+		"moon-cannot-be-sighted",
+	} {
+		if got := slugDirection("/" + slug); got != -1 {
+			t.Errorf("slugDirection(%q) = %d, want -1", slug, got)
+		}
+	}
+	// A word ending in "no" is not the negation "no-".
+	if got := slugDirection("/kano-moon-sighted"); got != 1 {
+		t.Errorf("slugDirection(%q) = %d, want 1", "/kano-moon-sighted", got)
+	}
+}
