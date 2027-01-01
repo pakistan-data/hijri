@@ -50,6 +50,29 @@ func TestStatedOutcomeSurvivesPendingWording(t *testing.T) {
 	}
 }
 
+// Wording that looks pending but reports a decision still counts:
+// repetition ("once again"), a witness confirmation, "believe it or not"
+// in its own clause, and holiday observance rather than a moon sighting.
+func TestPendingOutcomeFalsePositivesStillCount(t *testing.T) {
+	re := monthRegexp(8)
+	for _, title := range []string{
+		"Ruet: once again Shaban moon is sighted in Pakistan; first Shaban on January 9",
+		"Once again Shaban moon is sighted in Pakistan",
+		"Witnesses who sighted Shaban moon confirm first Shaban on January 9",
+		"Shaban moon sighted; believe it or not, first Shaban on January 9",
+		"Shaban moon sighted in Pakistan; Shab-e-Barat must be observed nationwide",
+	} {
+		it := Item{Title: title, Link: "https://www.dawn.com/news/1"}
+		_, text, _, reason := screen(it, re, 8)
+		if reason != "" {
+			t.Errorf("screen(%q) reason = %q, want it to pass", title, reason)
+		}
+		if got := itemDirection(title, text, re); got != dirSighted {
+			t.Errorf("itemDirection(%q) = %s, want sighted", title, got)
+		}
+	}
+}
+
 // The moon-must-be-seen rule in a summary or body is background, not a veto.
 func TestMustBeSightedInSummaryDoesNotVeto(t *testing.T) {
 	it := Item{

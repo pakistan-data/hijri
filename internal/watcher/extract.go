@@ -914,7 +914,8 @@ func historicalHeadline(title string) bool {
 // conditionalPreview reports whether a headline opening with "Once" or
 // "When" states the outcome in the present ("Once Shaban moon is sighted,
 // Pakistan will mark Shab-e-Barat"), which forecasts the decision rather
-// than reporting it. A completed outcome reports a decision that already
+// than reporting it. "Once again"/"once more" is repetition, not a
+// condition, and reports the decision. A completed outcome reports a decision that already
 // happened and is not a preview, in either tense form: a past auxiliary
 // ("When Shaban moon was sighted, committee announced …") or an active
 // past verb ("When Pakistan sighted the Rajab moon, …"). Only a present
@@ -925,6 +926,11 @@ func historicalHeadline(title string) bool {
 // outcome verb is not judged on its own.
 func conditionalPreview(title string) bool {
 	if !conditionalStartRe.MatchString(title) {
+		return false
+	}
+	// "Once again"/"once more" is repetition, not a condition.
+	rest := strings.ToLower(title)
+	if strings.HasPrefix(rest, "once again") || strings.HasPrefix(rest, "once more") {
 		return false
 	}
 	clauses := clauseRe.Split(title, -1)
@@ -1031,16 +1037,26 @@ var (
 	pendingConditionRe = regexp.MustCompile(`(?i)\b(?:after|once|when|until|before|as\s+soon\s+as)\s+` +
 		`(?:[\w'’-]+\s+){0,3}?(?:moon|crescent|hilal|it|sighting)\s+(?:is|are|gets?)\s+(?:\w+\s+){0,2}?` +
 		`(?:sighted|spotted|observed|seen|announced|confirmed|declared)\b`)
-	// witnessAppealRe is a call for witnesses: "anyone who has spotted the
-	// moon should contact the committee". It names no outcome of its own.
+	// witnessAppealRe finds a who-phrase naming people who saw the moon:
+	// "anyone who has spotted the moon". On its own that can be a report
+	// ("Witnesses who sighted the moon confirm …"), so pendingOutcome
+	// requires appealCueRe too before treating it as a call for witnesses.
 	witnessAppealRe = regexp.MustCompile(`(?i)\b(?:any(?:one|body)|whoever|those|people|citizens|persons?|public|residents|witness(?:es)?)\s+` +
 		`who(?:\s+\w+){0,2}?\s+(?:sights?|sighted|spots?|spotted|observes?|observed|sees?|seen|saw)\b`)
+	// appealCueRe is the wording that turns a who-phrase into a call for
+	// witnesses or testimony collection: a modal plus contact/call/report
+	// wording, "collects testimonies", an appeal, or an invitation.
+	appealCueRe = regexp.MustCompile(`(?i)\b(?:should|must|can|please)\b[^.;:!?]{0,40}?\b(?:contact|call|report|inform|notify|share|send)\b` +
+		`|\bcollect(?:s|ing)?\s+testimon(?:y|ies)\b|\bappeal(?:s|ing)?\b|\binvit\w*\b|\burg\w*\b`)
 	// orNotRe is an open question put as a statement: "sighted in Pakistan
-	// or not: what we know".
-	orNotRe = regexp.MustCompile(`(?i)\b(?:sighted|spotted|observed|seen|visible)\b(?:\W+\w+){0,3}?\W+or\s+not\b`)
-	// mustBeRe states what the new month requires, not what happened. It is
+	// or not: what we know". The gap stays inside the outcome clause:
+	// spaces only, so "sighted; believe it or not" does not match.
+	orNotRe = regexp.MustCompile(`(?i)\b(?:sighted|spotted|observed|seen|visible)\b(?:[ \t]+\w+){0,3}?[ \t]+or\s+not\b`)
+	// mustBeRe states what the new month requires, not what happened: a
+	// moon subject must precede "must be" in the same clause, so holiday
+	// obligations ("Shab-e-Barat must be observed") do not count. It is
 	// read in the headline only: articles often explain the rule in passing.
-	mustBeRe = regexp.MustCompile(`(?i)\bmust\s+be\s+(?:\w+\s+)?(?:sighted|spotted|observed|seen)\b`)
+	mustBeRe = regexp.MustCompile(`(?i)\b(?:moon|crescent|hilal)\b[^.;:!?]{0,24}?\bmust\s+be\s+(?:\w+\s+)?(?:sighted|spotted|observed|seen)\b`)
 )
 
 // pendingOutcome reports whether the headline words the sighting as still
@@ -1052,10 +1068,25 @@ func pendingOutcome(title string, monthRe *regexp.Regexp) bool {
 	if orNotRe.MatchString(title) || mustBeRe.MatchString(title) {
 		return true
 	}
-	for _, re := range []*regexp.Regexp{pendingConditionRe, witnessAppealRe} {
-		loc := re.FindStringIndex(title)
-		if loc != nil && sightingDirectionForMonth(title[:loc[0]], monthRe) == dirUnknown {
+	for _, loc := range pendingConditionRe.FindAllStringIndex(title, -1) {
+		// "once again"/"once more" is repetition, not a condition: the
+		// optional words would otherwise consume it and read the outcome
+		// as pending.
+		rest := strings.ToLower(title[loc[0]:])
+		if strings.HasPrefix(rest, "once again") || strings.HasPrefix(rest, "once more") {
+			continue
+		}
+		if sightingDirectionForMonth(title[:loc[0]], monthRe) == dirUnknown {
 			return true
+		}
+	}
+	// A who-phrase is an appeal only with appeal wording; a confirmation
+	// ("Witnesses who sighted the moon confirm …") reports a decision.
+	if appealCueRe.MatchString(title) {
+		for _, loc := range witnessAppealRe.FindAllStringIndex(title, -1) {
+			if sightingDirectionForMonth(title[:loc[0]], monthRe) == dirUnknown {
+				return true
+			}
 		}
 	}
 	return false
