@@ -20,6 +20,7 @@ LABEL org.opencontainers.image.source="https://github.com/pakistan-data/hijri" \
       org.opencontainers.image.description="Hijri calendar API for Pakistan" \
       org.opencontainers.image.licenses="MIT"
 COPY --from=build /out/hijri /hijri
+COPY --from=build /src/LICENSE /LICENSE
 EXPOSE 8080
 USER nonroot:nonroot
 ENTRYPOINT ["/hijri"]
