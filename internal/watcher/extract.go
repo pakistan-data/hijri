@@ -903,18 +903,22 @@ func questionHeadline(title string) bool {
 // ("Unlike last year, …", "… after last month's 30 days"): it contrasts
 // with or follows the reported decision rather than dating it.
 func historicalHeadline(title string) bool {
-	for i, c := range headlineClauses(title) {
+	clauses := headlineClauses(title)
+	for i, c := range clauses {
 		if i != 0 && !outcomeWordRe.MatchString(c) {
 			continue
 		}
 		for _, loc := range historicalRe.FindAllStringIndex(c, -1) {
 			// Exempt only a reference the marker directly introduces
 			// ("unlike last year", "after last month's") and whose
-			// clause states no outcome of its own after it: a
-			// comparison carrying its own decision ("Unlike last year
-			// when the moon was not sighted, …") would otherwise let
-			// the historical outcome override the current one.
-			if comparisonMarkerRe.MatchString(c[:loc[0]]) && !outcomeWordRe.MatchString(c[loc[1]:]) {
+			// clause states no outcome of its own after it, with a
+			// current decision following: a comparison carrying its
+			// own decision ("Unlike last year when the moon was not
+			// sighted, …", even split into clauses by a comma) would
+			// otherwise let the historical outcome override the
+			// current one.
+			if comparisonMarkerRe.MatchString(c[:loc[0]]) && !outcomeWordRe.MatchString(c[loc[1]:]) &&
+				historicalComparisonFollowedByCurrentDecision(clauses, i) {
 				continue
 			}
 			return true
@@ -922,6 +926,42 @@ func historicalHeadline(title string) bool {
 	}
 	return false
 }
+
+// historicalComparisonFollowedByCurrentDecision reports whether a
+// marker-introduced historical reference at clause i is followed by the
+// current decision rather than by the historical one. Trailing
+// comparisons ("…today, unlike last year") need an outcome before the
+// reference; opening comparisons need the first following main clause to
+// state an outcome, and no subordinate clause ("when the moon was not
+// sighted") between the reference and that decision may state one.
+func historicalComparisonFollowedByCurrentDecision(clauses []string, i int) bool {
+	if i == len(clauses)-1 {
+		if i == 0 {
+			return outcomeWordRe.MatchString(clauses[i])
+		}
+		for _, prev := range clauses[:i] {
+			if outcomeWordRe.MatchString(prev) {
+				return true
+			}
+		}
+		return false
+	}
+	for _, next := range clauses[i+1:] {
+		if subordinateClauseRe.MatchString(next) {
+			if outcomeWordRe.MatchString(next) {
+				return false
+			}
+			continue
+		}
+		return outcomeWordRe.MatchString(next)
+	}
+	return false
+}
+
+// subordinateClauseRe matches a clause opening with a subordinate
+// conjunction ("when …", "while …"), as opposed to the main clause that
+// reports the decision.
+var subordinateClauseRe = regexp.MustCompile(`(?i)^(when|while|although|though|if|after|before|as|because)\b`)
 
 // comparisonMarkerRe matches a clause prefix where a comparison or
 // sequence marker directly introduces the historical reference that

@@ -243,6 +243,10 @@ func TestInvariantHistoricalHeadlinesAreNotSightings(t *testing.T) {
 		// A comparison carrying its own (opposite) outcome must not
 		// let the historical outcome override the current decision.
 		"Unlike last year when the moon was not sighted, Rajab moon sighted in Pakistan",
+		// The same, split by a comma: the historical outcome sits in
+		// a subordinate clause between the reference and the decision.
+		"Unlike last year, when the moon was not sighted, Rajab moon sighted in Pakistan",
+		"Unlike last year, when Rajab moon was sighted in Pakistan, clouds hamper Ruet committee",
 	} {
 		invariantNoSighting(t, title, "", invariantLink)
 	}
@@ -254,6 +258,9 @@ func TestInvariantHistoricalHeadlinesAreNotSightings(t *testing.T) {
 	invariantSighting(t, "Rajab moon sighted in Pakistan after last month's 30 days", "", invariantLink, d11)
 	invariantSighting(t, "Rajab moon sighted in Pakistan, unlike last year", "", invariantLink, d11)
 	invariantSighting(t, "Rajab moon sighted in Pakistan compared to last year", "", invariantLink, d11)
+	// A subordinate clause between the reference and the decision
+	// states no outcome of its own.
+	invariantSighting(t, "Unlike last year, when the committee met, Rajab moon sighted in Pakistan", "", invariantLink, d11)
 }
 
 // The reported examples: a historical reference as a comparison or
