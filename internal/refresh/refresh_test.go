@@ -639,17 +639,17 @@ func TestOnceRefusesBackfillBeforeFirstMonth(t *testing.T) {
 	}
 }
 
-// A month announced for tomorrow is legitimate; one starting the day
-// after tomorrow is a forecast and must not be served as confirmed.
-// The clock is a fixed UTC instant just past PKT midnight —
-// 2026-12-31 21:00 UTC is 2027-01-01 02:00 in PKT — so the test pins
-// the UTC-to-PKT conversion in tomorrowPKT, not just the day arithmetic:
-// 2027-01-02 is tomorrow in PKT and must be accepted, 2027-01-03 refused.
+// A month can be confirmed once the committee has met, one or two days
+// before it starts: a 29-day month starts the day after the meeting, a
+// 30-day month the day after that. One day further out the committee
+// has not met yet. The clock is a fixed UTC instant just past PKT
+// midnight (2026-12-31 21:00 UTC is 2027-01-01 02:00 PKT), so this
+// also pins the UTC-to-PKT conversion in todayPKT.
 func TestOnceRefusesFutureAnchor(t *testing.T) {
 	n := time.Date(2026, 12, 31, 21, 0, 0, 0, time.UTC)
-	tomorrow := date.Date{Year: 2027, Month: 1, Day: 2}
-	build := func(d07 date.Date) (base, remote []byte) {
-		d06, d05 := d07.AddDays(-30), d07.AddDays(-60)
+	today := date.Date{Year: 2027, Month: 1, Day: 1} // in PKT; still 31 Dec in UTC
+	build := func(d07 date.Date, gap int) (base, remote []byte) {
+		d06, d05 := d07.AddDays(-gap), d07.AddDays(-gap-30)
 		base = []byte(fmt.Sprintf(`{
   "1448-05-01": {"date": "%s", "sources": ["https://a.example/1", "https://b.example/2"]},
   "1448-06-01": {"date": "%s", "sources": ["https://c.example/3", "https://d.example/4"]}
@@ -661,9 +661,9 @@ func TestOnceRefusesFutureAnchor(t *testing.T) {
 }`, d05, d06, d07))
 		return base, remote
 	}
-	run := func(t *testing.T, d07 date.Date) (*Refresher, *hijri.Resolver) {
+	run := func(t *testing.T, d07 date.Date, gap int) (*Refresher, *hijri.Resolver) {
 		t.Helper()
-		base, remote := build(d07)
+		base, remote := build(d07, gap)
 		parsed, err := overrides.Parse(base)
 		if err != nil {
 			t.Fatal(err)
@@ -680,21 +680,30 @@ func TestOnceRefusesFutureAnchor(t *testing.T) {
 		return r, resolver
 	}
 
-	// Tomorrow's day 1 is the latest legitimate start.
-	r, resolver := run(t, tomorrow)
+	// A 29-day month is announced on the meeting day, the day before it starts.
+	r, resolver := run(t, today.AddDays(1), 29)
 	if err := r.Once(context.Background()); err != nil {
-		t.Fatalf("an anchor starting tomorrow must be accepted: %v", err)
+		t.Fatalf("a 29-day anchor starting tomorrow must be accepted: %v", err)
 	}
-	if l, _ := resolver.Latest(); l.Start.ToJDN() != tomorrow.ToJDN() {
-		t.Errorf("latest start = %s, want %s", l.Start, tomorrow)
+	if l, _ := resolver.Latest(); l.Start != today.AddDays(1) {
+		t.Errorf("latest start = %s, want %s", l.Start, today.AddDays(1))
 	}
 
-	// The day after tomorrow is a forecast.
-	r, resolver = run(t, tomorrow.AddDays(1))
+	// A 30-day month is announced two days before it starts.
+	r, resolver = run(t, today.AddDays(2), 30)
+	if err := r.Once(context.Background()); err != nil {
+		t.Fatalf("a 30-day anchor two days ahead must be accepted: %v", err)
+	}
+	if l, _ := resolver.Latest(); l.Start != today.AddDays(2) {
+		t.Errorf("latest start = %s, want %s", l.Start, today.AddDays(2))
+	}
+
+	// One day further out, the committee has not met yet.
+	r, resolver = run(t, today.AddDays(3), 30)
 	before := resolver.Raw()
 	err := r.Once(context.Background())
-	if err == nil || !strings.Contains(err.Error(), "later than tomorrow") {
-		t.Fatalf("err = %v, want a refusal naming tomorrow", err)
+	if err == nil || !strings.Contains(err.Error(), "cannot be announced before") {
+		t.Fatalf("err = %v, want a refusal of the future anchor", err)
 	}
 	if string(resolver.Raw()) != string(before) {
 		t.Error("data changed after a refused future anchor")

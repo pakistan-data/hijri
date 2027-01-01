@@ -43,23 +43,21 @@ func TestOverridesParse(t *testing.T) {
 	}
 }
 
-// A confirmed month starts today or tomorrow PKT at the latest; a newer
-// anchor in the committed data would be a forecast served as confirmed.
-// This is the CI gate: refresh refuses future anchors at runtime, and
-// audit.Check stays time-free for files under review.
-func TestLatestAnchorIsNotInTheFuture(t *testing.T) {
+// A month in the committed data must already have been announceable; anything
+// earlier is a forecast served as confirmed. This is the CI gate: refresh
+// applies the same rule at runtime, and audit.Check stays time-free.
+func TestLatestMonthCanHaveBeenAnnounced(t *testing.T) {
 	s, err := overrides.Parse(OverridesJSON())
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	last, ok := s.Latest()
-	if !ok {
+	if s.Len() == 0 {
 		t.Fatal("no entries in embedded overrides")
 	}
 	n := time.Now().In(time.FixedZone("PKT", 5*3600))
-	tomorrow := date.Date{Year: n.Year(), Month: int(n.Month()), Day: n.Day()}.AddDays(1)
-	if last.Start.ToJDN() > tomorrow.ToJDN() {
-		t.Errorf("latest anchor %s starts %s, later than tomorrow %s", last.Hijri, last.Start, tomorrow)
+	today := date.Date{Year: n.Year(), Month: int(n.Month()), Day: n.Day()}
+	if err := s.CheckAnnounced(today); err != nil {
+		t.Error(err)
 	}
 }
 
