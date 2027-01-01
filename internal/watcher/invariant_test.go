@@ -237,6 +237,12 @@ func TestInvariantHistoricalHeadlinesAreNotSightings(t *testing.T) {
 		"Last year's Rajab moon sighting confirmed in Pakistan",
 		"Rajab moon sighted in Pakistan last year, first day December 11",
 		"Previous year, Rajab moon sighted in Pakistan",
+		// A marker earlier in the clause does not exempt a later
+		// historical reference.
+		"Rajab moon sighted in Pakistan after sunset last year",
+		// A comparison carrying its own (opposite) outcome must not
+		// let the historical outcome override the current decision.
+		"Unlike last year when the moon was not sighted, Rajab moon sighted in Pakistan",
 	} {
 		invariantNoSighting(t, title, "", invariantLink)
 	}
@@ -247,6 +253,7 @@ func TestInvariantHistoricalHeadlinesAreNotSightings(t *testing.T) {
 	invariantSighting(t, "Unlike last year, Rajab moon sighted in Pakistan", "", invariantLink, d11)
 	invariantSighting(t, "Rajab moon sighted in Pakistan after last month's 30 days", "", invariantLink, d11)
 	invariantSighting(t, "Rajab moon sighted in Pakistan, unlike last year", "", invariantLink, d11)
+	invariantSighting(t, "Rajab moon sighted in Pakistan compared to last year", "", invariantLink, d11)
 }
 
 // The reported examples: a historical reference as a comparison or

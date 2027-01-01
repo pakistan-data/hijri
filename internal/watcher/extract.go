@@ -908,19 +908,27 @@ func historicalHeadline(title string) bool {
 			continue
 		}
 		for _, loc := range historicalRe.FindAllStringIndex(c, -1) {
-			if !comparisonMarkerRe.MatchString(c[:loc[0]]) {
-				return true
+			// Exempt only a reference the marker directly introduces
+			// ("unlike last year", "after last month's") and whose
+			// clause states no outcome of its own after it: a
+			// comparison carrying its own decision ("Unlike last year
+			// when the moon was not sighted, …") would otherwise let
+			// the historical outcome override the current one.
+			if comparisonMarkerRe.MatchString(c[:loc[0]]) && !outcomeWordRe.MatchString(c[loc[1]:]) {
+				continue
 			}
+			return true
 		}
 	}
 	return false
 }
 
-// comparisonMarkerRe matches a clause prefix ending in a comparison or
-// sequence marker, so the historical reference that follows it is a
-// contrast ("unlike last year") or a preceding period ("after last
-// month's 30 days"), not the time frame of the reported decision.
-var comparisonMarkerRe = regexp.MustCompile(`(?i)\b(?:unlike|after|compared|versus|vs|than)\b[^.;:!?]*$`)
+// comparisonMarkerRe matches a clause prefix where a comparison or
+// sequence marker directly introduces the historical reference that
+// follows it, allowing only function-word filler ("compared to",
+// "unlike the"). A marker earlier in the clause ("after sunset last
+// year") does not exempt a later reference.
+var comparisonMarkerRe = regexp.MustCompile(`(?i)\b(?:unlike|after|compared|versus|vs|than)\b(?:[ \t]+(?:to|with|this|that|the|a|an)){0,2}[ \t]*$`)
 
 // conditionalPreview reports whether a headline opening with "Once" or
 // "When" states the outcome in the present ("Once Shaban moon is sighted,
