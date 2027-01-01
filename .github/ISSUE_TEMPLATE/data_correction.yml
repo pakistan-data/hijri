@@ -28,7 +28,7 @@ body:
     attributes:
       label: What it should say
       description: The Gregorian date of the first day of that month, `YYYY-MM-DD`.
-      placeholder: "2027-01-11"
+      placeholder: "2027-01-09"
     validations:
       required: true
   - type: textarea

@@ -19,9 +19,9 @@ func isAggregator(pub string) bool {
 		(strings.HasPrefix(pub, "google news (") && strings.HasSuffix(pub, ")"))
 }
 
-// PublisherFamily resolves an outlet name to its ownership family: state media
-// (APP, Radio Pakistan, PTV), the Jang group, the Express group and Business
-// Recorder/Aaj are one family each; every other outlet is its own.
+// PublisherFamily resolves an outlet name to its ownership family; see
+// publisher.Family for the groups (state media, Dawn, HUM, Nawaiwaqt,
+// Jang, Express and others).
 func PublisherFamily(name string) string { return publisher.Family(publisher.Canonical(name)) }
 
 var domainRe = regexp.MustCompile(`^[a-z0-9-]+(?:\.[a-z0-9-]+)+$`)

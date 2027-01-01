@@ -13,8 +13,8 @@ picks it up within about 15 minutes. Treat it like production.
   your own, leave required approvals at 0 — GitHub does not let you approve
   your own pull request, and a watcher pull request opened with `WATCHER_TOKEN`
   counts as yours.
-- Require the status checks `Test`, `Lint`, `govulncheck`, `GoReleaser snapshot`
-  and `Fixture guard`.
+- Require the status checks `Test`, `Lint`, `Automation lint`,
+  `govulncheck`, `GoReleaser snapshot` and `Fixture guard`.
 - Require two-factor authentication for everyone with write access.
 - `.github/CODEOWNERS` already assigns every path, including
   `internal/data/overrides.json`, to the maintainers team. With a second
@@ -357,8 +357,8 @@ declares done when the per-window curve flattens, and
 `bash scripts/convergence-metrics.sh <run.json|dir>...` is the measure: for
 each watcher-run artifact it prints the near-miss count and the
 announcement-shaped rejections — rejected items whose fetched body states an
-outcome (`body_says`) — plus the `fix:` commits touching `extract.go` or
-`engine.go` per month, from git history. Pass the artifact of each window's
+outcome (`body_says`) — plus the `fix:` commits touching `extract.go`,
+`engine.go` or `article.go` per month, from git history. Pass the artifact of each window's
 decision run. When near misses and announcement-shaped rejections stop
 falling across two or three consecutive windows and a window needs no new
 wording fix, the rule set is converged: freeze it and stop adding regexes.
