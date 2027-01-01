@@ -115,14 +115,14 @@ func (r *Refresher) Run(ctx context.Context, every time.Duration) {
 	}
 }
 
-// tomorrowPKT returns the civil date one day after today in PKT.
-func (r *Refresher) tomorrowPKT() date.Date {
+// todayPKT returns the civil date in PKT.
+func (r *Refresher) todayPKT() date.Date {
 	now := time.Now()
 	if r.now != nil {
 		now = r.now()
 	}
 	n := now.In(pktLoc)
-	return date.Date{Year: n.Year(), Month: int(n.Month()), Day: n.Day()}.AddDays(1)
+	return date.Date{Year: n.Year(), Month: int(n.Month()), Day: n.Day()}
 }
 
 // nextRetry returns the wait before the next attempt and the delay after that
@@ -214,15 +214,11 @@ func (r *Refresher) once(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("rejecting remote overrides: %w", err)
 	}
-	// A confirmed month is announced for tomorrow's day 1 at the latest, so
-	// an anchor later than tomorrow PKT is a forecast, not a confirmation,
-	// and must not be served as one. Parse and audit stay time-free; this
-	// is the serving gate.
-	tomorrow := r.tomorrowPKT()
-	for _, e := range set.Entries() {
-		if e.Start.ToJDN() > tomorrow.ToJDN() {
-			return fmt.Errorf("refusing remote overrides: %s starts %s, later than tomorrow %s", e.Hijri, e.Start, tomorrow)
-		}
+	// A month cannot be confirmed before the committee has met, so an earlier
+	// anchor is a forecast and must not be served as confirmed. Parse and
+	// audit stay time-free; this is the serving gate.
+	if err := set.CheckAnnounced(r.todayPKT()); err != nil {
+		return fmt.Errorf("refusing remote overrides: %w", err)
 	}
 	if errs := audit.Check(set); len(errs) > 0 {
 		return fmt.Errorf("rejecting remote overrides: %w", errors.Join(errs...))

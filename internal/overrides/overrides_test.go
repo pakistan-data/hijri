@@ -223,3 +223,42 @@ func TestSetRawAndHash(t *testing.T) {
 		t.Errorf("Hash() = %q", h)
 	}
 }
+
+func TestCheckAnnounced(t *testing.T) {
+	d := func(y, m, day int) date.Date { return date.Date{Year: y, Month: m, Day: day} }
+	// validThree's last month (2026-11-12) follows 2026-10-13, so the
+	// committee met on day 29 of the previous month: 2026-11-10.
+	s, err := Parse([]byte(validThree))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.CheckAnnounced(d(2026, 11, 9)); err == nil || !strings.Contains(err.Error(), "cannot be announced before") {
+		t.Errorf("day before the meeting: err = %v, want a refusal", err)
+	}
+	if err := s.CheckAnnounced(d(2026, 11, 10)); err != nil {
+		t.Errorf("meeting day: err = %v, want nil", err)
+	}
+
+	// A lone month has no predecessor to date the meeting from, so the
+	// longest possible notice (two days) is assumed.
+	single, err := Parse([]byte(`{
+		"1448-07-01": {"date": "2026-12-11", "sources": ["https://a.example/1"]}
+	}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := single.CheckAnnounced(d(2026, 12, 8)); err == nil {
+		t.Error("three days before a lone month's start: want a refusal")
+	}
+	if err := single.CheckAnnounced(d(2026, 12, 9)); err != nil {
+		t.Errorf("two days before a lone month's start: err = %v, want nil", err)
+	}
+
+	empty, err := Parse([]byte(`{}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := empty.CheckAnnounced(d(2027, 1, 1)); err != nil {
+		t.Errorf("empty set: err = %v, want nil", err)
+	}
+}
