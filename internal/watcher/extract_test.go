@@ -112,14 +112,14 @@ func TestResolveAgreementCountsOutletOnce(t *testing.T) {
 }
 
 // A Google News item labelled with a name that canonicalises to no domain
-// ("HUM English" -> "hum english") must not count as a source independent
+// ("Lahore Herald" -> "lahore herald") must not count as a source independent
 // of the direct feed carrying the same story. A domain-form label still
 // counts as its own outlet.
 func TestResolveAgreementSkipsUnrecognisedGoogleNewsLabel(t *testing.T) {
 	google := "https://news.google.com/rss/articles/x"
 	for _, s := range [][]Sighting{
-		{sight("HUM English", google, d11), sight("humenglish.com", "https://humenglish.com/1", d11)},
-		{sight("HUM English", google, d11), sight("b.example", "https://b/1", d11)},
+		{sight("Lahore Herald", google, d11), sight("humenglish.com", "https://humenglish.com/1", d11)},
+		{sight("Lahore Herald", google, d11), sight("b.example", "https://b/1", d11)},
 	} {
 		if agr, _ := ResolveAgreement(s); agr != nil {
 			t.Fatalf("unrecognised Google News label must not count, got %+v", agr)
