@@ -286,6 +286,10 @@ func TestSlugDirectionNegations(t *testing.T) {
 		"no-moon-sighted",
 		"no-new-moon-sighting",
 		"no-crescent-sighting",
+		// "_" is a slug separator too, and "cannot" is a negation.
+		"moon_not-sighted",
+		"moon_no-sighting",
+		"moon-cannot-be-sighted",
 	} {
 		if got := slugDirection("/" + slug); got != -1 {
 			t.Errorf("slugDirection(%q) = %d, want -1", slug, got)
