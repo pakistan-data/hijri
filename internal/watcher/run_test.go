@@ -12,7 +12,7 @@ import (
 func TestDistinctPublishersSkipsUnrecognisedGoogleNewsLabel(t *testing.T) {
 	google := "https://news.google.com/rss/articles/x"
 	if got := distinctPublishers([]Item{
-		{Publisher: "HUM English", Link: google},
+		{Publisher: "Lahore Herald", Link: google},
 		{Publisher: "humenglish.com", Link: "https://humenglish.com/1"},
 	}); got != 1 {
 		t.Errorf("distinctPublishers = %d, want 1", got)
@@ -22,6 +22,27 @@ func TestDistinctPublishersSkipsUnrecognisedGoogleNewsLabel(t *testing.T) {
 		{Publisher: "humenglish.com", Link: "https://humenglish.com/1"},
 	}); got != 2 {
 		t.Errorf("distinctPublishers = %d, want 2", got)
+	}
+}
+
+// A Google News label for a known outlet identifies that outlet, so the
+// same story arriving via its direct feed counts once.
+func TestDistinctPublishersKnownGoogleNewsLabels(t *testing.T) {
+	google := "https://news.google.com/rss/articles/x"
+	for _, pair := range [][2]string{
+		{"HUM English", "humenglish.com"},
+		{"Nawaiwaqt", "nawaiwaqt.com.pk"},
+		{"GNN", "gnnhd.tv"},
+		{"92 News HD", "92newshd.tv"},
+		{"Urdu Point", "urdupoint.com"},
+		{"The Current", "thecurrent.pk"},
+	} {
+		if got := distinctPublishers([]Item{
+			{Publisher: pair[0], Link: google},
+			{Publisher: pair[1], Link: "https://" + pair[1] + "/1"},
+		}); got != 1 {
+			t.Errorf("distinctPublishers(%q + %s) = %d, want 1", pair[0], pair[1], got)
+		}
 	}
 }
 

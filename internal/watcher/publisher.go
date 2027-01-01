@@ -27,7 +27,7 @@ func PublisherFamily(name string) string { return publisher.Family(publisher.Can
 var domainRe = regexp.MustCompile(`^[a-z0-9-]+(?:\.[a-z0-9-]+)+$`)
 
 // isDomainCanonical reports whether a canonical publisher is a domain
-// ("humenglish.com") rather than a bare outlet name ("hum english").
+// ("humenglish.com") rather than a bare outlet name ("lahore herald").
 // A Google News item labelled only with an unrecognised name has no
 // canonical domain to identify it by, so it cannot stand for an outlet.
 func isDomainCanonical(canonical string) bool { return domainRe.MatchString(canonical) }
