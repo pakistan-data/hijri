@@ -247,6 +247,12 @@ func TestInvariantHistoricalHeadlinesAreNotSightings(t *testing.T) {
 		// a subordinate clause between the reference and the decision.
 		"Unlike last year, when the moon was not sighted, Rajab moon sighted in Pakistan",
 		"Unlike last year, when Rajab moon was sighted in Pakistan, clouds hamper Ruet committee",
+		// Relative openers keep the clause inside the comparison.
+		"Unlike last year, during which the moon was not sighted, Rajab moon sighted in Pakistan",
+		"Unlike last year, where the moon was not sighted, Rajab moon sighted in Pakistan",
+		"Unlike last year, during which Rajab moon was sighted in Pakistan, clouds hamper Ruet committee",
+		// Two outcome clauses: unclear which decision is current.
+		"Unlike last year, the moon was not sighted then, Rajab moon sighted in Pakistan",
 	} {
 		invariantNoSighting(t, title, "", invariantLink)
 	}
@@ -265,6 +271,10 @@ func TestInvariantHistoricalHeadlinesAreNotSightings(t *testing.T) {
 	invariantSighting(t, "Rajab moon sighted in Pakistan compared to last year, says Ruet committee", "", invariantLink, d11)
 	// A leading time phrase is not a subordinate historical clause.
 	invariantSighting(t, "Unlike last year, after sunset Rajab moon sighted in Pakistan", "", invariantLink, d11)
+	// The time phrase as its own clause.
+	invariantSighting(t, "Unlike last year, after sunset, Rajab moon sighted in Pakistan", "", invariantLink, d11)
+	// A trailing date clause states no outcome of its own.
+	invariantSighting(t, "Unlike last year, Rajab moon sighted in Pakistan, first day December 11", "", invariantLink, d11)
 }
 
 // The reported examples: a historical reference as a comparison or

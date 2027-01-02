@@ -931,8 +931,8 @@ func historicalHeadline(title string) bool {
 // marker-introduced historical reference at clause i is followed by the
 // current decision rather than by the historical one. Trailing
 // comparisons ("…today, unlike last year") need an outcome before the
-// reference; opening comparisons need the first following main clause to
-// state an outcome, and no subordinate clause ("when the moon was not
+// reference; opening comparisons need exactly one following main clause
+// stating an outcome, and no subordinate clause ("when the moon was not
 // sighted") between the reference and that decision may state one.
 func historicalComparisonFollowedByCurrentDecision(clauses []string, i int) bool {
 	if i == len(clauses)-1 {
@@ -959,12 +959,21 @@ func historicalComparisonFollowedByCurrentDecision(clauses []string, i int) bool
 		}
 		return true
 	}
+	// An opening comparison ("Unlike last year, …") needs exactly one
+	// main clause stating an outcome, and no subordinate or relative
+	// clause ("when …", "during which …", "where …") stating one: two
+	// outcome clauses would leave which decision is current unclear.
+	mainOutcomes := 0
 	for _, next := range clauses[i+1:] {
 		// A leading time phrase ("after sunset") is not a subordinate
-		// clause: judge what follows it instead.
+		// clause: judge what follows it instead. If the phrase is the
+		// whole clause, the decision is in the next one.
 		effective := next
 		if loc := leadingTimePhraseRe.FindStringIndex(effective); loc != nil {
-			effective = effective[loc[1]:]
+			effective = strings.TrimSpace(effective[loc[1]:])
+		}
+		if effective == "" {
+			continue
 		}
 		if subordinateClauseRe.MatchString(effective) {
 			if outcomeWordRe.MatchString(effective) {
@@ -972,9 +981,11 @@ func historicalComparisonFollowedByCurrentDecision(clauses []string, i int) bool
 			}
 			continue
 		}
-		return outcomeWordRe.MatchString(effective)
+		if outcomeWordRe.MatchString(effective) {
+			mainOutcomes++
+		}
 	}
-	return false
+	return mainOutcomes == 1
 }
 
 // leadingTimePhraseRe matches a leading time phrase such as "after
@@ -983,9 +994,11 @@ func historicalComparisonFollowedByCurrentDecision(clauses []string, i int) bool
 var leadingTimePhraseRe = regexp.MustCompile(`(?i)^(after|before|as)\s+(sunset|sunrise|dusk|dawn|nightfall|midnight)\b\s*`)
 
 // subordinateClauseRe matches a clause opening with a subordinate
-// conjunction ("when …", "while …"), as opposed to the main clause that
-// reports the decision.
-var subordinateClauseRe = regexp.MustCompile(`(?i)^(when|while|although|though|if|after|before|as|because)\b`)
+// conjunction ("when …", "while …") or a relative opener that keeps a
+// clause inside the historical comparison ("during which …", "in
+// which …", "where …"), as opposed to the main clause that reports the
+// decision.
+var subordinateClauseRe = regexp.MustCompile(`(?i)^(when|while|although|though|if|after|before|as|because|where|(?:during|in)\s+(?:which|that))\b`)
 
 // comparisonMarkerRe matches a clause prefix where a comparison or
 // sequence marker directly introduces the historical reference that
