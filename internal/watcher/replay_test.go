@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -63,16 +64,7 @@ func TestReplay(t *testing.T) {
 			if ref.IsZero() { // older recordings have no "now"
 				ref = run.StartedAt
 			}
-			var fresh []Item
-			if len(cands) > 0 {
-				// The first candidate is 29 days after the newest month's start.
-				lastStart := cands[0].Date.AddDays(-29)
-				fresh, _ = freshItems(run.Items, ref, lastStart)
-				if run.CatchUp {
-					from, to := catchUpWindow(lastStart)
-					fresh, _ = itemsBetween(run.Items, from, to)
-				}
-			}
+			fresh := replayFreshItems(run.Items, ref, cands, run.CatchUp)
 			agr, conflict := ResolveAgreement(Extract(fresh, cands, overrides.HijriMonth{Year: y, Month: m}))
 
 			gotStatus, gotDate := "no-announcement", ""
@@ -100,5 +92,92 @@ func readJSON(t *testing.T, path string, v any) {
 	}
 	if err := json.Unmarshal(b, v); err != nil {
 		t.Fatalf("%s: %v", path, err)
+	}
+}
+
+// replayFreshItems applies to a recording the freshness filter the live Run
+// would have applied at ref: the due filter while the window is open, the
+// whole announcement window (bounded by ref+maxFutureSkew, like a plain
+// overdue run) once it is past the window's close, and the catch-up window's
+// fixed bounds for a catch-up run. The replay has to agree with the live
+// filter, or a recording of a late run replays as something its run never
+// was.
+func replayFreshItems(items []Item, ref time.Time, cands []Candidate, catchUp bool) []Item {
+	if len(cands) == 0 {
+		return nil
+	}
+	// The first candidate is 29 days after the newest month's start.
+	lastStart := cands[0].Date.AddDays(-29)
+	if catchUp {
+		from, to := catchUpWindow(lastStart)
+		kept, _ := itemsBetween(items, from, to)
+		return kept
+	}
+	// A live run past the window's close (noon PKT on day 30) keeps the
+	// announcement window bounded by now+maxFutureSkew instead of the
+	// 72-hour floor, so day-29 reports still count while the month is
+	// merely overdue. A missed run never reaches here — it records
+	// catch_up and takes the fixed bounds above.
+	windowClose := pktMidnight(lastStart.AddDays(day30Offset)).Add(windowEndHour * time.Hour)
+	if !ref.Before(windowClose) {
+		from, _ := catchUpWindow(lastStart)
+		kept, _ := itemsBetween(items, from, ref.Add(maxFutureSkew))
+		return kept
+	}
+	kept, _ := freshItems(items, ref, lastStart)
+	return kept
+}
+
+// The replay filter tracks the live run's filter at every point of the
+// watch: the due filter while the window is open (its 72-hour floor always
+// precedes the window's open then), the announcement window once the window
+// has closed but before the month is missed, and the catch-up window's
+// fixed bounds afterwards.
+func TestReplayFilterAgreesWithLiveRuns(t *testing.T) {
+	// Geometry of the rebuilt Rajab fixture: the month starts 2026-12-11,
+	// so the window opens 17:00 PKT on 2027-01-08 and closes noon PKT on
+	// 2027-01-09; the month is missed from 2027-01-13 on.
+	cands := []Candidate{
+		{Date: date.Date{Year: 2027, Month: 1, Day: 9}, Sighted: true},
+		{Date: date.Date{Year: 2027, Month: 1, Day: 10}},
+	}
+	at := func(y, mo, d, h int) time.Time {
+		return time.Date(y, time.Month(mo), d, h, 0, 0, 0, pktLoc)
+	}
+	item := func(p time.Time) Item { return Item{Published: p} }
+	before := item(at(2027, 1, 7, 20))    // before the window: never counts
+	day29 := item(at(2027, 1, 8, 19))     // the window's opening evening
+	day30 := item(at(2027, 1, 9, 11))     // the window's last morning
+	afterEnd := item(at(2027, 1, 13, 12)) // past the catch-up window's fixed end
+	items := []Item{before, day29, day30, afterEnd}
+	keptAt := func(got []Item) []time.Time {
+		out := make([]time.Time, len(got))
+		for i, it := range got {
+			out[i] = it.Published
+		}
+		return out
+	}
+
+	// Due (the window's last morning): the floor precedes the open, so
+	// everything the window holds so far counts.
+	got := replayFreshItems(items, at(2027, 1, 9, 11), cands, false)
+	if want := []time.Time{day29.Published, day30.Published}; !slices.Equal(keptAt(got), want) {
+		t.Errorf("due run: kept %v, want %v", keptAt(got), want)
+	}
+
+	// Late overdue (2027-01-12 18:00 PKT): the 72-hour floor is now past
+	// the window's open, and would drop the day-29 report — but the live
+	// run keeps the whole window, and so must the replay.
+	got = replayFreshItems(items, at(2027, 1, 12, 18), cands, false)
+	if want := []time.Time{day29.Published, day30.Published}; !slices.Equal(keptAt(got), want) {
+		t.Errorf("late overdue: kept %v, want %v", keptAt(got), want)
+	}
+
+	// Missed: the catch-up window's fixed end (midnight PKT on day 33,
+	// 2027-01-13) excludes what ref+maxFutureSkew would still keep, as
+	// the live catch-up run does.
+	got = replayFreshItems(items, at(2027, 1, 14, 10), cands, true)
+	if want := []time.Time{day29.Published, day30.Published}; !slices.Equal(keptAt(got), want) {
+		t.Errorf("catch-up: kept %v, want %v", keptAt(got), want)
 	}
 }
