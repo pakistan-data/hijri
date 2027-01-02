@@ -471,7 +471,8 @@ func TestOpenAPIHijriDayPredictedShapes(t *testing.T) {
 	}
 }
 
-// Errors carry the documented envelope and one of the documented codes.
+// Errors carry the documented envelope and one of the documented codes, and
+// the status is documented for the route the probe hits.
 func TestOpenAPIErrorsMatchHandlers(t *testing.T) {
 	d := loadSpec(t)
 	ts := newServer(t)
@@ -491,6 +492,8 @@ func TestOpenAPIErrorsMatchHandlers(t *testing.T) {
 		{"/v1/convert?from=julian&date=2026-01-01", http.StatusBadRequest},
 		{"/v1/today?tz=Nope/Zone", http.StatusBadRequest},
 		{"/v1/today?x=1", http.StatusBadRequest},
+		{"/v1/meta?x=1", http.StatusBadRequest},
+		{"/v1/overrides?x=1", http.StatusBadRequest},
 	}
 	for _, p := range probes {
 		resp := get(t, ts, p.path, nil)
@@ -499,6 +502,23 @@ func TestOpenAPIErrorsMatchHandlers(t *testing.T) {
 		if resp.StatusCode != p.status {
 			t.Errorf("GET %s: status %d, want %d (%s)", p.path, resp.StatusCode, p.status, body)
 			continue
+		}
+		// The returned status must also be documented for the route, on
+		// GET and HEAD: the rest of the suite only checks that returned
+		// statuses are documented, never the reverse, so without this a
+		// probe passes even if the declaration is removed. "/v1/nope"
+		// has no route to check against.
+		route := strings.SplitN(p.path, "?", 2)[0]
+		if item, ok := d.root["paths"].(map[string]any)[route].(map[string]any); ok {
+			for _, method := range []string{"get", "head"} {
+				op, ok := item[method].(map[string]any)
+				if !ok {
+					continue
+				}
+				if op["responses"].(map[string]any)[strconv.Itoa(p.status)] == nil {
+					t.Errorf("%s %s: status %d is not documented", strings.ToUpper(method), route, p.status)
+				}
+			}
 		}
 		var v any
 		if err := json.Unmarshal(body, &v); err != nil {
