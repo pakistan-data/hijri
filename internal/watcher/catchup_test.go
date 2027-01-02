@@ -66,6 +66,67 @@ func TestRunCatchesUpAfterAMissedMonth(t *testing.T) {
 	}
 }
 
+// An overdue run keeps the whole announcement window when filtering
+// items, so its Google News queries must cover it too: the recent search
+// would drop day-29 reports from the queries 72 hours after they were
+// published, before catch-up starts. The due run keeps the recent search —
+// the window search is for watches the window has moved past.
+func TestRunOverdueSearchesTheAnnouncementWindow(t *testing.T) {
+	var mu sync.Mutex
+	var queries []string
+	f := fetchFunc(func(u string) ([]byte, error) {
+		switch u {
+		case "https://a.example/feed":
+			return noise("a", "https://a.example/article"), nil
+		case "https://b.example/feed":
+			return noise("b", "https://b.example/article"), nil
+		}
+		parsed, err := url.Parse(u)
+		if err != nil {
+			return nil, err
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		queries = append(queries, parsed.Query().Get("q"))
+		return []byte(`<rss version="2.0"><channel><title>q</title></channel></rss>`), nil
+	})
+	w := NewWatcher(twoFeedConfig(), f)
+
+	res, err := w.Run(context.Background(), testSet(t), dueNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Status != "no-announcement" {
+		t.Fatalf("due run: status = %q, want no-announcement", res.Status)
+	}
+	if len(queries) == 0 {
+		t.Fatal("due run: no Google News search was made")
+	}
+	for _, q := range queries {
+		if !strings.Contains(q, "when:3d") {
+			t.Errorf("due run: query %q does not use the recent search", q)
+		}
+	}
+
+	queries = nil
+	res, err = w.Run(context.Background(), testSet(t), overdueNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Status != "overdue" || res.CatchUp {
+		t.Fatalf("overdue run: status = %q, catch_up = %v; want overdue without catch-up",
+			res.Status, res.CatchUp)
+	}
+	if len(queries) == 0 {
+		t.Fatal("overdue run: no Google News search was made")
+	}
+	for _, q := range queries {
+		if !strings.Contains(q, "after:2026-12-09 before:2026-12-16") || strings.Contains(q, "when:") {
+			t.Errorf("overdue run: query %q does not search the announcement window", q)
+		}
+	}
+}
+
 // A missed run must not pick up a later year's article with the same
 // month-day: the catch-up window's fixed end excludes it even when the
 // run happens shortly after it was published.
