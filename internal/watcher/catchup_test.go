@@ -66,6 +66,24 @@ func TestRunCatchesUpAfterAMissedMonth(t *testing.T) {
 	}
 }
 
+// A missed run must not pick up a later year's article with the same
+// month-day: the catch-up window's fixed end excludes it even when the
+// run happens shortly after it was published.
+func TestRunCatchUpIgnoresNextYearsNews(t *testing.T) {
+	nextYear := func(link string) []byte {
+		return []byte(strings.ReplaceAll(string(fixture("x", link)), "10 Dec 2026", "10 Dec 2027"))
+	}
+	w := NewWatcher(twoFeedConfig(), fetchFunc(func(u string) ([]byte, error) { return nextYear(u), nil }))
+	res, err := w.Run(context.Background(), testSet(t), time.Date(2027, 12, 10, 18, 0, 0, 0, pktLoc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Status == "proposed" || !res.CatchUp || res.ExcludedItems != len(res.Items) {
+		t.Errorf("status = %q, catch_up = %v, excluded %d of %d; want every item excluded",
+			res.Status, res.CatchUp, res.ExcludedItems, len(res.Items))
+	}
+}
+
 // Only news from the missed window counts: the date patterns carry no year, so
 // an article from another time must not be able to match.
 func TestRunCatchUpIgnoresNewsOutsideTheWindow(t *testing.T) {
