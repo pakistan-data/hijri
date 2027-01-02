@@ -491,6 +491,8 @@ func TestOpenAPIErrorsMatchHandlers(t *testing.T) {
 		{"/v1/convert?from=julian&date=2026-01-01", http.StatusBadRequest},
 		{"/v1/today?tz=Nope/Zone", http.StatusBadRequest},
 		{"/v1/today?x=1", http.StatusBadRequest},
+		{"/v1/meta?x=1", http.StatusBadRequest},
+		{"/v1/overrides?x=1", http.StatusBadRequest},
 	}
 	for _, p := range probes {
 		resp := get(t, ts, p.path, nil)
