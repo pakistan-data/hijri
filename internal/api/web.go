@@ -232,15 +232,19 @@ type landingPage struct {
 // today's date, so it always lands inside the coverage range; when today is
 // outside it, the date card and the date-dependent links are left out.
 func (s *Server) writeLanding(w http.ResponseWriter, r *http.Request) {
+	// One snapshot for the whole page: with OVERRIDES_URL a refresh between
+	// the reads could answer the coverage from one data state and today's
+	// date card from another. The View is immutable, so both answer from it.
+	v := s.resolver.View()
 	page := landingPage{Repo: repoURL, Pages: pagesURL, Version: s.version}
-	if sum, ok := s.resolver.Summary(); ok {
+	if sum, ok := v.Summary(); ok {
 		page.Coverage = sum.From.String() + " to " + sum.To.String()
 	}
 
 	var tryToday, tryConvert, tryYear, tryMonth, tryDay, tryGYear, tryGMonth string
 	now := s.now().In(karachiLoc)
 	d := date.Date{Year: now.Year(), Month: int(now.Month()), Day: now.Day()}
-	res, err := s.resolver.Resolve(d)
+	res, err := v.Resolve(d)
 	switch {
 	case err == nil:
 		month := strconv.Itoa(res.Hijri.Month)
