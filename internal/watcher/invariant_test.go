@@ -261,6 +261,10 @@ func TestInvariantHistoricalHeadlinesAreNotSightings(t *testing.T) {
 	// A subordinate clause between the reference and the decision
 	// states no outcome of its own.
 	invariantSighting(t, "Unlike last year, when the committee met, Rajab moon sighted in Pakistan", "", invariantLink, d11)
+	// Attribution after a decision that precedes the reference.
+	invariantSighting(t, "Rajab moon sighted in Pakistan compared to last year, says Ruet committee", "", invariantLink, d11)
+	// A leading time phrase is not a subordinate historical clause.
+	invariantSighting(t, "Unlike last year, after sunset Rajab moon sighted in Pakistan", "", invariantLink, d11)
 }
 
 // The reported examples: a historical reference as a comparison or

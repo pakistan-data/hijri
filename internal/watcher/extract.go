@@ -946,17 +946,41 @@ func historicalComparisonFollowedByCurrentDecision(clauses []string, i int) bool
 		}
 		return false
 	}
+	// A decision already stated in the reference's own clause
+	// ("…sighted in Pakistan compared to last year, says Ruet
+	// committee") needs no outcome in later clauses; they only add
+	// attribution or a date, unless a subordinate clause carries an
+	// outcome of its own.
+	if outcomeWordRe.MatchString(clauses[i]) {
+		for _, next := range clauses[i+1:] {
+			if subordinateClauseRe.MatchString(next) && outcomeWordRe.MatchString(next) {
+				return false
+			}
+		}
+		return true
+	}
 	for _, next := range clauses[i+1:] {
-		if subordinateClauseRe.MatchString(next) {
-			if outcomeWordRe.MatchString(next) {
+		// A leading time phrase ("after sunset") is not a subordinate
+		// clause: judge what follows it instead.
+		effective := next
+		if loc := leadingTimePhraseRe.FindStringIndex(effective); loc != nil {
+			effective = effective[loc[1]:]
+		}
+		if subordinateClauseRe.MatchString(effective) {
+			if outcomeWordRe.MatchString(effective) {
 				return false
 			}
 			continue
 		}
-		return outcomeWordRe.MatchString(next)
+		return outcomeWordRe.MatchString(effective)
 	}
 	return false
 }
+
+// leadingTimePhraseRe matches a leading time phrase such as "after
+// sunset" or "before dawn" that precedes the main clause rather than
+// opening a subordinate one.
+var leadingTimePhraseRe = regexp.MustCompile(`(?i)^(after|before|as)\s+(sunset|sunrise|dusk|dawn|nightfall|midnight)\b\s*`)
 
 // subordinateClauseRe matches a clause opening with a subordinate
 // conjunction ("when …", "while …"), as opposed to the main clause that
