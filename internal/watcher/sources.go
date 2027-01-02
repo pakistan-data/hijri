@@ -21,10 +21,11 @@ func BuildSources(cfg *Config, watchedMonth overrides.HijriMonth) []Feed {
 	return buildSources(cfg, watchedMonth, recentSearch)
 }
 
-// catchUpSources is BuildSources for a month that was missed: the Google News
-// queries search the days around its announcement rather than the last three.
-// The direct feeds only carry recent items, so in practice Google News is what
-// lets the watcher catch up.
+// catchUpSources is BuildSources for a watch whose announcement window has
+// already passed (overdue or missed): the Google News queries search the days
+// around the announcement rather than the last three. The direct feeds only
+// carry recent items, so in practice Google News is what lets the watcher
+// catch up.
 func catchUpSources(cfg *Config, watchedMonth overrides.HijriMonth, lastStart date.Date) []Feed {
 	from, to := catchUpWindow(lastStart)
 	// A day of slack on each side; itemsBetween applies the exact bounds.

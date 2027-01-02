@@ -66,6 +66,8 @@ that notice, re-enable it (Actions → Watch → Enable workflow).
    it catches up (see below). In the window itself, items older than 72 hours
    are dropped; overdue and catch-up runs keep the whole announcement window
    instead, so a day-29 evening report still pairs with a late second source.
+   The Google News search follows the filter: overdue and catch-up runs query
+   the announcement window, not the last three days.
    Items published before 17:00 PKT on day 29 never count: the committee has
    not met yet.
 2. It reads the feeds in `feeds.yaml` plus Google News searches and extracts

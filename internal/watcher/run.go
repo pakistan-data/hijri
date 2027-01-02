@@ -125,8 +125,13 @@ func (w *Watcher) Run(ctx context.Context, set *overrides.Set, now time.Time) (*
 		res.Candidates = append(res.Candidates, c.Date.String())
 	}
 
+	// The search must cover what the item filter keeps: overdue runs keep
+	// the whole announcement window, so they search it too — the recent
+	// search would drop day-29 reports from the queries 72 hours after
+	// they were published, before catch-up starts. (overdue already
+	// includes missed here.) Due runs keep the recent search.
 	sources := BuildSources(w.cfg, watched)
-	if missed {
+	if overdue {
 		sources = catchUpSources(w.cfg, watched, last.Start)
 	}
 
