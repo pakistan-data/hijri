@@ -1994,7 +1994,7 @@
               "before",
               "after"
             ],
-            "description": "The confirmed month starts either side of the day. `after` is null past the newest confirmed month.",
+            "description": "The confirmed month starts either side of the day. `after` is null in the newest confirmed month and past it.",
             "properties": {
               "before": {
                 "$ref": "#/components/schemas/Anchor"
