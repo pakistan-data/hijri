@@ -201,9 +201,17 @@ jobs:
                     bash scripts/open-watcher-issue.sh "Watcher: merged proposal for $MONTH disagrees with the watcher" "$body"
                   else
                     # The month is in the data, so the API serves it as
-                    # confirmed — no prediction sentence here.
+                    # confirmed — no prediction sentence here. What the
+                    # data says depends on whether it still carries the
+                    # merged date or was changed after the merge: only
+                    # the latter is a correction.
+                    if [ "$month_date" = "$proposed" ]; then
+                      data_note="\`internal/data/overrides.json\` still shows \`$month_date\` for \`$MONTH\`."
+                    else
+                      data_note="\`internal/data/overrides.json\` now shows \`$month_date\` for \`$MONTH\`: the month was changed after the proposal was merged."
+                    fi
                     body=$(printf '%s\n\n%s\n' \
-                      "The proposal for \`$branch\` was merged adding \`$proposed\`, but the watcher now agrees on \`$current\` and \`internal/data/overrides.json\` now shows \`$month_date\` for \`$MONTH\`: the month was corrected after the proposal was merged." \
+                      "The proposal for \`$branch\` was merged adding \`$proposed\`, but the watcher now agrees on \`$current\`, and $data_note" \
                       "Compare the evidence (the \`watcher-run\` artifacts of recent runs) with the sources the merged proposal carried, and settle the month by hand (see docs/maintaining.md, *Adding a month by hand*).")
                     bash scripts/open-watcher-issue.sh "Watcher: merged proposal for $MONTH disagrees with the watcher" "$body"
                   fi

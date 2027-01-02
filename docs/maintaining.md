@@ -254,11 +254,12 @@ proposed again every hour. What happens next depends on the pull request:
 - **Open or merged**: the watcher leaves the month alone — unless it now
   agrees on a different date than the proposal adds. An open pull request is
   then held as a draft and commented on once; a merged one gets a "disagrees
-  with the watcher" issue (the merged data was evidently reverted or
-  corrected), skipped when the data already carries the watcher's date — the
-  month was corrected to it after the merge, so there is nothing to settle. A
-  merged one whose month is no longer in the data gets a "missing from the
-  data" issue, even when the date still agrees.
+  with the watcher" issue (the merged data was evidently reverted, corrected,
+  or still carries the date the watcher now disagrees with), skipped when the
+  data already carries the watcher's date — the month was corrected to it
+  after the merge, so there is nothing to settle. A merged one whose month is
+  no longer in the data gets a "missing from the data" issue, even when the
+  date still agrees.
   Resolve the difference by hand; the watcher never replaces its own proposal.
 - **Closed without merging, or a `watch/<month>` branch with no pull request**:
   the month is still missing from the data, so the watcher opens one issue,
