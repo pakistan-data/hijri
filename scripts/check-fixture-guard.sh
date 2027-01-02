@@ -111,7 +111,7 @@ fi
   if [ "$extract_core" -eq 0 ]; then
     echo "Pin the fixed behaviour before merging, e.g.:"
     echo
-    echo '  bash scripts/promote-fixture.sh "<the headline>" --note "<provenance>"'
+    echo '  bash scripts/promote-fixture.sh "<the headline>" --month <YYYY-MM> --candidates <date:true|false,...> --note "<provenance>"'
     echo "  git diff -- internal/watcher/testdata/golden/extract.json   # review it"
     echo
     echo "or extend internal/watcher/invariant_test.go with the phrasing class,"
@@ -120,7 +120,7 @@ fi
     echo "article_test.go growth does not count when extract.go or engine.go"
     echo "is touched. Pin the fixed wording before merging, e.g.:"
     echo
-    echo '  bash scripts/promote-fixture.sh "<the headline>" --note "<provenance>"'
+    echo '  bash scripts/promote-fixture.sh "<the headline>" --month <YYYY-MM> --candidates <date:true|false,...> --note "<provenance>"'
     echo "  git diff -- internal/watcher/testdata/golden/extract.json   # review it"
     echo
     echo "or extend internal/watcher/invariant_test.go with the phrasing class."

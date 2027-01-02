@@ -5,7 +5,8 @@
 # internal/watcher/testdata/golden/extract.json, records the expectation
 # from the current extractor and shows the diff:
 #
-#   bash scripts/promote-fixture.sh "Rajab moon sighted in Pakistan" \
+#   bash scripts/promote-fixture.sh "Shaban moon sighted in Pakistan" \
+#     --month 1448-08 --candidates 2027-01-09:true,2027-01-10:false \
 #     --note "wording fix from the 2027-01-08 window"
 #
 # The recorded expectation is a diff like any other: review it before
@@ -15,7 +16,7 @@
 # fails, the corpus is restored.
 set -euo pipefail
 
-usage='usage: bash scripts/promote-fixture.sh <title> [--name slug] [--note text] [--month YYYY-MM] [--candidates date:true|false,...] [--summary text] [--body text] [--publisher name] [--link url] [--published RFC3339] [--no-record]'
+usage='usage: bash scripts/promote-fixture.sh <title> --month YYYY-MM --candidates date:true|false,... [--name slug] [--note text] [--summary text] [--body text] [--publisher name] [--link url] [--published RFC3339] [--no-record]'
 
 title=${1:-}
 if [ -z "$title" ]; then
@@ -30,8 +31,8 @@ summary=""
 body=""
 publisher="a.example"
 link=""
-month="1448-07"
-candidates="2026-12-11:true,2026-12-12:false"
+month=""
+candidates=""
 published=""
 record=1
 while [ $# -gt 0 ]; do
@@ -49,6 +50,14 @@ while [ $# -gt 0 ]; do
     *) echo "unknown option: $1" >&2; echo "$usage" >&2; exit 2 ;;
   esac
 done
+
+# The watched month and the candidate dates name the window the headline
+# belongs to; defaults would pin it against another window's expectation.
+if [ -z "$month" ] || [ -z "$candidates" ]; then
+  echo "--month and --candidates are required" >&2
+  echo "$usage" >&2
+  exit 2
+fi
 
 command -v jq >/dev/null 2>&1 || { echo "jq is required" >&2; exit 2; }
 golden=internal/watcher/testdata/golden/extract.json

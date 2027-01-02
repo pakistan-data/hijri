@@ -355,8 +355,9 @@ lands under `internal/watcher/testdata/replay/` and `TestReplay` re-runs
 extraction and agreement over it.
 
 A single real headline can be pinned the same way:
-`bash scripts/promote-fixture.sh "<title>" [--note ...]` first checks the
-corpus still matches the extractor, appends the case to
+`bash scripts/promote-fixture.sh "<title>" --month <YYYY-MM>
+--candidates <date:true|false,...> [--note ...]` first checks the corpus
+still matches the extractor, appends the case to
 `internal/watcher/testdata/golden/extract.json`, records the expectation
 and restores the file if recording fails — review the diff before
 committing. The **Fixture guard** workflow then holds any pull request
