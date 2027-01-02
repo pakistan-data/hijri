@@ -188,15 +188,25 @@ jobs:
                     echo "::error::could not parse the default branch's internal/data/overrides.json" >&2
                     exit 1
                   fi
-                  if [ -z "$month_date" ]; then
-                    first="The proposal for \`$branch\` was merged adding \`$proposed\`, but the watcher now agrees on \`$current\` and \`$MONTH\` is not in \`internal/data/overrides.json\`: the merged data was evidently reverted."
+                  if [ "$month_date" = "$current" ]; then
+                    # The default branch already carries the watcher's date:
+                    # the month was corrected to it after the proposal was
+                    # merged. The mismatch is stale and the API serves the
+                    # month as confirmed, so there is nothing to settle.
+                    echo "The default branch already shows $current for $MONTH; the mismatch is stale."
+                  elif [ -z "$month_date" ]; then
+                    body=$(printf '%s\n\n%s\n' \
+                      "The proposal for \`$branch\` was merged adding \`$proposed\`, but the watcher now agrees on \`$current\` and \`$MONTH\` is not in \`internal/data/overrides.json\`: the merged data was evidently reverted." \
+                      "Compare the evidence (the \`watcher-run\` artifacts of recent runs) with the sources the merged proposal carried, and settle the month by hand (see docs/maintaining.md, *Adding a month by hand*). Until then the API serves a prediction for this month.")
+                    bash scripts/open-watcher-issue.sh "Watcher: merged proposal for $MONTH disagrees with the watcher" "$body"
                   else
-                    first="The proposal for \`$branch\` was merged adding \`$proposed\`, but the watcher now agrees on \`$current\` and \`internal/data/overrides.json\` now shows \`$month_date\` for \`$MONTH\`: the month was corrected after the proposal was merged."
+                    # The month is in the data, so the API serves it as
+                    # confirmed — no prediction sentence here.
+                    body=$(printf '%s\n\n%s\n' \
+                      "The proposal for \`$branch\` was merged adding \`$proposed\`, but the watcher now agrees on \`$current\` and \`internal/data/overrides.json\` now shows \`$month_date\` for \`$MONTH\`: the month was corrected after the proposal was merged." \
+                      "Compare the evidence (the \`watcher-run\` artifacts of recent runs) with the sources the merged proposal carried, and settle the month by hand (see docs/maintaining.md, *Adding a month by hand*).")
+                    bash scripts/open-watcher-issue.sh "Watcher: merged proposal for $MONTH disagrees with the watcher" "$body"
                   fi
-                  body=$(printf '%s\n\n%s\n' \
-                    "$first" \
-                    "Compare the evidence (the \`watcher-run\` artifacts of recent runs) with the sources the merged proposal carried, and settle the month by hand (see docs/maintaining.md, *Adding a month by hand*). Until then the API serves a prediction for this month.")
-                  bash scripts/open-watcher-issue.sh "Watcher: merged proposal for $MONTH disagrees with the watcher" "$body"
                 fi
               elif [ "$state" = merged ]; then
                 # Same date, but the month may be gone again: a merged
