@@ -63,7 +63,7 @@ A browser that opens `/` gets an HTML page instead of the JSON index (see
 | Endpoint | Returns |
 | --- | --- |
 | `/` | A short index: what this is, and the endpoints. A browser gets an HTML landing page instead |
-| `/v1/today` | Today's Hijri date at midnight PKT (`Asia/Karachi`) |
+| `/v1/today` | Today's Hijri date in Pakistan; the day changes at midnight PKT (`Asia/Karachi`) |
 | `/v1/convert?from=gregorian&date=YYYY-MM-DD` | A date converted to the other calendar; use `from=hijri` for the reverse |
 | `/v1/hijri/{yyyy}/{mm}/{dd}` | One Hijri day and its Gregorian date |
 | `/v1/hijri/{yyyy}/{mm}` | One Hijri month: start, length, confidence and sources |

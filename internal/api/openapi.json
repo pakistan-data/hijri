@@ -185,7 +185,7 @@
     "/v1/today": {
       "get": {
         "summary": "Today",
-        "description": "Today's Hijri date, at midnight PKT (Asia/Karachi).",
+        "description": "Today's Hijri date in Pakistan; the day changes at midnight PKT (Asia/Karachi).",
         "tags": [
           "Dates"
         ],
