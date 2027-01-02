@@ -234,12 +234,6 @@ A breaking change therefore ships under a new path (`/v2`) with a deprecation
 window for the old one. Data corrections are not API changes: fixing a month's
 start date changes what `/v1` answers, not how it answers.
 
-One-time exception, for this pre-1.0 cleanup only: while there are no external
-users, removing the `tz` parameter and field from `/v1/today` and shortening the
-prediction horizon land directly in `/v1` instead of under `/v2`. The exception
-ends with the next minor release; after that, breaking changes need a new path
-again.
-
 The schema rename in v0.4.0 — from `hijri-api/v1` to `hijri/v1`, without
 touching paths or shapes — predates this policy. Release versions track the
 code and can move freely; the path is the contract.
