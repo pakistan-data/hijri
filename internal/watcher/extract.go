@@ -899,17 +899,128 @@ func questionHeadline(title string) bool {
 // stating an outcome ("Rajab moon sighted in Pakistan last year"). A
 // trailing comparison clause with no outcome word of its own ("…today,
 // unlike last year") states a current decision and is left as evidence.
+// So is a historical reference used as a comparison or sequence marker
+// ("Unlike last year, …", "… after last month's 30 days"): it contrasts
+// with or follows the reported decision rather than dating it.
 func historicalHeadline(title string) bool {
-	for i, c := range headlineClauses(title) {
-		if !historicalRe.MatchString(c) {
+	clauses := headlineClauses(title)
+	for i, c := range clauses {
+		if i != 0 && !outcomeWordRe.MatchString(c) {
 			continue
 		}
-		if i == 0 || outcomeWordRe.MatchString(c) {
+		for _, loc := range historicalRe.FindAllStringIndex(c, -1) {
+			// Exempt only a reference the marker directly introduces
+			// ("unlike last year", "after last month's") and whose
+			// clause states no outcome of its own after it, with a
+			// current decision following: a comparison carrying its
+			// own decision ("Unlike last year when the moon was not
+			// sighted, …", even split into clauses by a comma) would
+			// otherwise let the historical outcome override the
+			// current one.
+			if comparisonMarkerRe.MatchString(c[:loc[0]]) && !outcomeWordRe.MatchString(c[loc[1]:]) &&
+				historicalComparisonFollowedByCurrentDecision(clauses, i) {
+				continue
+			}
 			return true
 		}
 	}
 	return false
 }
+
+// historicalComparisonFollowedByCurrentDecision reports whether a
+// marker-introduced historical reference at clause i is followed by the
+// current decision rather than by the historical one. Trailing
+// comparisons ("…today, unlike last year") need an outcome before the
+// reference; opening comparisons need exactly one following main clause
+// stating an outcome, and no subordinate clause ("when the moon was not
+// sighted") between the reference and that decision may state one.
+func historicalComparisonFollowedByCurrentDecision(clauses []string, i int) bool {
+	if i == len(clauses)-1 {
+		if i == 0 {
+			return outcomeWordRe.MatchString(clauses[i])
+		}
+		for _, prev := range clauses[:i] {
+			if outcomeWordRe.MatchString(prev) {
+				return true
+			}
+		}
+		return false
+	}
+	// A decision already stated in the reference's own clause
+	// ("…sighted in Pakistan compared to last year, says Ruet
+	// committee") needs no outcome in later clauses; they only add
+	// attribution or a date. Any later clause stating an outcome of
+	// its own ("…unlike last year: the moon was not sighted then")
+	// makes the reported decision ambiguous, so reject it.
+	if outcomeWordRe.MatchString(clauses[i]) {
+		for _, next := range clauses[i+1:] {
+			if statedOutcomeRe.MatchString(next) {
+				return false
+			}
+		}
+		return true
+	}
+	// An opening comparison ("Unlike last year, …") needs the first
+	// following main clause to state the decision, with no subordinate
+	// or relative clause ("when …", "during which …", "where …")
+	// stating one first and no later main clause stating another:
+	// searching past a recap introduction ("a look back") or counting
+	// a second outcome would let the historical decision through.
+	decisionSeen := false
+	for _, next := range clauses[i+1:] {
+		// A leading time phrase ("after sunset") is not a subordinate
+		// clause: judge what follows it instead. If the phrase is the
+		// whole clause, the decision is in the next one.
+		effective := next
+		if loc := leadingTimePhraseRe.FindStringIndex(effective); loc != nil {
+			effective = strings.TrimSpace(effective[loc[1]:])
+		}
+		if effective == "" {
+			continue
+		}
+		if subordinateClauseRe.MatchString(effective) {
+			if statedOutcomeRe.MatchString(effective) {
+				return false
+			}
+			continue
+		}
+		if !decisionSeen {
+			if !statedOutcomeRe.MatchString(effective) {
+				return false
+			}
+			decisionSeen = true
+			continue
+		}
+		if statedOutcomeRe.MatchString(effective) {
+			return false
+		}
+	}
+	return decisionSeen
+}
+
+// statedOutcomeRe matches an actual outcome statement, as opposed to a
+// nominal mention of a sighting ("moon sighting committee"): a verb
+// form, or a sighting that is itself confirmed/announced/reported.
+var statedOutcomeRe = regexp.MustCompile(`(?i)\b(?:sighted|spotted|observed|seen|visible)\b|\bsighting\s+(?:confirmed|announced|declared|reported)\b`)
+
+// leadingTimePhraseRe matches a leading time phrase such as "after
+// sunset" or "before dawn" that precedes the main clause rather than
+// opening a subordinate one.
+var leadingTimePhraseRe = regexp.MustCompile(`(?i)^(after|before|as)\s+(sunset|sunrise|dusk|dawn|nightfall|midnight)\b\s*`)
+
+// subordinateClauseRe matches a clause opening with a subordinate
+// conjunction ("when …", "while …") or a relative opener that keeps a
+// clause inside the historical comparison ("during which …", "in
+// which …", "where …"), as opposed to the main clause that reports the
+// decision.
+var subordinateClauseRe = regexp.MustCompile(`(?i)^(when|while|although|though|if|after|before|as|because|where|(?:during|in)\s+(?:which|that))\b`)
+
+// comparisonMarkerRe matches a clause prefix where a comparison or
+// sequence marker directly introduces the historical reference that
+// follows it, allowing only function-word filler ("compared to",
+// "unlike the"). A marker earlier in the clause ("after sunset last
+// year") does not exempt a later reference.
+var comparisonMarkerRe = regexp.MustCompile(`(?i)\b(?:unlike|after|compared|versus|vs|than)\b(?:[ \t]+(?:to|with|this|that|the|a|an)){0,2}[ \t]*$`)
 
 // conditionalPreview reports whether a headline opening with "Once" or
 // "When" states the outcome in the present ("Once Shaban moon is sighted,

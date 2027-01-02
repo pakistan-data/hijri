@@ -237,11 +237,76 @@ func TestInvariantHistoricalHeadlinesAreNotSightings(t *testing.T) {
 		"Last year's Rajab moon sighting confirmed in Pakistan",
 		"Rajab moon sighted in Pakistan last year, first day December 11",
 		"Previous year, Rajab moon sighted in Pakistan",
+		// A marker earlier in the clause does not exempt a later
+		// historical reference.
+		"Rajab moon sighted in Pakistan after sunset last year",
+		// A comparison carrying its own (opposite) outcome must not
+		// let the historical outcome override the current decision.
+		"Unlike last year when the moon was not sighted, Rajab moon sighted in Pakistan",
+		// The same, split by a comma: the historical outcome sits in
+		// a subordinate clause between the reference and the decision.
+		"Unlike last year, when the moon was not sighted, Rajab moon sighted in Pakistan",
+		"Unlike last year, when Rajab moon was sighted in Pakistan, clouds hamper Ruet committee",
+		// Relative openers keep the clause inside the comparison.
+		"Unlike last year, during which the moon was not sighted, Rajab moon sighted in Pakistan",
+		"Unlike last year, where the moon was not sighted, Rajab moon sighted in Pakistan",
+		"Unlike last year, during which Rajab moon was sighted in Pakistan, clouds hamper Ruet committee",
+		// Two outcome clauses: unclear which decision is current.
+		"Unlike last year, the moon was not sighted then, Rajab moon sighted in Pakistan",
+		// A later independent clause stating its own outcome, after
+		// the decision preceding the reference.
+		"Rajab moon sighted in Pakistan unlike last year: the moon was not sighted then",
+		// Searching past a recap introduction for a later outcome.
+		"After last year's controversy, a look back: how Rajab moon was sighted in Pakistan",
 	} {
 		invariantNoSighting(t, title, "", invariantLink)
 	}
 	// A trailing comparison with last year states a current decision.
 	invariantSighting(t, "Rajab moon sighted in Pakistan today, unlike last year", "", invariantLink, d11)
+	// A comparison or sequence marker in the opening clause dates the
+	// previous period, not the reported decision.
+	invariantSighting(t, "Unlike last year, Rajab moon sighted in Pakistan", "", invariantLink, d11)
+	invariantSighting(t, "Rajab moon sighted in Pakistan after last month's 30 days", "", invariantLink, d11)
+	invariantSighting(t, "Rajab moon sighted in Pakistan, unlike last year", "", invariantLink, d11)
+	invariantSighting(t, "Rajab moon sighted in Pakistan compared to last year", "", invariantLink, d11)
+	// A subordinate clause between the reference and the decision
+	// states no outcome of its own.
+	invariantSighting(t, "Unlike last year, when the committee met, Rajab moon sighted in Pakistan", "", invariantLink, d11)
+	// Attribution after a decision that precedes the reference.
+	invariantSighting(t, "Rajab moon sighted in Pakistan compared to last year, says Ruet committee", "", invariantLink, d11)
+	// A leading time phrase is not a subordinate historical clause.
+	invariantSighting(t, "Unlike last year, after sunset Rajab moon sighted in Pakistan", "", invariantLink, d11)
+	// The time phrase as its own clause.
+	invariantSighting(t, "Unlike last year, after sunset, Rajab moon sighted in Pakistan", "", invariantLink, d11)
+	// A trailing date clause states no outcome of its own.
+	invariantSighting(t, "Unlike last year, Rajab moon sighted in Pakistan, first day December 11", "", invariantLink, d11)
+	// A nominal "moon sighting committee" is not a second outcome.
+	invariantSighting(t, "Unlike last year, Rajab moon sighted in Pakistan, moon sighting committee thanks volunteers", "", invariantLink, d11)
+	invariantSighting(t, "Rajab moon sighted in Pakistan unlike last year, says moon sighting committee", "", invariantLink, d11)
+}
+
+// The reported examples: a historical reference as a comparison or
+// sequence marker does not make the decision historical.
+func TestInvariantHistoricalComparisonsAreCurrentDecisions(t *testing.T) {
+	re := monthRegexp(8) // Shaban
+	for _, title := range []string{
+		"Shaban moon sighted after last month's 30 days",
+		"Unlike last year, Shaban moon sighted in Pakistan",
+	} {
+		it := Item{Title: title, Link: "https://www.dawn.com/news/1"}
+		_, text, _, reason := screen(it, re, 8)
+		if reason != "" {
+			t.Errorf("screen(%q) reason = %q, want it to pass", title, reason)
+		}
+		if got := itemDirection(title, text, re); got != dirSighted {
+			t.Errorf("itemDirection(%q) = %s, want sighted", title, got)
+		}
+	}
+	// A bare historical reference still dates the decision itself.
+	it := Item{Title: "Last year, Shaban moon sighted in Pakistan", Link: "https://www.dawn.com/news/1"}
+	if _, _, _, reason := screen(it, re, 8); reason != reasonPreview {
+		t.Errorf("screen(\"Last year, Shaban moon sighted in Pakistan\") reason = %q, want %q", reason, reasonPreview)
+	}
 }
 
 // An unfinished progressive headline is a preview, so a dated summary
