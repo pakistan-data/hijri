@@ -530,6 +530,24 @@ func TestOpenAPIErrorsMatchHandlers(t *testing.T) {
 		}
 	}
 
+	// HEAD rejects a query on the three no-query routes too. The
+	// declarations are already checked above (GET and HEAD); this pins
+	// the behaviour, with an empty body as HEAD requires.
+	for _, path := range []string{"/v1/today?x=1", "/v1/meta?x=1", "/v1/overrides?x=1"} {
+		resp := requestMethod(t, ts, http.MethodHead, path)
+		body, err := io.ReadAll(resp.Body)
+		closeBody(t, resp)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if resp.StatusCode != http.StatusBadRequest {
+			t.Errorf("HEAD %s: status %d, want %d", path, resp.StatusCode, http.StatusBadRequest)
+		}
+		if len(body) != 0 {
+			t.Errorf("HEAD %s: body %q, want empty", path, body)
+		}
+	}
+
 	resp, err := http.Post(ts.URL+"/v1/meta", "application/json", strings.NewReader("{}"))
 	if err != nil {
 		t.Fatal(err)
