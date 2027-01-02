@@ -456,13 +456,29 @@ Symptom first; the rest of this guide explains the mechanisms.
 
 ### When instances stop picking up new months
 
-An instance that follows `OVERRIDES_URL` rejects the whole file when it fails to parse, is rejected by Audit, goes backwards, drops a month, changes the start date of any month but the newest, or adds months before the earliest confirmed one. It logs `overrides refresh failed` on every attempt and keeps its old data, so later months do not reach it either. What clears this depends on the change:
+An instance that follows `OVERRIDES_URL` rejects the whole file when it fails to parse, is rejected by Audit, goes backwards, drops a month, changes the start date of any month but the newest, adds months before the earliest confirmed one, or names a newest month that could not have been announced yet. It logs `overrides refresh failed` on every attempt and keeps its old data, so later months do not reach it either. What clears this depends on the change:
 
 - **Parse or Audit failure.** Fix the file: make it parseable, or resolve the Audit issues (add independent sources, fix continuity, etc.). The instance accepts the corrected file on the next refresh.
 - **Wrong newest month.** Correct its date instead of reverting the entry: a
   corrected date is accepted. If it was reverted, instances accept the file
   again once the month is back with the right date; restarting one also clears
   it, unless its build already holds the wrong month.
+- **Newest month too early.** This gate compares the instance's clock with
+  the announcement window, not the month's start date with it: every refresh
+  before 17:00 PKT on day 29 of the month before is refused, even when the
+  new month starts after that hour. Only the newest month is checked, and no
+  other refresh check verifies an announcement: once the window opens, a
+  premature entry can pass and be served as confirmed — do not wait it out.
+  Check the clock, then confirm from the file's sources that the committee
+  announced every month the file adds. Remove any month it has not, or
+  correct its date after the announcement. An instance can already have
+  accepted one — the window opening is enough, whatever its clock — and
+  removing the month then trips the rollback check, so it keeps serving it.
+  Correct the file, then check every instance that followed it and restart
+  the affected ones; a restart does not help if the build itself holds the
+  month — release a build with the corrected data and have those instances
+  upgrade. Watch the log: a later refresh can still refuse the file on the
+  Audit or rollback checks.
 - **Correction to an older month.** Restarting is enough if the changed month is
   the newest in the build, or later. Otherwise release, and have followers
   upgrade.
