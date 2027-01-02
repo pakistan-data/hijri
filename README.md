@@ -336,6 +336,8 @@ A remote file is only applied when it is safe to:
 - it may not go backwards, drop a month, or change the start date of any month
   but the newest (replacing a source link is fine);
 - it may not add months before the earliest confirmed one;
+- it may not hold a month that cannot have been announced yet (before 17:00
+  PKT on day 29 of the month before);
 - a bad file is ignored and the previous data stays in use.
 
 A file is accepted or rejected as a whole, so while one of these rules rejects

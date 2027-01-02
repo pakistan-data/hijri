@@ -10,6 +10,7 @@ import (
 	"io"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/pakistan-data/hijri/internal/date"
 	"github.com/pakistan-data/hijri/internal/httpsurl"
@@ -245,10 +246,17 @@ func (s *Set) Raw() []byte { return s.raw }
 // Hash returns "sha256:<hex>" of Raw.
 func (s *Set) Hash() string { return s.hash }
 
+// pktLoc is a fixed zone: Pakistan has no DST, and this avoids needing tzdata.
+var pktLoc = time.FixedZone("PKT", 5*3600)
+
+// meetingHour is the PKT hour on day 29 before which no month start can have
+// been announced: the committee meets around sunset.
+const meetingHour = 17
+
 // CheckAnnounced reports an error when the newest month could not have been
-// announced by today (PKT). The committee meets on the 29th day of a month, so
-// the next start is known from then, one or two days before it begins.
-func (s *Set) CheckAnnounced(today date.Date) error {
+// announced by now. The committee meets on the 29th day of a month, so the
+// next start is known from then, one or two days before it begins.
+func (s *Set) CheckAnnounced(now time.Time) error {
 	n := len(s.entries)
 	if n == 0 {
 		return nil
@@ -258,9 +266,10 @@ func (s *Set) CheckAnnounced(today date.Date) error {
 	if n > 1 {
 		meeting = s.entries[n-2].Start.AddDays(28)
 	}
-	if today.Less(meeting) {
-		return fmt.Errorf("%s starts %s, which cannot be announced before %s (today is %s)",
-			last.Hijri, last.Start, meeting, today)
+	opens := time.Date(meeting.Year, time.Month(meeting.Month), meeting.Day, meetingHour, 0, 0, 0, pktLoc)
+	if now.Before(opens) {
+		return fmt.Errorf("%s starts %s, which cannot be announced before %s",
+			last.Hijri, last.Start, opens.Format("2006-01-02 15:04 MST"))
 	}
 	return nil
 }
