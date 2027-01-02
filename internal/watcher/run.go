@@ -236,9 +236,14 @@ func (w *Watcher) Run(ctx context.Context, set *overrides.Set, now time.Time) (*
 		fresh    []Item
 		excluded int
 	)
-	if missed {
-		from, to := catchUpWindow(last.Start)
-		fresh, excluded = itemsBetween(items, from, to)
+	if overdue {
+		// Overdue runs keep the whole announcement window, not just the
+		// last 72 hours: on the last overdue day a day-29 evening report
+		// is over 72 hours old, but a late second source must still pair
+		// with it. The upper bound stays now+maxFutureSkew, not the
+		// catch-up window's future end.
+		from, _ := catchUpWindow(last.Start)
+		fresh, excluded = itemsBetween(items, from, now.Add(maxFutureSkew))
 	} else {
 		fresh, excluded = freshItems(items, now, last.Start)
 	}

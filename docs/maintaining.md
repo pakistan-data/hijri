@@ -63,10 +63,11 @@ that notice, re-enable it (Actions → Watch → Enable workflow).
    day 29 of the newest confirmed month (the start date plus 28 days) and ends
    at 12:00 PKT the next day. Before the window it exits at once as `not-due`.
    After it, it keeps checking for three more days as `overdue`, and after that
-   it catches up (see below). Items older than 72 hours are dropped, so the
-   last overdue day can no longer see an announcement made on the evening of
-   day 29; the catch-up runs pick those up. Items published before 17:00 PKT
-   on day 29 never count: the committee has not met yet.
+   it catches up (see below). In the window itself, items older than 72 hours
+   are dropped; overdue and catch-up runs keep the whole announcement window
+   instead, so a day-29 evening report still pairs with a late second source.
+   Items published before 17:00 PKT on day 29 never count: the committee has
+   not met yet.
 2. It reads the feeds in `feeds.yaml` plus Google News searches and extracts
    what each headline says about the next month. For candidate items it also
    fetches the linked article (direct links only, never Google News

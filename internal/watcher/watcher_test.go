@@ -378,6 +378,24 @@ func TestOverdueFreshInsufficientStaysOverdue(t *testing.T) {
 	}
 }
 
+// On the last overdue day (2026-12-14 for the Nov 12 fixture set) the
+// day-29 evening reports are over 72 hours old, but they are still the
+// announcement window's evidence: a late second source must pair with
+// them rather than wait for the missed/catch-up run.
+func TestOverdueLastDayStillProposes(t *testing.T) {
+	w := NewWatcher(twoFeedConfig(), mockFetcher{
+		"https://a.example/feed": {body: fixture("a", "https://a.example/article")},
+		"https://b.example/feed": {body: fixture("b", "https://b.example/article")},
+	})
+	res, err := w.Run(context.Background(), testSet(t), time.Date(2026, 12, 14, 12, 0, 0, 0, pktLoc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Status != "proposed" || res.Agreement == nil {
+		t.Fatalf("status = %q, want proposed from day-29 reports on the last overdue day", res.Status)
+	}
+}
+
 // 2026-12-11 13:00 PKT is past the window (noon on day 30): the status is
 // "overdue", but the run must still read the feeds.
 var overdueStillScans = time.Date(2026, 12, 11, 13, 0, 0, 0, pktLoc)
