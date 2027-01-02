@@ -253,6 +253,11 @@ func TestInvariantHistoricalHeadlinesAreNotSightings(t *testing.T) {
 		"Unlike last year, during which Rajab moon was sighted in Pakistan, clouds hamper Ruet committee",
 		// Two outcome clauses: unclear which decision is current.
 		"Unlike last year, the moon was not sighted then, Rajab moon sighted in Pakistan",
+		// A later independent clause stating its own outcome, after
+		// the decision preceding the reference.
+		"Rajab moon sighted in Pakistan unlike last year: the moon was not sighted then",
+		// Searching past a recap introduction for a later outcome.
+		"After last year's controversy, a look back: how Rajab moon was sighted in Pakistan",
 	} {
 		invariantNoSighting(t, title, "", invariantLink)
 	}
@@ -275,6 +280,9 @@ func TestInvariantHistoricalHeadlinesAreNotSightings(t *testing.T) {
 	invariantSighting(t, "Unlike last year, after sunset, Rajab moon sighted in Pakistan", "", invariantLink, d11)
 	// A trailing date clause states no outcome of its own.
 	invariantSighting(t, "Unlike last year, Rajab moon sighted in Pakistan, first day December 11", "", invariantLink, d11)
+	// A nominal "moon sighting committee" is not a second outcome.
+	invariantSighting(t, "Unlike last year, Rajab moon sighted in Pakistan, moon sighting committee thanks volunteers", "", invariantLink, d11)
+	invariantSighting(t, "Rajab moon sighted in Pakistan unlike last year, says moon sighting committee", "", invariantLink, d11)
 }
 
 // The reported examples: a historical reference as a comparison or

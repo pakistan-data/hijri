@@ -949,21 +949,24 @@ func historicalComparisonFollowedByCurrentDecision(clauses []string, i int) bool
 	// A decision already stated in the reference's own clause
 	// ("…sighted in Pakistan compared to last year, says Ruet
 	// committee") needs no outcome in later clauses; they only add
-	// attribution or a date, unless a subordinate clause carries an
-	// outcome of its own.
+	// attribution or a date. Any later clause stating an outcome of
+	// its own ("…unlike last year: the moon was not sighted then")
+	// makes the reported decision ambiguous, so reject it.
 	if outcomeWordRe.MatchString(clauses[i]) {
 		for _, next := range clauses[i+1:] {
-			if subordinateClauseRe.MatchString(next) && outcomeWordRe.MatchString(next) {
+			if statedOutcomeRe.MatchString(next) {
 				return false
 			}
 		}
 		return true
 	}
-	// An opening comparison ("Unlike last year, …") needs exactly one
-	// main clause stating an outcome, and no subordinate or relative
-	// clause ("when …", "during which …", "where …") stating one: two
-	// outcome clauses would leave which decision is current unclear.
-	mainOutcomes := 0
+	// An opening comparison ("Unlike last year, …") needs the first
+	// following main clause to state the decision, with no subordinate
+	// or relative clause ("when …", "during which …", "where …")
+	// stating one first and no later main clause stating another:
+	// searching past a recap introduction ("a look back") or counting
+	// a second outcome would let the historical decision through.
+	decisionSeen := false
 	for _, next := range clauses[i+1:] {
 		// A leading time phrase ("after sunset") is not a subordinate
 		// clause: judge what follows it instead. If the phrase is the
@@ -976,17 +979,29 @@ func historicalComparisonFollowedByCurrentDecision(clauses []string, i int) bool
 			continue
 		}
 		if subordinateClauseRe.MatchString(effective) {
-			if outcomeWordRe.MatchString(effective) {
+			if statedOutcomeRe.MatchString(effective) {
 				return false
 			}
 			continue
 		}
-		if outcomeWordRe.MatchString(effective) {
-			mainOutcomes++
+		if !decisionSeen {
+			if !statedOutcomeRe.MatchString(effective) {
+				return false
+			}
+			decisionSeen = true
+			continue
+		}
+		if statedOutcomeRe.MatchString(effective) {
+			return false
 		}
 	}
-	return mainOutcomes == 1
+	return decisionSeen
 }
+
+// statedOutcomeRe matches an actual outcome statement, as opposed to a
+// nominal mention of a sighting ("moon sighting committee"): a verb
+// form, or a sighting that is itself confirmed/announced/reported.
+var statedOutcomeRe = regexp.MustCompile(`(?i)\b(?:sighted|spotted|observed|seen|visible)\b|\bsighting\s+(?:confirmed|announced|declared|reported)\b`)
 
 // leadingTimePhraseRe matches a leading time phrase such as "after
 // sunset" or "before dawn" that precedes the main clause rather than
