@@ -471,11 +471,14 @@ An instance that follows `OVERRIDES_URL` rejects the whole file when it fails to
   premature entry can pass and be served as confirmed — do not wait it out.
   Check the clock, then confirm from the file's sources that the committee
   announced every month the file adds. Remove any month it has not, or
-  correct its date after the announcement. An instance whose clock runs
-  ahead may already have accepted one: correct the file, then fix its clock
-  and restart it (a restart does not help if the build itself holds the
-  month, as under "Wrong newest month"). Watch the log afterwards: a later
-  refresh can still refuse the file on the Audit or rollback checks.
+  correct its date after the announcement. An instance can already have
+  accepted one — the window opening is enough, whatever its clock — and
+  removing the month then trips the rollback check, so it keeps serving it.
+  Correct the file, then check every instance that followed it and restart
+  the affected ones; a restart does not help if the build itself holds the
+  month — release a build with the corrected data and have those instances
+  upgrade. Watch the log: a later refresh can still refuse the file on the
+  Audit or rollback checks.
 - **Correction to an older month.** Restarting is enough if the changed month is
   the newest in the build, or later. Otherwise release, and have followers
   upgrade.
