@@ -250,8 +250,7 @@ code and can move freely; the path is the contract.
 - **`predicted`**: at least one input is a prediction. After the newest
   confirmed month, month lengths come from the tabular (Kuwaiti) Islamic
   calendar, counted forward from that month's confirmed start. `prediction_hops`
-  says how many months past the newest confirmed month an answer is, and
-  `bounding_anchors` names the confirmed months on either side.
+  says how many months past the newest confirmed month an answer is.
 - **Coverage** runs from the first confirmed month (1 Rajab 1446, 2025-01-02) to
   12 predicted months after the newest one. A date outside it is a 422
   `out_of_range`.
@@ -261,6 +260,10 @@ code and can move freely; the path is the contract.
   gives that month 30 days. When it gives 29 days, day 30 is refused as
   `unconfirmed_day`, because it may exist once the next month is confirmed. A
   confirmed 29-day month has no day 30 (`day_not_in_month`).
+
+The single-day Hijri answer (`/v1/hijri/{yyyy}/{mm}/{dd}`) carries
+`bounding_anchors`, naming the confirmed months on either side of the day;
+`after` is null in the newest confirmed month and past it.
 
 Hijri dates here are civil-day labels. `/v1/today` changes at midnight PKT
 (`Asia/Karachi`), whereas the Islamic day traditionally begins at sunset, so
