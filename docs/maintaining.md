@@ -456,13 +456,18 @@ Symptom first; the rest of this guide explains the mechanisms.
 
 ### When instances stop picking up new months
 
-An instance that follows `OVERRIDES_URL` rejects the whole file when it fails to parse, is rejected by Audit, goes backwards, drops a month, changes the start date of any month but the newest, or adds months before the earliest confirmed one. It logs `overrides refresh failed` on every attempt and keeps its old data, so later months do not reach it either. What clears this depends on the change:
+An instance that follows `OVERRIDES_URL` rejects the whole file when it fails to parse, is rejected by Audit, goes backwards, drops a month, changes the start date of any month but the newest, adds months before the earliest confirmed one, or names a newest month that could not have been announced yet. It logs `overrides refresh failed` on every attempt and keeps its old data, so later months do not reach it either. What clears this depends on the change:
 
 - **Parse or Audit failure.** Fix the file: make it parseable, or resolve the Audit issues (add independent sources, fix continuity, etc.). The instance accepts the corrected file on the next refresh.
 - **Wrong newest month.** Correct its date instead of reverting the entry: a
   corrected date is accepted. If it was reverted, instances accept the file
   again once the month is back with the right date; restarting one also clears
   it, unless its build already holds the wrong month.
+- **Newest month too early.** The file's newest month starts before the
+  announcement window allows: the committee meets at 17:00 PKT on day 29 of
+  the month before it. Nothing is wrong with the file — the instance accepts
+  it on a later refresh once the window opens; restarting does not help
+  before then.
 - **Correction to an older month.** Restarting is enough if the changed month is
   the newest in the build, or later. Otherwise release, and have followers
   upgrade.
