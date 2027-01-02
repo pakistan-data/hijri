@@ -463,11 +463,16 @@ An instance that follows `OVERRIDES_URL` rejects the whole file when it fails to
   corrected date is accepted. If it was reverted, instances accept the file
   again once the month is back with the right date; restarting one also clears
   it, unless its build already holds the wrong month.
-- **Newest month too early.** The file's newest month starts before the
-  announcement window allows: the committee meets at 17:00 PKT on day 29 of
-  the month before it. Nothing is wrong with the file — the instance accepts
-  it on a later refresh once the window opens; restarting does not help
-  before then.
+- **Newest month too early.** This gate compares the instance's clock with
+  the announcement window, not the month's start date with it: every refresh
+  before 17:00 PKT on day 29 of the month before is refused, even when the
+  new month starts after that hour. A month the committee really announced
+  cannot reach the gate, so check the clock first. If the clock is right, the
+  entry was added before the announcement — do not wait: once the window
+  opens the instance accepts the file and serves the forecast as confirmed.
+  Remove the premature entry from the file, or correct its date after the
+  announcement. Watch the log afterwards: this check runs before the Audit
+  and rollback checks, so a later refresh can still refuse the file.
 - **Correction to an older month.** Restarting is enough if the changed month is
   the newest in the build, or later. Otherwise release, and have followers
   upgrade.
