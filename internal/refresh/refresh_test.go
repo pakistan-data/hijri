@@ -639,15 +639,15 @@ func TestOnceRefusesBackfillBeforeFirstMonth(t *testing.T) {
 	}
 }
 
-// A month can be confirmed once the committee has met, one or two days
-// before it starts: a 29-day month starts the day after the meeting, a
-// 30-day month the day after that. One day further out the committee
-// has not met yet. The clock is a fixed UTC instant just past PKT
-// midnight (2026-12-31 21:00 UTC is 2027-01-01 02:00 PKT), so this
-// also pins the UTC-to-PKT conversion in todayPKT.
+// A month can be confirmed once the committee has met on day 29, one or
+// two days before it starts: a 29-day month starts the day after the
+// meeting, a 30-day month the day after that. Before 17:00 PKT on day
+// 29 the committee has not met yet. The clocks are fixed UTC instants,
+// so this also pins the UTC-to-PKT conversion in CheckAnnounced.
 func TestOnceRefusesFutureAnchor(t *testing.T) {
-	n := time.Date(2026, 12, 31, 21, 0, 0, 0, time.UTC)
-	today := date.Date{Year: 2027, Month: 1, Day: 1} // in PKT; still 31 Dec in UTC
+	// 2027-01-01 13:00 UTC is 18:00 PKT on day 29 of the previous month.
+	n := time.Date(2027, 1, 1, 13, 0, 0, 0, time.UTC)
+	today := date.Date{Year: 2027, Month: 1, Day: 1} // in PKT
 	build := func(d07 date.Date, gap int) (base, remote []byte) {
 		d06, d05 := d07.AddDays(-gap), d07.AddDays(-gap-30)
 		base = []byte(fmt.Sprintf(`{
@@ -661,7 +661,7 @@ func TestOnceRefusesFutureAnchor(t *testing.T) {
 }`, d05, d06, d07))
 		return base, remote
 	}
-	run := func(t *testing.T, d07 date.Date, gap int) (*Refresher, *hijri.Resolver) {
+	run := func(t *testing.T, now time.Time, d07 date.Date, gap int) (*Refresher, *hijri.Resolver) {
 		t.Helper()
 		base, remote := build(d07, gap)
 		parsed, err := overrides.Parse(base)
@@ -676,12 +676,12 @@ func TestOnceRefusesFutureAnchor(t *testing.T) {
 		r := New(srv.URL, resolver)
 		r.client.Transport = srv.Client().Transport
 		// Pin the refresher to the fixed UTC instant, unconverted.
-		r.now = func() time.Time { return n }
+		r.now = func() time.Time { return now }
 		return r, resolver
 	}
 
 	// A 29-day month is announced on the meeting day, the day before it starts.
-	r, resolver := run(t, today.AddDays(1), 29)
+	r, resolver := run(t, n, today.AddDays(1), 29)
 	if err := r.Once(context.Background()); err != nil {
 		t.Fatalf("a 29-day anchor starting tomorrow must be accepted: %v", err)
 	}
@@ -690,7 +690,7 @@ func TestOnceRefusesFutureAnchor(t *testing.T) {
 	}
 
 	// A 30-day month is announced two days before it starts.
-	r, resolver = run(t, today.AddDays(2), 30)
+	r, resolver = run(t, n, today.AddDays(2), 30)
 	if err := r.Once(context.Background()); err != nil {
 		t.Fatalf("a 30-day anchor two days ahead must be accepted: %v", err)
 	}
@@ -699,11 +699,30 @@ func TestOnceRefusesFutureAnchor(t *testing.T) {
 	}
 
 	// One day further out, the committee has not met yet.
-	r, resolver = run(t, today.AddDays(3), 30)
+	r, resolver = run(t, n, today.AddDays(3), 30)
 	before := resolver.Raw()
 	err := r.Once(context.Background())
 	if err == nil || !strings.Contains(err.Error(), "cannot be announced before") {
 		t.Fatalf("err = %v, want a refusal of the future anchor", err)
+	}
+	if string(resolver.Raw()) != string(before) {
+		t.Error("data changed after a refused future anchor")
+	}
+
+	// Rajab 1448 starts 2026-12-11, so day 29 is 2027-01-08: a 30-day
+	// Shaban starting 2027-01-10 is announced on the evening of day 29,
+	// not at midnight PKT. 15:00 UTC is 20:00 PKT; 11:59 UTC is 16:59.
+	r, resolver = run(t, time.Date(2027, 1, 8, 15, 0, 0, 0, time.UTC), date.Date{Year: 2027, Month: 1, Day: 10}, 30)
+	if err := r.Once(context.Background()); err != nil {
+		t.Fatalf("a 30-day anchor at 20:00 PKT on day 29 must be accepted: %v", err)
+	}
+	if l, _ := resolver.Latest(); l.Start != (date.Date{Year: 2027, Month: 1, Day: 10}) {
+		t.Errorf("latest start = %s, want 2027-01-10", l.Start)
+	}
+	r, resolver = run(t, time.Date(2027, 1, 8, 11, 59, 0, 0, time.UTC), date.Date{Year: 2027, Month: 1, Day: 10}, 30)
+	before = resolver.Raw()
+	if err := r.Once(context.Background()); err == nil || !strings.Contains(err.Error(), "cannot be announced before") {
+		t.Fatalf("err = %v, want a refusal before the meeting hour", err)
 	}
 	if string(resolver.Raw()) != string(before) {
 		t.Error("data changed after a refused future anchor")

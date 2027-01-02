@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/pakistan-data/hijri/internal/date"
 )
@@ -225,18 +226,29 @@ func TestSetRawAndHash(t *testing.T) {
 }
 
 func TestCheckAnnounced(t *testing.T) {
-	d := func(y, m, day int) date.Date { return date.Date{Year: y, Month: m, Day: day} }
+	pkt := time.FixedZone("PKT", 5*3600)
+	at := func(y, m, day, hour, minute int) time.Time {
+		return time.Date(y, time.Month(m), day, hour, minute, 0, 0, pkt)
+	}
 	// validThree's last month (2026-11-12) follows 2026-10-13, so the
-	// committee met on day 29 of the previous month: 2026-11-10.
+	// committee met on day 29 of the previous month: 2026-11-10, at 17:00.
 	s, err := Parse([]byte(validThree))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.CheckAnnounced(d(2026, 11, 9)); err == nil || !strings.Contains(err.Error(), "cannot be announced before") {
+	if err := s.CheckAnnounced(at(2026, 11, 9, 20, 0)); err == nil || !strings.Contains(err.Error(), "cannot be announced before") {
 		t.Errorf("day before the meeting: err = %v, want a refusal", err)
 	}
-	if err := s.CheckAnnounced(d(2026, 11, 10)); err != nil {
-		t.Errorf("meeting day: err = %v, want nil", err)
+	if err := s.CheckAnnounced(at(2026, 11, 10, 16, 59)); err == nil {
+		t.Error("before the meeting hour on day 29: want a refusal")
+	}
+	if err := s.CheckAnnounced(at(2026, 11, 10, 17, 0)); err != nil {
+		t.Errorf("at the meeting hour: err = %v, want nil", err)
+	}
+	// The same instant in UTC (12:00 UTC is 17:00 PKT) must be accepted,
+	// pinning the zone handling rather than the wall-clock reading.
+	if err := s.CheckAnnounced(time.Date(2026, 11, 10, 12, 0, 0, 0, time.UTC)); err != nil {
+		t.Errorf("17:00 PKT expressed in UTC: err = %v, want nil", err)
 	}
 
 	// A lone month has no predecessor to date the meeting from, so the
@@ -247,18 +259,21 @@ func TestCheckAnnounced(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := single.CheckAnnounced(d(2026, 12, 8)); err == nil {
+	if err := single.CheckAnnounced(at(2026, 12, 8, 20, 0)); err == nil {
 		t.Error("three days before a lone month's start: want a refusal")
 	}
-	if err := single.CheckAnnounced(d(2026, 12, 9)); err != nil {
-		t.Errorf("two days before a lone month's start: err = %v, want nil", err)
+	if err := single.CheckAnnounced(at(2026, 12, 9, 16, 59)); err == nil {
+		t.Error("before the meeting hour, two days before a lone month's start: want a refusal")
+	}
+	if err := single.CheckAnnounced(at(2026, 12, 9, 17, 0)); err != nil {
+		t.Errorf("at the meeting hour, two days before a lone month's start: err = %v, want nil", err)
 	}
 
 	empty, err := Parse([]byte(`{}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := empty.CheckAnnounced(d(2027, 1, 1)); err != nil {
+	if err := empty.CheckAnnounced(at(2027, 1, 1, 0, 0)); err != nil {
 		t.Errorf("empty set: err = %v, want nil", err)
 	}
 }

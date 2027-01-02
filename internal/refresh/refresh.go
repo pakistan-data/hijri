@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/pakistan-data/hijri/internal/audit"
-	"github.com/pakistan-data/hijri/internal/date"
 	"github.com/pakistan-data/hijri/internal/hijri"
 	"github.com/pakistan-data/hijri/internal/httpsurl"
 	"github.com/pakistan-data/hijri/internal/overrides"
@@ -22,9 +21,6 @@ import (
 
 // githubAPIHost is the only host that may receive OVERRIDES_TOKEN.
 const githubAPIHost = "api.github.com"
-
-// pktLoc is a fixed zone: Pakistan has no DST, and this avoids needing tzdata.
-var pktLoc = time.FixedZone("PKT", 5*3600)
 
 // Refresher polls a remote overrides.json and swaps it into the running
 // Resolver when it validates and moves forward in time.
@@ -115,14 +111,12 @@ func (r *Refresher) Run(ctx context.Context, every time.Duration) {
 	}
 }
 
-// todayPKT returns the civil date in PKT.
-func (r *Refresher) todayPKT() date.Date {
-	now := time.Now()
+// clock returns the current time, or the test override.
+func (r *Refresher) clock() time.Time {
 	if r.now != nil {
-		now = r.now()
+		return r.now()
 	}
-	n := now.In(pktLoc)
-	return date.Date{Year: n.Year(), Month: int(n.Month()), Day: n.Day()}
+	return time.Now()
 }
 
 // nextRetry returns the wait before the next attempt and the delay after that
@@ -217,7 +211,7 @@ func (r *Refresher) once(ctx context.Context) error {
 	// A month cannot be confirmed before the committee has met, so an earlier
 	// anchor is a forecast and must not be served as confirmed. Parse and
 	// audit stay time-free; this is the serving gate.
-	if err := set.CheckAnnounced(r.todayPKT()); err != nil {
+	if err := set.CheckAnnounced(r.clock()); err != nil {
 		return fmt.Errorf("refusing remote overrides: %w", err)
 	}
 	if errs := audit.Check(set); len(errs) > 0 {

@@ -54,9 +54,7 @@ func TestLatestMonthCanHaveBeenAnnounced(t *testing.T) {
 	if s.Len() == 0 {
 		t.Fatal("no entries in embedded overrides")
 	}
-	n := time.Now().In(time.FixedZone("PKT", 5*3600))
-	today := date.Date{Year: n.Year(), Month: int(n.Month()), Day: n.Day()}
-	if err := s.CheckAnnounced(today); err != nil {
+	if err := s.CheckAnnounced(time.Now()); err != nil {
 		t.Error(err)
 	}
 }
